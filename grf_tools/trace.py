@@ -68,8 +68,12 @@ def make_env(scenario: str, seed: int, config: dict[str, Any] | None = None):
             f"physics_steps_per_frame={steps} requested, but this process already runs the "
             f"engine at {_process_physics_steps}; use a separate process (see grf_tools.measure)"
         )
+    # These two are create_environment arguments, not config options: passed
+    # inside `options` the game ignores them and you control one player.
+    agents = {k: options.pop(k) for k in ("number_of_left_players_agent_controls",
+                                          "number_of_right_players_agent_controls") if k in options}
     return football_env.create_environment(
-        scenario, representation="raw", render=False, other_config_options=options
+        scenario, representation="raw", render=False, other_config_options=options, **agents
     )
 
 
