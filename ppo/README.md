@@ -1,0 +1,77 @@
+# ppo/: the team's PPO
+
+*Reference PPO written by Claude for the team (2026-11-29), so the keeper, outfield and manager groups can train now. M1 writes his own later in `rl/` while learning; this one is the yardstick to check it against.*
+
+## What PPO expects from a network
+
+```python
+logits, power, value = policy(actor_obs, critic_obs)
+```
+
+| | Shape | What |
+|---|---|---|
+| `actor_obs` | float32 `[B, 960]` | one row per player: the env's `obs["actor"]` |
+| `critic_obs` | float32 `[B, 2016]` or `None` | the env's `obs["state"]` (the whole match), only if the critic uses it |
+| `logits` | `{"move": [B,17], "speed": [B,3], "ball": [B,8], "defend": [B,5]}` | **raw scores**, no softmax |
+| `power` | float32 `[B, 2]` or `None` | Beta(a, b) numbers, **both > 1** (`softplus(x) + 1`) |
+| `value` | float32 `[B]` | the critic's guess |
+
+- **PPO applies the masks**, not the network: blocked scores are set to −1e8 before the softmax (exactly probability 0, and no NaN in the entropy, which −inf would give). The masks come straight from `obs["masks"]`.
+- **Kick power only counts when the ball action is a kick** (`ball != 0`), in both the log-probability and the entropy.
+- **Tuple networks** (Bernard's KeeperNet: `(move, speed, ball, defend, power), value = net(x)`) plug in with `TupleNet(net)`.
+- `MLPActorCritic(960, critic_dim=2016)` is a ready network: separate actor and critic, and the critic reads the whole match plus the player's own row (one guess per player, MAPPO style).
+
+## Pieces
+
+| File | What |
+|---|---|
+| `distributions.py` | `ActionDist`: masked pick-one heads + Beta kick power; `sample`, `mode`, `log_prob`, `entropy` |
+| `policy.py` | The network contract, `MLPActorCritic`, `TupleNet`, `act` (numpy in/out) and `evaluate` (torch, with gradients) |
+| `buffer.py` | `RolloutBuffer`: one round of play; GAE with uneven time gaps (`gamma ** dt`), time-limit cut-offs bootstrapped from the critic |
+| `ppo.py` | `PPO`, `PPOConfig`: clipped policy loss, value loss (optionally clipped), entropy, minibatches, gradient clipping, KL early stop, lr annealing |
+| `vec.py` | `SubprocVecEnv` (one game per process), `SyncVecEnv`, `RewardHook` / `make_outfield` (reward terms that need raw game data run inside the game's process) |
+| `runner.py` | `Runner` + `Group`: several brains in one match (e.g. keeper on slot 0, outfield on 1-10), frozen or training |
+| `train.py` | `Trainer`: the loop, `log.jsonl` (+ W&B if installed), checkpoints, resume |
+| `keeper.py` | `KeeperRewardHook`: Bernard's `keeper_reward` + his metrics, inside each game |
+| `envs.py` | Small test tasks: CartPole, `ToyKick` (button + power, some blocked), `ToyUneven` (uneven decision gaps) |
+
+**Left out of the loss:** steps where `info["overridden"]` is True (the game's AI had the ball, the keeper was the AI's, a kick was winding up) count for the critic but not the policy. Absent slots count for nothing.
+
+## Checks (all run 2026-11-29 on M1's Mac)
+
+```bash
+PYTHONPATH=. python -m pytest tests/test_ppo_core.py                 # 12 hand-checked tests
+PYTHONPATH=. python -m ppo.examples.sanity all                       # CartPole, ToyKick, ToyUneven
+PYTHONPATH=. python -m ppo.examples.football_smoke                   # one striker, empty goal
+PYTHONPATH=. python -m ppo.examples.football_smoke --scenario academy_3_vs_1_with_keeper \
+    --slots 1 2 3 --state-critic --steps 300000                     # three attackers, one brain
+```
+
+| Check | Pass mark | Result |
+|---|---|---|
+| Blocked option never sampled (10,000 draws); power in (0, 1); power ignored when not kicking | exact | pass |
+| GAE vs hand-worked numbers: even gaps, uneven gaps, terminated, truncated | exact | pass |
+| Overridden steps leave the actor's weights unchanged | exact | pass |
+| CartPole (500k steps, CleanRL's settings) | average return ≥ 475 | 482.7 |
+| ToyKick (right button and power; buttons 5-7 blocked) | reward ≥ 0.85, no blocked button | 0.972, 0 |
+| ToyUneven (best option depends on `gamma ** dt`) | ≥ 90% quick option | 100%; with the gaps hidden: 0% (control) |
+| Empty-goal striker (50k steps) | goals per 1,000 steps ×3 | 8.5 → 104.6 |
+| Three attackers, one brain, whole-match critic (300k steps) | goals per 1,000 steps ×3 | **not passed**: 0.0 → 0.1. Episodes rarely end in a goal, so with +1 per goal only there is almost nothing to learn from in 300k steps. Next: run longer, or add a denser reward (e.g. GRF's "checkpoints": moving the ball toward goal) |
+
+CartPole needs entropy 0.01 and value clipping (CleanRL's settings); with neither it got 307-438.
+
+## Training the keeper
+
+```bash
+PYTHONPATH=. python -m ppo.examples.train_keeper --steps 2000000 --envs 8 --run-dir runs/keeper_v1
+```
+
+- `runs/keeper_v1/log.jsonl`: one line per update: `keeper/episode_return`, `keeper/reward_keeper`, `keeper/goals_against_count`, `keeper/b4_ok`, `keeper/passes_completed_count`, `keeper/passes_lost_count`, losses, KL, explained variance. `--wandb-project NAME` also sends them to W&B (needs `pip install wandb` and a login).
+- `runs/keeper_v1/checkpoints/keeper_latest.pt`: KeeperNet's weights only, `KeeperNet().load_state_dict(torch.load(path))`. Numbered `.pt` files resume a run: `--resume path`.
+- **The outfield presses random allowed buttons**, because the wrapper has no "the game's AI plays this outfield player" option yet (asked O2). `--outfield-checkpoint` uses a frozen outfield brain instead.
+
+## Not done yet
+
+- Outfield training script with the instruction sampler and the reward terms (the rewards are still "to be decided" in `docs/env_wrapper.md`).
+- The manager's environment (M2): PPO already handles its uneven decision gaps (`info["dt"]`).
+- GPU: everything runs on CPU; the networks are small and the game is the slow part.

@@ -1,0 +1,50 @@
+"""Bernard's keeper reward, run inside each game's process (the raw game data stays there).
+
+    hooks=[KeeperRewardHook()]   adds rewards["keeper"] (float32[11], only slot 0 non-zero)
+                                 and info["metrics"]: keeper/passes_completed_count,
+                                 keeper/passes_lost_count, keeper/goals_against_count (summed per
+                                 update) and keeper/b4_ok (B4 ok-rate while duty_active is GK_check)
+
+It calls grf_tools.keeper.keeper_reward exactly as grf_tools/keeper_env_test.py does:
+keeper_reward(prev_raw, raw, duty_ok == 1, memory, duty=DUTY_CODES[duty_active] or None).
+"""
+
+from __future__ import annotations
+
+import numpy as np
+
+from ppo.vec import RewardHook
+
+
+class KeeperRewardHook(RewardHook):
+    name = "keeper"
+
+    def reset(self, env):
+        self.memory = {"pass_in_air": False}
+
+    def __call__(self, env, prev_raw, obs, info) -> np.ndarray:
+        from grf_tools.keeper import keeper_reward
+        from outfield.env.duties import DUTY_CODES
+        if not hasattr(self, "memory"):
+            self.memory = {"pass_in_air": False}
+        raw = env.raw_list[0]
+        k = int(info["duty_active"][0])
+        duty = DUTY_CODES[k] if k >= 0 else None
+        in_air = self.memory["pass_in_air"]
+        r = keeper_reward(prev_raw[0], raw, info["duty_ok"][0] == 1, self.memory, duty=duty)
+
+        metrics = info.setdefault("metrics", {})
+        if in_air and not self.memory["pass_in_air"]:  # one of his passes just landed
+            team, player = int(raw["ball_owned_team"]), int(raw["ball_owned_player"])
+            if team == 0 and player != 0:
+                metrics["keeper/passes_completed_count"] = 1.0
+            elif team == 1:
+                metrics["keeper/passes_lost_count"] = 1.0
+        if duty == "GK_check" and not np.isnan(info["duty_ok"][0]):
+            metrics["keeper/b4_ok"] = float(info["duty_ok"][0])
+        if raw["score"][1] > prev_raw[0]["score"][1]:
+            metrics["keeper/goals_against_count"] = 1.0
+
+        out = np.zeros(len(info["duty_ok"]), np.float32)
+        out[0] = r
+        return out
