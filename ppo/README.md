@@ -32,6 +32,7 @@ logits, power, value = policy(actor_obs, critic_obs)
 | `vec.py` | `SubprocVecEnv` (one game per process), `SyncVecEnv`, `RewardHook` / `make_outfield` (reward terms that need raw game data run inside the game's process) |
 | `runner.py` | `Runner` + `Group`: several brains in one match (e.g. keeper on slot 0, outfield on 1-10), frozen or training |
 | `train.py` | `Trainer`: the loop, `log.jsonl` (+ W&B if installed), checkpoints, resume |
+| `rewards.py` | `CheckpointHook`: "move the ball toward goal" (GRF's checkpoints idea): 10 rings, +0.1 each the first time we have the ball inside, the rest paid on a goal |
 | `keeper.py` | `KeeperRewardHook`: Bernard's `keeper_reward` + his metrics, inside each game |
 | `envs.py` | Small test tasks: CartPole, `ToyKick` (button + power, some blocked), `ToyUneven` (uneven decision gaps) |
 
@@ -40,11 +41,11 @@ logits, power, value = policy(actor_obs, critic_obs)
 ## Checks (all run 2026-11-29 on M1's Mac)
 
 ```bash
-PYTHONPATH=. python -m pytest tests/test_ppo_core.py                 # 12 hand-checked tests
+PYTHONPATH=. python -m pytest tests/test_ppo_core.py tests/test_ppo_rewards.py   # 14 hand-checked tests
 PYTHONPATH=. python -m ppo.examples.sanity all                       # CartPole, ToyKick, ToyUneven
 PYTHONPATH=. python -m ppo.examples.football_smoke                   # one striker, empty goal
 PYTHONPATH=. python -m ppo.examples.football_smoke --scenario academy_3_vs_1_with_keeper \
-    --slots 1 2 3 --state-critic --steps 300000                     # three attackers, one brain
+    --slots 1 2 3 --state-critic --steps 300000 [--checkpoints]     # three attackers, one brain
 ```
 
 | Check | Pass mark | Result |
@@ -56,7 +57,8 @@ PYTHONPATH=. python -m ppo.examples.football_smoke --scenario academy_3_vs_1_wit
 | ToyKick (right button and power; buttons 5-7 blocked) | reward ≥ 0.85, no blocked button | 0.972, 0 |
 | ToyUneven (best option depends on `gamma ** dt`) | ≥ 90% quick option | 100%; with the gaps hidden: 0% (control) |
 | Empty-goal striker (50k steps) | goals per 1,000 steps ×3 | 8.5 → 104.6 |
-| Three attackers, one brain, whole-match critic (300k steps) | goals per 1,000 steps ×3 | **not passed**: 0.0 → 0.1. Episodes rarely end in a goal, so with +1 per goal only there is almost nothing to learn from in 300k steps. Next: run longer, or add a denser reward (e.g. GRF's "checkpoints": moving the ball toward goal) |
+| Three attackers, one brain, whole-match critic (300k steps) | goals per 1,000 steps ×3 | **not passed**: 0.0 → 0.1. Episodes rarely end in a goal, so with +1 per goal only there is almost nothing to learn from in 300k steps |
+| Same, plus the ball-toward-goal reward (`--checkpoints`, 300k steps) | goals per 1,000 steps ×3 | **not passed for goals**: 0.0 → 0.0. But the new reward is being learned: its total per episode went 0.27 → 0.85 (out of 1.0), so they now carry the ball to about the edge of the box, then lose it (40 lost balls per update at the end). Next: a longer run (GRF's own results for this drill need millions of steps), or look at why the last pass/shot fails |
 
 CartPole needs entropy 0.01 and value clipping (CleanRL's settings); with neither it got 307-438.
 

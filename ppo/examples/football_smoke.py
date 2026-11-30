@@ -2,7 +2,7 @@
 
     PYTHONPATH=. python -m ppo.examples.football_smoke --steps 50000 --envs 8
     PYTHONPATH=. python -m ppo.examples.football_smoke --scenario academy_3_vs_1_with_keeper \
-        --slots 1 2 3 --state-critic --steps 300000
+        --slots 1 2 3 --state-critic --steps 300000 [--checkpoints]
 
 The second one: three attackers share one brain, and the critic sees the whole
 scene (obs["state"], 2016 numbers) next to each player's own 960.
@@ -10,7 +10,8 @@ scene (obs["state"], 2016 numbers) next to each player's own 960.
 Scene: academy_empty_goal_close (our keeper, left to the game's AI, plus one
 striker with the ball 1.6 m in front of him, facing an empty goal 13 m away).
 Our brain drives the striker (slot 1) through O2's env wrapper, with
-ai_on_ball=False so the game's AI never shoots for us. Reward: +1 for a goal.
+ai_on_ball=False so the game's AI never shoots for us. Reward: +1 for a goal
+(--checkpoints adds up to +1 more for carrying the ball toward goal, ppo/rewards.py).
 Pass: goals per 1,000 steps at least 3 times higher at the end than in the first 3 updates.
 """
 
@@ -25,6 +26,7 @@ import numpy as np
 import torch
 
 from ppo import PPO, PPOConfig, MLPActorCritic
+from ppo.rewards import CheckpointHook
 from ppo.runner import Group, Runner
 from ppo.train import Trainer
 from ppo.vec import SubprocVecEnv, make_outfield
@@ -39,14 +41,17 @@ def main():
     p.add_argument("--seed", type=int, default=0)
     p.add_argument("--slots", type=int, nargs="+", default=[1], help="slots our brain drives")
     p.add_argument("--state-critic", action="store_true", help="critic also sees the whole match")
+    p.add_argument("--checkpoints", action="store_true",
+                   help="add the ball-toward-goal reward (ppo/rewards.py CheckpointHook)")
     args = p.parse_args()
 
     torch.manual_seed(args.seed)
-    make = partial(make_outfield, args.scenario, ai_on_ball=False, sampler=None)
+    hooks = [CheckpointHook()] if args.checkpoints else []
+    make = partial(make_outfield, args.scenario, ai_on_ball=False, sampler=None, hooks=hooks)
     venv = SubprocVecEnv([partial(make, seed=args.seed * 1000 + k) for k in range(args.envs)])
     state_dim = 2016 if args.state_critic else 0
     policy = MLPActorCritic(960, critic_dim=state_dim, hidden=(256, 256))
-    group = Group("striker", policy, slots=args.slots, rewards={"score": 1.0},
+    group = Group("striker", policy, slots=args.slots, rewards={"score": 1.0, **({"checkpoints": 1.0} if args.checkpoints else {})},
                   critic="state" if args.state_critic else None)
     runner = Runner(venv, [group], steps=64)
     cfg = PPOConfig(lr=3e-4, ent_coef=0.01, gamma=0.99, clip_value=True, target_kl=None)
