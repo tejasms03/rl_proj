@@ -1,6 +1,6 @@
 # Role: Outfield players (2 people)
 
-*Owners: O1 ________ · O2 ________ · Written 2026-11-20 from the team's planning so far. Background for everything here: [`docs/CONTEXT.md`](../CONTEXT.md).*
+*Owners: O1 Rolando · O2 Rodrigo · Updated 2026-11-24 with the latest decisions. Background for everything here: [`docs/CONTEXT.md`](../CONTEXT.md).*
 
 ---
 
@@ -40,18 +40,18 @@ Manager AI  ──instruction block──►  YOU: Outfield network (10 players)
 
 **Lab findings your code must handle** (CONTEXT §7):
 - **Possession blinks:** keep the last owner for up to 1 s of loose ball, or duty checks flicker.
-- **Kick wind-up:** a kick takes about 8 frames; handing the player to the game's AI in that time cancels it. With shortcut 1, keep a player with our network until the ball has left his foot.
+- **Kick wind-up:** a kick takes about 0.3 s (about 3 steps at our 0.1 s step); handing the player to the game's AI in that time cancels it. With shortcut 1, keep a player with our network until the ball has left his foot.
 - **Action set `v4`** (decided 2026-11-23): `v3` + `builtin_ai`, `keeper_rush`, `pressure`, `team_pressure` and their release buttons (29). `sticky_actions` has 13 entries.
 - **Magnet off** (`use_magnet: false`): players go exactly where the network sends them.
 - **Mirrored side:** for the right-hand team, "right" is forward; one wrapper makes both sides look like "we attack to the right".
-- **Velocity units:** the lab measured `*_direction` ≈ movement over 0.25 s at 4 ticks per step; `docs/observation_spec.md` assumes per step at 10 ticks. Check before freezing the observation.
+- **Step length and speeds (settled 2026-11-23):** one step = 0.1 s (the game's default). Speed per second = `*_direction` × 10 at this setting (`docs/CONTEXT.md` §7).
 - **Rendering changes the game:** compare rendered runs only with rendered runs.
 
 ---
 
 ## O2: plumbing, duty checks, rewards, drills
 
-### A. Env wrapper (week 1: everyone waits on this)
+### A. Env wrapper (first: everyone waits on this)
 
 1. **Observation encoder:** 960 numbers per player (869 base from `docs/observation_spec.md` + 91 instruction block), normalised to roughly −1…1, metres first.
 2. **Padding:** scenes with fewer than 11 players per side (academy drills) fill empty slots with zeros + an "absent" flag; the critic must cope too.
@@ -60,13 +60,13 @@ Manager AI  ──instruction block──►  YOU: Outfield network (10 players)
 5. **Action heads → game commands:** move direction (stop + 16), speed (walk / sprint / close control, sent as sticky toggles on change), ball action, defensive action, kick power; one button per step; masks (ball actions only near the ball, defensive actions only when they have it, keeper rush outfield only: it tells the game's AI keeper to come out); the kick wind-up rule.
 6. **Parallel games:** many games at once (one per CPU core), batching observations for the GPU.
 
-### B. Duty checks and rewards (weeks 1-2)
+### B. Duty checks and rewards (next)
 
 7. **Duty checks:** port `grf_tools/duty_lab/duties.py` (each duty already has `ok`, `target` and the "closing in" rule) to work on the training observation; one generic check over the building blocks; unit tests.
 8. **Rewards** (`docs/training_plan.md` §2.3): goals ±1, result, ball progression, shot quality, losing the ball in our third, plus the duty bonus while the check is true, **faded to zero by the end of stage 2**. Log every term separately.
 9. **H3 experiment set-up:** the same training with and without the duty bonus.
 
-### C. Drills (week 2)
+### C. Drills (next)
 
 10. **Stage-0 duty drills** (not built yet): 2v2 press + cover, 4v3 hold the line, 4v2 support rondo, 2v1 run in behind, 1v1 mark, recover after losing the ball. Register them like the lab scenes.
 11. **Finish the duty lab:** script the transition duties (counter-press: balls won within 5 s; recover: back in position; break: forward runs after winning it), same method as the others.
@@ -75,14 +75,14 @@ Manager AI  ──instruction block──►  YOU: Outfield network (10 players)
 
 ## O1: training, curriculum, evaluation
 
-### A. Training pipeline (weeks 1-2)
+### A. Training pipeline (next)
 
 1. **MAPPO** on M1's PPO core: one shared actor for the 10 outfield players, a centralised critic, rollouts from O2's parallel games.
 2. **Instruction sampler:** random duties per player from the v1 list (respecting M1's combination grammar), re-drawn every 30-60 s; sometimes the six presets.
 3. **Archetype sampler:** random line-up from the squad every episode.
 4. **Checkpoints** every 15-30 min, resumable; never debug on cloud time.
 
-### B. Curriculum (weeks 2-3)
+### B. Curriculum (during training)
 
 Built from what the game ships with plus ours (CONTEXT, and the list we made on 2026-11-20). Run the phases as **one mixed random pool**, full matches included early:
 
@@ -97,7 +97,7 @@ Built from what the game ships with plus ours (CONTEXT, and the list we made on 
 13. **Stage 1b / 2:** self-play against past versions; random mid-match tactic switches.
 14. Joint matches with G's keeper network.
 
-### C. Evaluation (weeks 3-4)
+### C. Evaluation (at the end)
 
 15. **Can they play?** Win rate and goal difference over 100 matches vs the game's AI at easy / medium / hard.
 16. **H1:** share of time each duty check is true; do tactics visibly change play (where the ball is won, line height, width)?
@@ -108,15 +108,15 @@ Built from what the game ships with plus ours (CONTEXT, and the list we made on 
 
 ## What you need from others, and what they need from you
 
-| From / to | What | When |
+| From / to | What | Needed |
 |---|---|---|
-| M1 → you | PPO core | Week 1 |
-| M1 ↔ O2 | Instruction block contract (duty list, targets, dials) | Week 1 |
-| **O2 → everyone** | Env wrapper | Week 1 (critical path) |
-| M2 → you | Rule-based team (cloning teacher, opponent) | Week 2 |
-| M1 → you | Cloud machines, hours log | Week 1 |
-| **You → M1, M2** | Trained, frozen outfield network | Week 3 |
-| **You ↔ G** | Joint training with the keeper; one checkpoint format | Weeks 2-3 |
+| M1 → you | PPO core | First |
+| M1 ↔ O2 | Instruction block contract (duty list, targets, dials) | First |
+| **O2 → everyone** | Env wrapper | First (everyone waits on it) |
+| M2 → you | Rule-based team (cloning teacher, opponent) | Next |
+| M1 → you | Cloud machines, hours log | First |
+| **You → M1, M2** | Trained, frozen outfield network | After training |
+| **You ↔ G** | Joint training with the keeper; one checkpoint format | During training |
 
 ## Budget note
 

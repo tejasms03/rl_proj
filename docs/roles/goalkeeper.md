@@ -1,12 +1,12 @@
 # Role: Goalkeeper network (1 person)
 
-*Owner: ________ · Written 2026-11-20 from the team's planning so far. Background for everything here: [`docs/CONTEXT.md`](../CONTEXT.md).*
+*Owner: Bernard · Updated 2026-11-24 with the latest decisions. Background for everything here: [`docs/CONTEXT.md`](../CONTEXT.md).*
 
 ---
 
 ## Your job in one paragraph
 
-You build and train **the goalkeeper's own network**: a separate, smaller AI that plays in goal for our team. It learns where to stand, how to stop shots, when to come off its line, and how to restart play. It takes instructions from the manager like every other player (for example "sweep behind a high line") and plays alongside the outfield network in full 11v11 matches.
+You build and train **the goalkeeper's own network**: a separate, smaller AI that plays in goal for our team. It learns where to stand, when to come off its line (sweeping) and how to restart play (distribution). The dive and the catch are done by the game itself (the `keeper_auto_save` switch), so the network's job is to be in the right place when the shot comes. It takes instructions from the manager like every other player (for example "sweep behind a high line") and plays alongside the outfield network in full 11v11 matches.
 
 ---
 
@@ -35,8 +35,9 @@ Manager AI  ──instructions──►  Outfield network (10 players)  ─┐
 | **Magnet off** (2026-11-23) | `use_magnet: false` for all our players; `keeper_auto_save` gives the keeper the magnet only during a shot. |
 | **Archetypes are randomised** | The squad has **two keeper archetypes**. Train on both, every match drawn at random, so the network handles either. |
 | **Sweeping (D8) works when scripted** (duty lab) | Scripted keeper stands 11.5 m off his line behind a high line (vs 4.3 m for the game's AI) and is in position 69% of the time (vs 19%). Use it as a check and as a teacher. |
-| **Shortcuts** (2026-11-18): AI plays the ball early on; clone the lab scripts first | Early on, distribution can be left to the game's AI while the keeper learns positioning and shot-stopping. Cloning a scripted keeper is a possible warm start. |
-| **Kick wind-up trap** (lab finding) | A kick takes about 8 frames. Handing the keeper to the game's AI during that time cancels the kick. Matters for goal kicks and distribution. |
+| **Shortcuts** (2026-11-18): AI plays the ball early on; clone the lab scripts first | Early on, distribution can be left to the game's AI while the keeper learns positioning and sweeping. Cloning a scripted keeper is a possible warm start. |
+| **Kick wind-up trap** (lab finding) | A kick takes about 0.3 s (about 3 steps of 0.1 s). Handing the keeper to the game's AI during that time cancels the kick. Matters for goal kicks and distribution. |
+| **KeeperNet prototype** (G, 2026-11-23) | PyTorch, 5 choice outputs + critic: the right shape. It reads 15 numbers for now; switch to the shared 960 (869 + 91) once O2's env wrapper exists. |
 | **Possession memory** (lab finding) | The game briefly reports nobody on the ball between a dribbler's touches. Use the shared possession memory in your checks and rewards. |
 | **Mirrored side** (lab finding) | When our team plays on the right, controls are mirrored. The shared wrapper handles it; don't bypass it. |
 | **Rendering changes the game** | Compare rendered runs only with rendered runs. Use `--no-video` for numbers. |
@@ -45,13 +46,13 @@ Manager AI  ──instructions──►  Outfield network (10 players)  ─┐
 
 ## Your tasks, in order
 
-### A. Find out what the keeper can do (week 1)
+### A. Find out what the keeper can do (first)
 
 1. ~~Check what a controlled keeper can do.~~ **Done (Bernard, 2026-11-23):** he can't dive on his own, and *keeper rush* does nothing for him. Fixed with `keeper_auto_save` (see the decisions above). Next: check how much the network's positioning still matters with the switch on (save rate vs where he stands).
 2. Check what the keeper sees in the observation (ball height and speed matter for shots and crosses) and agree any keeper-only features with O2.
 3. Agree the keeper's part of the instruction block with M1 (manager): which duties a keeper can be given (*hold position*, *sweep* with a line height, set-piece positions) and the line-height dial.
 
-### B. Script the keeper duties in the duty lab (week 1-2)
+### B. Script the keeper duties in the duty lab (next)
 
 The lab is `grf_tools/duty_lab/` (see CONTEXT §6). Sweep is done. Add:
 
@@ -61,7 +62,7 @@ The lab is `grf_tools/duty_lab/` (see CONTEXT §6). Sweep is done. Add:
 7. **Set-piece positions:** where to stand for corners and free kicks.
 8. Run each before/after on 12 seeds like the other duties and record the results in `out/duty_lab/summary.md`.
 
-### C. Training environments (week 2)
+### C. Training environments (next)
 
 The game has **no keeper drills**, so build them from what exists, with our keeper on the **defending** side:
 
@@ -70,20 +71,20 @@ The game has **no keeper drills**, so build them from what exists, with our keep
 11. `high_line` lab scene for sweeping; full 11v11 (`11_vs_11_easy` → `hard`) for everything together.
 12. Mix all of these into one random pool so nothing is forgotten.
 
-### D. Reward (week 2)
+### D. Reward (next)
 
-13. Main terms: goals conceded (negative), saves (a shot on target that doesn't go in), crosses claimed, sweeper clearances, distribution that reaches a teammate.
+13. Main terms: goals conceded (negative), saves (a shot on target that doesn't go in; the game makes the dive, so this rewards being in the right place when the shot comes), crosses claimed, sweeper clearances, distribution that reaches a teammate.
 14. A small bonus while the keeper's duty check is true, faded to zero over training (same rule as the outfield).
 15. Log every reward term separately.
 
-### E. Training (weeks 2-3)
+### E. Training (during training)
 
 16. Optional warm start: copy the scripted keeper (behaviour cloning).
-17. Train with the PPO core (M1), first with the game's AI as the outfield, then together with the outfield network (coordinate with O1).
+17. Train with the PPO core (ready: branch `ppo`, `python -m ppo.examples.train_keeper`, see `ppo/README.md`), first with the game's AI as the outfield, then together with the outfield network (coordinate with O1).
 18. Randomise the keeper archetype every episode.
 19. Save checkpoints in the agreed format; never debug on cloud time.
 
-### F. Evaluation (week 3-4)
+### F. Evaluation (at the end)
 
 20. Against the game's own keeper in the same scenes and seeds: goals conceded per shot faced, save rate, crosses claimed, distribution completed, sweep events.
 21. Duty compliance: share of time the keeper's duty check is true.
@@ -95,17 +96,17 @@ The game has **no keeper drills**, so build them from what exists, with our keep
 
 ## What you need from others, and what they need from you
 
-| From | What | When |
+| From | What | Needed |
 |---|---|---|
-| M1 | Cloud machines, hours log, speed measurement | Week 1 |
-| M1 | PPO core | Week 1 |
-| M1 | Keeper fields in the instruction block | Week 1 |
-| O2 | Env wrapper (observation, actions, padding, mirroring, possession memory) | Week 1 |
-| O1 | Joint training with the outfield network; checkpoint format | Week 2-3 |
-| **You → M2** | A trained keeper for the rule-based team and manager training | Week 3 |
+| M1 | Cloud machines, hours log, speed measurement | First |
+| M1 | PPO core | First |
+| M1 | Keeper fields in the instruction block | First |
+| O2 | Env wrapper (observation, actions, padding, mirroring, possession memory) | First |
+| O1 | Joint training with the outfield network; checkpoint format | During training |
+| **You → M2** | A trained keeper for the rule-based team and manager training | After training |
 
 ## Open questions to settle early
 
-- What does the engine do automatically for a controlled keeper (task 1)?
+- With `keeper_auto_save` on, how much does the network's positioning still change the save rate? (Measure: same shots, keeper well placed vs off his line.)
 - Does the keeper need any observation features the outfield doesn't?
 - How much distribution should the keeper learn vs leave to the game's AI in the first version?
