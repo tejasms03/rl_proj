@@ -44,6 +44,8 @@ def main():
     p.add_argument("--ai-on-ball", action="store_true",
                    help="the game's AI plays our player on the ball (as in real training)")
     p.add_argument("--config", default="{}", help='engine switches, e.g. \'{"ball_magnet": true}\'')
+    p.add_argument("--lr", type=float, default=3e-4)
+    p.add_argument("--anneal", action="store_true", help="shrink the learning rate to 0 over the run")
     p.add_argument("--checkpoints", action="store_true",
                    help="add the ball-toward-goal reward (ppo/rewards.py CheckpointHook)")
     args = p.parse_args()
@@ -58,7 +60,9 @@ def main():
     group = Group("striker", policy, slots=args.slots, rewards={"score": 1.0, **({"checkpoints": 1.0} if args.checkpoints else {})},
                   critic="state" if args.state_critic else None)
     runner = Runner(venv, [group], steps=64)
-    cfg = PPOConfig(lr=3e-4, ent_coef=0.01, gamma=0.99, clip_value=True, target_kl=None)
+    updates = -(-args.steps // (runner.T * runner.E))
+    cfg = PPOConfig(lr=args.lr, ent_coef=0.01, gamma=0.99, clip_value=True, target_kl=None,
+                    anneal_lr_updates=updates if args.anneal else None)
     run_dir = Path(args.run_dir)
     if (run_dir / "log.jsonl").exists():
         (run_dir / "log.jsonl").unlink()

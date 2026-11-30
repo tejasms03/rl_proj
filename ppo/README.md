@@ -57,7 +57,7 @@ PYTHONPATH=. python -m ppo.examples.football_smoke --scenario academy_3_vs_1_wit
 | ToyKick (right button and power; buttons 5-7 blocked) | reward ≥ 0.85, no blocked button | 0.972, 0 |
 | ToyUneven (best option depends on `gamma ** dt`) | ≥ 90% quick option | 100%; with the gaps hidden: 0% (control) |
 | Empty-goal striker (50k steps) | goals per 1,000 steps ×3 | 8.5 → 104.6 |
-| Three attackers, one brain, whole-match critic (300k steps) | goals per 1,000 steps ×3 | **not passed**: 0.0 → 0.1. Episodes rarely end in a goal, so with +1 per goal only there is almost nothing to learn from in 300k steps |
+| Three attackers, one brain, whole-match critic (300k steps, magnet off) | goals per 1,000 steps ×3 | **not passed** (cause: the magnet, below; passes with `ball_magnet`): 0.0 → 0.1. Episodes rarely end in a goal, so with +1 per goal only there is almost nothing to learn from in 300k steps |
 | Same, plus the ball-toward-goal reward (`--checkpoints`, 300k steps) | goals per 1,000 steps ×3 | **not passed**: 0.0 → 0.0. (The reward total 0.27 → 0.85 is mostly free: the ball starts about 8 rings in.) The trained team runs at goal and is tackled within 1.5 s, never shooting. |
 
 **Why the 3-attacker drill fails (checked 2026-11-30): the magnet.** With `use_magnet: false` (our setting) almost nobody can score in this drill, so there is nothing to learn from. Goals in 100 episodes, varied seeds:
@@ -77,6 +77,8 @@ Rerun with `--config '{"ball_magnet": true}'`, 300k steps, goal share per tenth 
 |---|---|---|
 | B: our brain does everything, plus `--checkpoints` | 1% → 23% → 11% | **learns** (but unstable: dipped to 4% before recovering; the script's ×3 mark on goals per 1,000 steps says FAIL because the end includes the dip) |
 | A: `--ai-on-ball`, our brain only moves the players without the ball, goal reward only | 8% → 16% → 3% | does not learn: goal-only reward is too thin for off-ball movement |
+
+**Passed (2026-11-30): setup B, longer, with a shrinking learning rate** (`--steps 2000000 --envs 8 --lr 2.5e-4 --anneal`, stopped at 517,120 steps once the answer was clear): goals per episode **4% in the first 100 updates → 90% in the last 100**, rising steadily with no collapse (5%, 16%, 62%, 78%, 81%, 86%, 87%, 89% per eighth). So the PPO does teach three players sharing one brain to combine and score. About 150 steps/s with 8 games on an 8-core Mac.
 
 CartPole needs entropy 0.01 and value clipping (CleanRL's settings); with neither it got 307-438.
 
