@@ -12,6 +12,7 @@ keeper only ever picks allowed buttons, and the reward numbers look sensible.
 from __future__ import annotations
 
 import argparse
+import time
 
 import numpy as np
 import torch
@@ -73,6 +74,8 @@ def main() -> None:
                   f"ball {choice['ball']}  defend {choice['defend']}  power {choice['power']:.2f}  "
                   f"value {value:+.3f}  duty {duty or '-':8s} ok {info['duty_ok'][0]:.0f}  reward {reward:+.3f}"
                   + ("  (overridden)" if info["overridden"][0] else ""))
+            if args.watch:
+                time.sleep(0.1)  # real speed: one step = 0.1 s of game time
             if terminated or truncated:
                 print("episode ended:", info["outcome"])
                 obs = env.reset()
