@@ -1,0 +1,86 @@
+"""Small-sided scenes (outfield/env/smallsided.py) through the wrapper, and a
+2-update MAPPO smoke run on real games."""
+
+import hashlib
+
+import numpy as np
+import pytest
+
+from outfield.env import OutfieldEnv, random_actions, smallsided
+from outfield.env.scenarios import counts, is_full_match
+
+
+def test_every_name_registers_with_its_counts():
+    for n in smallsided.SIZES:
+        for m in smallsided.SIZES:
+            for mode in smallsided.MODES:
+                name = smallsided.name(n, m, mode)
+                assert counts(name) == (n + 1, m + 1), name
+                assert is_full_match(name) == (mode == "match")
+    assert smallsided.parse("ss_6v2_match") is None and smallsided.parse("outfield_3v3") is None
+
+
+def _play(env, seed, steps, rng_seed=0):
+    rng = np.random.default_rng(rng_seed)
+    obs = env.reset(seed=seed)
+    h = hashlib.blake2b(digest_size=8)
+    for k in range(steps):
+        obs, rewards, term, trunc, info = env.step(random_actions(obs["masks"], rng))
+        h.update(obs["actor"].tobytes())
+        if term or trunc:
+            return k + 1, term, trunc, info, rewards, h.hexdigest()
+    return steps, False, False, info, rewards, h.hexdigest()
+
+
+def test_attack_mode_ends_and_replays():
+    env = OutfieldEnv("ss_2v3_attack", seed=1, ai_on_ball=False)
+    try:
+        obs = env.reset()
+        assert obs["present"].sum() == 3 and obs["actor"].shape == (11, 960)
+        for seed in (1, 2, 3):
+            steps, term, trunc, info, rewards, _ = _play(env, seed, 400)
+            assert term or trunc
+            assert trunc == (info["outcome"] == "time"), "the 30 s limit is a truncation"
+            assert steps <= 301
+            assert set(info["executed"]) == {"move", "speed", "ball", "defend", "power"}
+            assert not info["executed"]["move"][3:].any(), "absent slots never execute"
+        assert _play(env, 7, 120)[-1] == _play(env, 7, 120)[-1], "same seed replays"
+    finally:
+        env.close()
+
+
+def test_match_mode_whistle_is_terminal_and_pays_the_result():
+    env = OutfieldEnv("ss_3v3_match", seed=1, ai_on_ball=False, config={"ss_duration": 80})
+    try:
+        steps, term, trunc, info, rewards, _ = _play(env, 4, 200)
+        assert term and not trunc and info["outcome"] in ("time", "goal_for", "goal_against")
+        assert steps == pytest.approx(81, abs=1)
+        diff = int(info["raw"][0]["score"][0]) - int(info["raw"][0]["score"][1])
+        assert rewards["result"][1] == np.sign(diff)
+    finally:
+        env.close()
+
+
+def test_mappo_smoke_on_real_games(tmp_path):
+    from mappo import config as C
+    from mappo import presets
+    from mappo.runner import Runner
+    cfg = C.apply_overrides(presets.get("3v3_attack"), [
+        "env.n_envs=2", "ppo.rollout=32", "ppo.epochs=2", "run.eval_every=2", "run.eval_episodes=2",
+        "run.eval_envs=1", f"run.out_dir='{tmp_path}'", "run.debug=True", "run.tensorboard=False"])
+    r = Runner(cfg)
+    try:
+        rows = r.train(2)
+    finally:
+        r.close()
+    assert len(rows) == 2 and rows[0]["first_kl"] < 1e-6
+    assert np.isfinite(rows[-1]["actor_loss"]) and np.isfinite(rows[-1]["critic_loss"])
+    assert "eval" in rows[-1] and rows[-1]["eval"]["greedy"]["episodes"] == 2
+    assert (r.folder / "checkpoint.pt").exists() and (r.folder / "actor.pt").exists()
+    # a 3v3 actor runs on any team size: load it and act on an 11v11-shaped batch
+    from mappo.runner import load_actor
+    actor = load_actor(r.folder / "actor.pt")
+    import torch
+    x = torch.zeros(11, 960)
+    logits, a, b = actor(x)
+    assert logits["move"].shape == (11, 17)

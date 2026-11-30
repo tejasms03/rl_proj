@@ -25,3 +25,10 @@ dependencies:
       - absl-py
       - scipy
       - pytest
+      # MAPPO trainer (mappo/). On macOS, pip's torch bundles its own OpenMP
+      # and crashes next to conda's ("OMP: Error #15"); after installing, point
+      # it at conda's copy:
+      #   cd $CONDA_PREFIX/lib/python3.10/site-packages/torch/lib
+      #   mv libomp.dylib libomp.dylib.torch-bundled && ln -s $CONDA_PREFIX/lib/libomp.dylib libomp.dylib
+      - torch
+      - tensorboard

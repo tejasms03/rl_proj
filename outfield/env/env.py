@@ -17,9 +17,11 @@ Interface (docs/env_wrapper.md):
   obs["masks"]     {head: bool[11, n]} for move (17), speed (3), ball (8), defend (5)
   actions          {"move","speed","ball","defend": int[11], "power": float[11]}
   instructions     float32[11, 85] or None (None = the built-in sampler, if any)
-  rewards          {"score": float32[11]}: placeholder (goal for +1, against -1);
-                   the real reward terms are planned separately
-  info             overridden bool[11], duty_ok / duty_strict float32[11] (1 met,
+  rewards          {"score", "goal", "result", "checkpoint", "progression",
+                   "shot_quality", "turnover", "duty": float32[11]} (rewards.py);
+                   the trainer weights and fades them
+  info             overridden bool[11], executed {head: bool[11]},
+                   duty_ok / duty_strict float32[11] (1 met,
                    0 not, NaN doesn't apply), duty_active int[11], duty_target
                    float32[11, 2] (duties.py), kicks (events), outcome, plan, raw
 """
@@ -35,6 +37,7 @@ from outfield.env import actions as act
 from outfield.env import duties as du
 from outfield.env import instructions as ins
 from outfield.env import observation as ob
+from outfield.env import rewards as rw
 from outfield.env.possession import Possession
 from outfield.env.scenarios import counts, is_full_match
 
@@ -71,6 +74,7 @@ class OutfieldEnv:
         self.possession = Possession()
         self.memory = ins.Memory()
         self.duties = du.DutyChecker(keeper_check)
+        self.reward_terms = rw.RewardTerms()
         self._env = None
         self._env_seed = None
 
@@ -102,6 +106,7 @@ class OutfieldEnv:
         self.memory.reset()
         self.adapter.reset()
         self.duties.reset()
+        self.reward_terms.reset()
         if self.sampler is not None:
             self.sampler.reset(None if seed is None else seed)
         us = np.zeros((N, 2), np.float32)
@@ -131,8 +136,6 @@ class OutfieldEnv:
         score = tuple(raw["score"])
         delta = (score[0] - self.score[0]) - (score[1] - self.score[1])
         self.score = score
-        rewards = {"score": np.where(self.present, float(delta), 0.0).astype(np.float32)}
-
         timed_out = raw["steps_left"] <= 0
         terminated = bool(done and (not timed_out or is_full_match(self.scenario)))
         truncated = bool(done and not terminated)
@@ -140,7 +143,13 @@ class OutfieldEnv:
                     ball_owned_player=self.possession.owner[1])
         duty_ok, duty_strict, duty_active, duty_target = self.duties(
             view, self.manager_part, self.present, self.formation)
-        info = {"overridden": overridden, "duty_ok": duty_ok, "duty_strict": duty_strict,
+        whistle = bool(done and timed_out and is_full_match(self.scenario))
+        rewards = {"score": np.where(self.present, float(delta), 0.0).astype(np.float32),
+                   **self.reward_terms(raw, self.possession.team, self.present, delta, whistle,
+                                       kicks, duty_ok)}
+        executed = {head: v & self.present for head, v in self.adapter.executed.items()}
+        info = {"overridden": overridden, "executed": executed, "duty_ok": duty_ok,
+                "duty_strict": duty_strict,
                 "duty_active": duty_active, "duty_target": duty_target, "kicks": kicks,
                 "outcome": _outcome(raw, delta, self.possession.team) if done else None,
                 "plan": self.plan_name, "raw": raw_list}

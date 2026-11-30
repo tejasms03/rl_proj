@@ -1,0 +1,158 @@
+"""Small-sided scenes, 2 to 5 outfield players a side plus keepers (docs/mappo_plan.md §3).
+
+Names: ss_{n}v{m}_{mode}. n = our outfield players, m = theirs, mode:
+    attack   one attack per episode, as outfield_3v3: ball at our midfielder;
+             ends on a goal, the ball going out, a lost ball (terminated) or 30 s
+             (truncated). Offside off.
+    match    both teams attack and defend: kickoff at the centre (the kicking
+             team alternates with the episode number, as in 11_vs_11), play
+             restarts after goals and outs; the time limit (120 s) is a real
+             final whistle (terminated, see scenarios.is_full_match). Offside on
+             from 4 a side.
+
+Every combination is registered at import (as sys.modules entries, like the
+duty lab), so the names work in VecEnv workers too. Our team is always the
+left team. Options through the env config (OutfieldEnv(config={...})):
+    ss_difficulty   the game's AI level for the opponent, 0-1 (default 0.05)
+    ss_duration     match length in steps (default 1200)
+    ss_offsides     True / False, overrides the mode's default
+    ss_jitter       starting-spot jitter in pitch units (default 0.02)
+
+Coordinates: each team's players in its own frame (it attacks +x), as GRF
+scenarios do; the engine mirrors the right team.
+"""
+
+from __future__ import annotations
+
+import random
+import sys
+import types
+
+from gfootball.scenarios import (Team, e_PlayerRole_CB, e_PlayerRole_CF, e_PlayerRole_CM,
+                                 e_PlayerRole_GK, e_PlayerRole_LM, e_PlayerRole_RM)
+
+SIZES = range(2, 6)
+MODES = ("attack", "match")
+ATTACK_STEPS = 300
+MATCH_STEPS = 1200
+DEFAULT_DIFFICULTY = 0.05
+
+ROLE = {"CB": e_PlayerRole_CB, "CM": e_PlayerRole_CM, "LM": e_PlayerRole_LM,
+        "RM": e_PlayerRole_RM, "CF": e_PlayerRole_CF}
+
+# attack mode: slot 1 starts on the ball, the rest spread for passes.
+ATTACKERS = {
+    2: [("CM", -0.04, 0.0), ("RM", -0.10, 0.18)],
+    3: [("CM", -0.04, 0.0), ("LM", -0.10, -0.20), ("RM", -0.10, 0.20)],
+    4: [("CM", -0.04, 0.0), ("LM", -0.10, -0.20), ("RM", -0.10, 0.20), ("CB", -0.30, 0.0)],
+    5: [("CM", -0.04, 0.0), ("LM", -0.10, -0.20), ("RM", -0.10, 0.20), ("CB", -0.30, 0.0),
+        ("CF", 0.05, 0.08)],
+}
+# attack mode, their side: defenders between the ball and their goal.
+DEFENDERS = {
+    2: [("CB", -0.45, -0.08), ("CB", -0.45, 0.08)],
+    3: [("CB", -0.45, -0.12), ("CB", -0.45, 0.12), ("CM", -0.20, 0.0)],
+    4: [("CB", -0.45, -0.12), ("CB", -0.45, 0.12), ("CM", -0.20, -0.10), ("CM", -0.20, 0.10)],
+    5: [("CB", -0.45, -0.15), ("CB", -0.45, 0.0), ("CB", -0.45, 0.15), ("CM", -0.20, -0.10),
+        ("CM", -0.20, 0.10)],
+}
+# match mode, either side, own half; the last player kicks off.
+MATCH = {
+    2: [("CB", -0.45, 0.0), ("CF", -0.15, 0.0)],
+    3: [("CB", -0.45, 0.0), ("LM", -0.25, -0.18), ("CF", -0.15, 0.05)],
+    4: [("CB", -0.45, -0.08), ("CB", -0.45, 0.08), ("LM", -0.22, -0.20), ("CF", -0.15, 0.05)],
+    5: [("CB", -0.45, -0.08), ("CB", -0.45, 0.08), ("LM", -0.22, -0.20), ("RM", -0.22, 0.20),
+        ("CF", -0.15, 0.05)],
+}
+KICKOFF_SPOT = (0.0, 0.02)
+
+
+def name(n: int, m: int, mode: str) -> str:
+    return f"ss_{n}v{m}_{mode}"
+
+
+def parse(scene: str) -> tuple[int, int, str] | None:
+    """'ss_3v4_match' -> (3, 4, 'match'); None for other names."""
+    if not scene.startswith("ss_"):
+        return None
+    try:
+        sizes, mode = scene[3:].split("_")
+        n, m = (int(v) for v in sizes.split("v"))
+    except ValueError:
+        return None
+    return (n, m, mode) if n in SIZES and m in SIZES and mode in MODES else None
+
+
+def _option(builder, key, default):
+    try:
+        values = builder._config._values  # noqa: SLF001  the builder has no public getter
+    except AttributeError:
+        return default
+    return values[key] if key in values else default
+
+
+def _rng(builder) -> random.Random:
+    seed = _option(builder, "game_engine_random_seed", 0)
+    return random.Random(int(seed) * 7919 + int(builder.EpisodeNumber()))
+
+
+def _add(builder, players, rng, jitter):
+    for role, x, y in players:
+        builder.AddPlayer(x + rng.uniform(-jitter, jitter), y + rng.uniform(-jitter, jitter), ROLE[role])
+
+
+def _build(n: int, m: int, mode: str):
+    def build_scenario(builder):
+        config = builder.config()
+        rng = _rng(builder)
+        jitter = float(_option(builder, "ss_jitter", 0.02))
+        config.right_team_difficulty = float(_option(builder, "ss_difficulty", DEFAULT_DIFFICULTY))
+        config.deterministic = False
+        if mode == "attack":
+            config.game_duration = ATTACK_STEPS
+            config.offsides = bool(_option(builder, "ss_offsides", False))
+            config.end_episode_on_score = True
+            config.end_episode_on_out_of_play = True
+            config.end_episode_on_possession_change = True
+            builder.SetBallPosition(-0.02, 0.0)
+            builder.SetTeam(Team.e_Left)
+            builder.AddPlayer(-1.0, 0.0, e_PlayerRole_GK)
+            builder.AddPlayer(*ATTACKERS[n][0][1:], ROLE[ATTACKERS[n][0][0]])  # on the ball: no jitter
+            _add(builder, ATTACKERS[n][1:], rng, jitter)
+            builder.SetTeam(Team.e_Right)
+            builder.AddPlayer(-1.0, 0.0, e_PlayerRole_GK)
+            _add(builder, DEFENDERS[m], rng, jitter)
+            return
+        config.game_duration = int(_option(builder, "ss_duration", MATCH_STEPS))
+        config.offsides = bool(_option(builder, "ss_offsides", min(n, m) >= 4))
+        config.end_episode_on_score = False
+        config.end_episode_on_out_of_play = False
+        config.end_episode_on_possession_change = False
+        ours_first = builder.EpisodeNumber() % 2 == 0
+        order = [(Team.e_Left, n), (Team.e_Right, m)]
+        if not ours_first:
+            order.reverse()
+        for k, (team, size) in enumerate(order):
+            builder.SetTeam(team)
+            builder.AddPlayer(-1.0, 0.0, e_PlayerRole_GK)
+            players = list(MATCH[size])
+            if k == 0:  # the team set first kicks off (as 11_vs_11_* scenarios)
+                role = players[-1][0]
+                _add(builder, players[:-1], rng, jitter)
+                builder.AddPlayer(*KICKOFF_SPOT, ROLE[role])
+            else:
+                _add(builder, players, rng, jitter)
+
+    return build_scenario
+
+
+def register() -> None:
+    for n in SIZES:
+        for m in SIZES:
+            for mode in MODES:
+                module = types.ModuleType(f"gfootball.scenarios.{name(n, m, mode)}")
+                module.build_scenario = _build(n, m, mode)
+                sys.modules[module.__name__] = module
+
+
+register()

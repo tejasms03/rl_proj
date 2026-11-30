@@ -6,6 +6,7 @@ import numpy as np
 
 from outfield.env import OutfieldEnv, VecEnv, random_actions
 from outfield.env import instructions as ins
+from outfield.env import rewards as rw
 
 
 def _idle():
@@ -34,7 +35,7 @@ def test_full_match_runs_and_replays():
         obs = env.reset()
         for _ in range(3100):  # 3000 steps of play; the whistle comes on the step after
             obs, rewards, term, trunc, info = env.step(random_actions(obs["masks"], rng))
-            assert set(rewards) == {"score"} and rewards["score"].shape == (11,)
+            assert set(rewards) == {"score", *rw.KEYS} and all(v.shape == (11,) for v in rewards.values())
             if term or trunc:
                 break
         assert term and not trunc, "the final whistle of a full match is terminal"

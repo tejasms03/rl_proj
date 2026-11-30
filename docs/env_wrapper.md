@@ -4,7 +4,7 @@
 
 The wrapper sits between the game and every network. Raw game data goes in, and each player gets 960 numbers out. Five action choices per player go in, and one game command per player comes out. **Build against the shapes on this page. If one has to change, it changes here first.**
 
-Status: everything below works and is tested (duty checks added 2026-11-26), except where it says **provisional** (the instruction layout) or **to be decided** (rewards).
+Status: everything below works and is tested (duty checks added 2026-11-26; reward terms, `info["executed"]` and small-sided scenes added 2026-11-29 for MAPPO, `docs/mappo_plan.md`), except where it says **provisional** (the instruction layout). Reward *weights* are the trainer's choice and still need the team discussion.
 
 ---
 
@@ -13,13 +13,15 @@ Status: everything below works and is tested (duty checks added 2026-11-26), exc
 ```python
 from outfield.env import OutfieldEnv, VecEnv, random_actions
 
-env = OutfieldEnv("11_vs_11_easy_stochastic", seed=1)   # any GRF scenario, lab_* scene or outfield_3v3
+env = OutfieldEnv("11_vs_11_easy_stochastic", seed=1)   # any GRF scenario, lab_* scene, outfield_3v3 or ss_*
 obs = env.reset()
 obs, rewards, terminated, truncated, info = env.step(actions)
 env.close()
 
 venv = VecEnv(8, scenario="11_vs_11_easy_stochastic", seeds=range(8))  # one game per process
 ```
+
+**Small-sided scenes** (`outfield/env/smallsided.py`): `ss_{n}v{m}_attack` and `ss_{n}v{m}_match` for n, m = 2…5 outfield players a side, plus keepers. Attack: one attack per episode, as `outfield_3v3` (30 s limit = truncated). Match: kickoff at the centre, play restarts after goals and outs, 120 s = a real final whistle (terminated). Options through `config=`: `ss_difficulty` (the opponent AI's level, default 0.05), `ss_duration` (match steps), `ss_offsides`, `ss_jitter`.
 
 Run from the repo root with the `grf` env and `PYTHONPATH=.`. Tests: `pytest tests/test_env_*.py`. Speed: `python -m outfield.env.bench`.
 
@@ -89,6 +91,13 @@ actions = {"move": int[11], "speed": int[11], "ball": int[11], "defend": int[11]
 - the player is on the ball and `ai_on_ball=True`, or
 - a kick is winding up: after a kick is pressed the player keeps its direction until the ball leaves his foot, or for up to 1 s. Handing him to the AI earlier would cancel the kick (CONTEXT §7.2).
 
+**`info["executed"]: {head: bool[11]}`** (heads `move`, `speed`, `ball`, `defend`, `power`) is False where that head's choice did not reach the engine this step, even though the player wasn't overridden. The engine takes one button per step, so:
+- a kick or a slide takes the step's button, and any change of held buttons (sprint, close control, pressure, team pressure, keeper rush) waits;
+- only one held-button change goes per step; the others wait for the next steps;
+- `power` is True only on the step a kick is pressed.
+
+Overridden and absent players execute nothing. Training can weight each head's log-probability by it, so a deferred choice gets neither credit nor blame (`docs/mappo_plan.md` §12, bug A1). In a random-action 3v3, about 20% of speed choices are deferred.
+
 **`info["kicks"]`** lists kick events: `{slot, button, power, step, event}`, where `event` is `pressed`, `left_foot` or `expired`. It is the raw material for any shot-based reward term.
 
 ## 5. Instruction block (91): PROVISIONAL
@@ -121,10 +130,23 @@ The sections and sizes come from `docs/training_plan.md` §2.1. **The order insi
 
 ## 6. Episodes, rewards, info
 
-- **`terminated`:** a goal or another end that a drill's rules define (out of play, lost the ball), or the final whistle of an `11_vs_11_*` match.
+- **`terminated`:** a goal or another end that a drill's rules define (out of play, lost the ball), or the final whistle of a real match: `11_vs_11_*` or `ss_*_match` (`scenarios.is_full_match`).
 - **`truncated`:** a drill's time limit, so returns can be bootstrapped.
 - **`info["outcome"]`** at the end: `goal_for`, `goal_against`, `lost_ball`, `out_of_play`, `time`, `other`.
-- **`rewards`** is a dict of `float32[11]`. **To be decided:** the reward terms need a team discussion first. v1 has only a placeholder, `score` (+1 for a goal for, −1 against, for every present player), so the loop and a PPO smoke test can run. New terms will be new keys, so the signature won't change.
+- **`rewards`** is a dict of `float32[11]`, one key per term (`outfield/env/rewards.py`), zero for absent slots. Team terms are the same for every present player and don't scale with team size. The trainer chooses weights, stages and the fade (`mappo/rewards_mix.py`).
+
+| Key | Scope | Value | Who has the ball |
+|---|---|---|---|
+| `score` | team | +1 goal for, −1 against (kept for older code; same as `goal`) | — |
+| `goal` | team | +1 goal for, −1 against | — |
+| `result` | team | at the final whistle of a real match (see `terminated`): +1 win, 0 draw, −1 loss | — |
+| `checkpoint` | team | GRF's checkpoint reward: while one of ours is on the ball, each of 10 distance bands to their goal pays +0.1 the first time in the episode; a goal pays the rest | raw owner |
+| `progression` | team | 0.002 per metre the ball moves toward their goal while we keep it, open play only | possession memory |
+| `shot_quality` | team | per shot, curl shot or chip of ours leaving the foot (`left_foot` event): 0.05 × an xG proxy (distance and goal-mouth angle) | — |
+| `turnover` | team | −0.03 when possession passes to them with the ball in our third (x < −18.3 m) | possession memory |
+| `duty` | own | +0.002 per step while `duty_ok == 1.0` (NaN never pays) | — |
+
+Every term's per-episode state resets in `reset()`, including VecEnv auto-resets.
 - **Duty checks** (`outfield/env/duties.py`): see §6.1. `info["plan"]` is the name of the current instruction draw (`random`, a preset name, or `given`). `info["raw"]` holds the raw observations, for debugging.
 
 ### 6.1 Duty checks
@@ -190,5 +212,4 @@ Measured with `python -m outfield.env.bench` on a 10-core Mac (4 performance cor
 
 - Our team on the right (mirroring).
 - Opponents other than the game's AI (the scripted team, self-play).
-- Reward terms.
 - Outcome scoring for ball-winning duties (balls won, time to win), and checks for non-v1 duties (NaN for now).

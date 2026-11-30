@@ -146,12 +146,16 @@ class Adapter:
 
     def reset(self):
         self.kicks = {}
+        self.executed = {head: np.zeros(N, bool) for head in (*HEADS, "power")}
 
     def commands(self, raw_list, actions: dict[str, np.ndarray], mask: dict[str, np.ndarray],
                  present: np.ndarray, step: int):
         """Engine actions for our n players, plus per-player bookkeeping:
         overridden [11], the button class pressed ([11] of None / 'pass' /
-        'shot' / 'defend') and kick events."""
+        'shot' / 'defend') and kick events. `self.executed` then holds, per
+        head, bool[11]: False where that head's choice did not reach the
+        engine this step (overridden, or a held-button change deferred
+        because a kick, a slide or another change took the step's button)."""
         n = len(raw_list)
         raw = raw_list[0]
         owner = (int(raw["ball_owned_team"]), int(raw["ball_owned_player"]))
@@ -159,6 +163,7 @@ class Adapter:
         overridden = np.zeros(N, bool)
         pressed: list[str | None] = [None] * N
         events: list[dict] = []
+        self.executed = {head: np.zeros(N, bool) for head in (*HEADS, "power")}
         for i in range(n):
             if not present[i]:
                 continue
@@ -191,19 +196,35 @@ class Adapter:
         dx, dy = move_vector(choice("move"))
         speed, ball, defend = choice("speed"), choice("ball"), choice("defend")
         power = float(np.clip(actions["power"][i], 0.0, 1.0))
+        want = {"sprint": speed == 1, "dribble": speed == 2, "pressure": defend == 1,
+                "team_pressure": defend == 2, "keeper_rush": defend == 4}
+        pending = [name for name in TOGGLES if want[name] != (name in held)]
+        ex = self.executed
+        ex["move"][i] = ex["ball"][i] = True
+
+        def settled(sent=None):
+            left = [p for p in pending if p != sent]
+            ex["speed"][i] = not any(p in ("sprint", "dribble") for p in left)
+            ex["defend"][i] = not any(p in ("pressure", "team_pressure", "keeper_rush") for p in left)
+
         if ball:
             button = BALL[ball]
             self.kicks[i] = Kick(button, power, (dx, dy), had_ball=owner == (0, i))
             events.append(dict(slot=i, button=button, power=power, step=step, event="pressed"))
+            settled()
+            ex["power"][i] = True
+            if DEFEND[defend] == "sliding":
+                ex["defend"][i] = False  # the kick took the step's button
             return (ACTION[button], power, dx, dy), KICK_CLASS[button]
         if DEFEND[defend] == "sliding":
+            settled()
+            ex["defend"][i] = True
             return (ACTION["sliding"], -1.0, dx, dy), "defend"
-        want = {"sprint": speed == 1, "dribble": speed == 2, "pressure": defend == 1,
-                "team_pressure": defend == 2, "keeper_rush": defend == 4}
-        for name in TOGGLES:
-            if want[name] != (name in held):
-                cls = "defend" if want[name] and name in ("pressure", "team_pressure", "keeper_rush") else None
-                return (ACTION[name if want[name] else f"release_{name}"], -1.0, dx, dy), cls
+        for name in pending:
+            settled(name)
+            cls = "defend" if want[name] and name in ("pressure", "team_pressure", "keeper_rush") else None
+            return (ACTION[name if want[name] else f"release_{name}"], -1.0, dx, dy), cls
+        settled()
         return (ACTION["idle"], -1.0, dx, dy), None
 
 
