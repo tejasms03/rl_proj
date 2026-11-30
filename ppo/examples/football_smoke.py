@@ -41,13 +41,17 @@ def main():
     p.add_argument("--seed", type=int, default=0)
     p.add_argument("--slots", type=int, nargs="+", default=[1], help="slots our brain drives")
     p.add_argument("--state-critic", action="store_true", help="critic also sees the whole match")
+    p.add_argument("--ai-on-ball", action="store_true",
+                   help="the game's AI plays our player on the ball (as in real training)")
+    p.add_argument("--config", default="{}", help='engine switches, e.g. \'{"ball_magnet": true}\'')
     p.add_argument("--checkpoints", action="store_true",
                    help="add the ball-toward-goal reward (ppo/rewards.py CheckpointHook)")
     args = p.parse_args()
 
     torch.manual_seed(args.seed)
     hooks = [CheckpointHook()] if args.checkpoints else []
-    make = partial(make_outfield, args.scenario, ai_on_ball=False, sampler=None, hooks=hooks)
+    make = partial(make_outfield, args.scenario, ai_on_ball=args.ai_on_ball, sampler=None,
+                   hooks=hooks, config=json.loads(args.config))
     venv = SubprocVecEnv([partial(make, seed=args.seed * 1000 + k) for k in range(args.envs)])
     state_dim = 2016 if args.state_critic else 0
     policy = MLPActorCritic(960, critic_dim=state_dim, hidden=(256, 256))

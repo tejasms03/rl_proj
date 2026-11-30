@@ -173,6 +173,7 @@ struct ScenarioConfig {
     state->process(selection_ring);
     state->process(keeper_auto_save);
     state->process(skill_stats);
+    state->process(ball_magnet);
   }
 
   void ProcessState(EnvState* state) {
@@ -274,6 +275,12 @@ struct ScenarioConfig {
   // shrinks with the matching stat; tackles and slides win the ball cleanly
   // more often with the tackle stats; heading reach grows with the stat.
   bool skill_stats = false;
+  // rl_project (2026-11-30): with use_magnet off, still use the magnet for the
+  // one player the ball belongs to or is coming to (the team's designated
+  // possession player), unless the opponent has the ball. Everyone else moves
+  // exactly where sent. Without it, passes to agent-moved players are rarely
+  // received (3v1 drill: 0 goals in 100 with the AI on the ball).
+  bool ball_magnet = false;
   // Display names (empty = built-in); short names show on the scoreboard.
   std::string left_team_name, right_team_name;
   std::string left_team_short_name, right_team_short_name;

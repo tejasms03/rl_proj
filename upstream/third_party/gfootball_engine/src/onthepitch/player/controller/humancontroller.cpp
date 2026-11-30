@@ -404,12 +404,18 @@ void HumanController::RequestCommand(PlayerCommandQueue &commandQueue) {
   if (keeperShotIncoming) forceMagnet = true;
   _MovementCommand(commandQueue, forceMagnet, extraHaste);
 
+  // rl_project ball_magnet: the magnet stays on for the player the ball
+  // belongs to or is coming to, unless the opponent has it.
+  const bool ballMagnet = GetScenarioConfig().ball_magnet &&
+                          team->GetDesignatedTeamPossessionPlayer() == player &&
+                          !oppTeam->HasUniquePossession();
+
   if (commandQueue.size() > 0) {
     DO_VALIDATION;
     PlayerCommand &command = commandQueue.at(commandQueue.size() - 1);
     assert(command.desiredFunctionType == e_FunctionType_Movement); // make sure this is the movement command (is probably guaranteed, check out _MovementCommand)
 
-    if (!match->GetUseMagnet() && !keeperShotIncoming) {
+    if (!match->GetUseMagnet() && !keeperShotIncoming && !ballMagnet) {
       DO_VALIDATION;
       // no magnet
       command.desiredDirection = inputDirection;

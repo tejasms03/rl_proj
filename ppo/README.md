@@ -67,7 +67,16 @@ PYTHONPATH=. python -m ppo.examples.football_smoke --scenario academy_3_vs_1_wit
 | The game's own AI (`ai_on_ball`) | 0 | 8 |
 | Random allowed buttons | 1 | 7 |
 
-Turning the other six switches off one at a time changes nothing (0/40 each); turning the magnet on alone gives 5/40, the same as all changes off (6/40). A full-power shot straight at goal is parried; aimed 22.5° off it is missed or saved too. This is an engine-setting question for the team (magnet only for the player on the ball? see `docs/CONTEXT.md` decisions), not a PPO bug.
+Turning the other six switches off one at a time changes nothing (0/40 each); turning the magnet on alone gives 5/40, the same as all changes off (6/40). The magnet does not touch players the game's AI plays (all 3 attackers on the AI: 32/100 with it on or off), so the problem is players **our code moves** not receiving the ball.
+
+**Fix: engine switch `ball_magnet`** (off by default; 2026-11-30): with the magnet off, it stays on for the one player the ball belongs to or is coming to, unless the opponent has it. AI on the ball: 0 → 8 goals per 100, the same as the full magnet.
+
+Rerun with `--config '{"ball_magnet": true}'`, 300k steps, goal share per tenth of training:
+
+| Setup | Goals per episode, start → best → end | Verdict |
+|---|---|---|
+| B: our brain does everything, plus `--checkpoints` | 1% → 23% → 11% | **learns** (but unstable: dipped to 4% before recovering; the script's ×3 mark on goals per 1,000 steps says FAIL because the end includes the dip) |
+| A: `--ai-on-ball`, our brain only moves the players without the ball, goal reward only | 8% → 16% → 3% | does not learn: goal-only reward is too thin for off-ball movement |
 
 CartPole needs entropy 0.01 and value clipping (CleanRL's settings); with neither it got 307-438.
 
