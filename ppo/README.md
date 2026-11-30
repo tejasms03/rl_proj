@@ -58,7 +58,16 @@ PYTHONPATH=. python -m ppo.examples.football_smoke --scenario academy_3_vs_1_wit
 | ToyUneven (best option depends on `gamma ** dt`) | ≥ 90% quick option | 100%; with the gaps hidden: 0% (control) |
 | Empty-goal striker (50k steps) | goals per 1,000 steps ×3 | 8.5 → 104.6 |
 | Three attackers, one brain, whole-match critic (300k steps) | goals per 1,000 steps ×3 | **not passed**: 0.0 → 0.1. Episodes rarely end in a goal, so with +1 per goal only there is almost nothing to learn from in 300k steps |
-| Same, plus the ball-toward-goal reward (`--checkpoints`, 300k steps) | goals per 1,000 steps ×3 | **not passed for goals**: 0.0 → 0.0. But the new reward is being learned: its total per episode went 0.27 → 0.85 (out of 1.0), so they now carry the ball to about the edge of the box, then lose it (40 lost balls per update at the end). Next: a longer run (GRF's own results for this drill need millions of steps), or look at why the last pass/shot fails |
+| Same, plus the ball-toward-goal reward (`--checkpoints`, 300k steps) | goals per 1,000 steps ×3 | **not passed**: 0.0 → 0.0. (The reward total 0.27 → 0.85 is mostly free: the ball starts about 8 rings in.) The trained team runs at goal and is tackled within 1.5 s, never shooting. |
+
+**Why the 3-attacker drill fails (checked 2026-11-30): the magnet.** With `use_magnet: false` (our setting) almost nobody can score in this drill, so there is nothing to learn from. Goals in 100 episodes, varied seeds:
+
+| Who attacks | Magnet off (ours) | Magnet on |
+|---|---|---|
+| The game's own AI (`ai_on_ball`) | 0 | 8 |
+| Random allowed buttons | 1 | 7 |
+
+Turning the other six switches off one at a time changes nothing (0/40 each); turning the magnet on alone gives 5/40, the same as all changes off (6/40). A full-power shot straight at goal is parried; aimed 22.5° off it is missed or saved too. This is an engine-setting question for the team (magnet only for the player on the ball? see `docs/CONTEXT.md` decisions), not a PPO bug.
 
 CartPole needs entropy 0.01 and value clipping (CleanRL's settings); with neither it got 307-438.
 
