@@ -56,6 +56,10 @@ def check_shot_position(raw_obs, slot, instruction):
      
           #keeper location conversions 
           b_x = (keeper_x+1) * 54.4
+
+          if b_x <= -0.5:
+               return False
+
           b_y = keeper_y * 83.6
           if a == 0:
                return False
@@ -80,7 +84,7 @@ def keeper_reward(prev_obs, obs, duty_ok, memory, duty=None):
      who_owns = obs["ball_owned_player"] #0 = the keeper, -1 = nobody
      
      #inside the posts
-     if keeper_x < -0.95 and abs(keeper_y) < 0.044 and duty != "D8":
+     if -1.01 < keeper_x < -0.95 and abs(keeper_y) < 0.044 and duty != "D8":
           reward += 0.001
 
      #opponents score
@@ -92,7 +96,7 @@ def keeper_reward(prev_obs, obs, duty_ok, memory, duty=None):
           reward += 0.005
 
      #in position when shot comes
-     if shot_incoming(obs) and not shot_incoming(prev_obs) and keeper_x < -0.95 and abs(keeper_y) < 0.044:
+     if shot_incoming(obs) and not shot_incoming(prev_obs) and -1.01 < keeper_x < -0.95 and abs(keeper_y) < 0.044:
           reward += 0.8
 
      #does keeper pass? 
@@ -150,7 +154,9 @@ if __name__ == "__main__":
     obs = {'left_team': [[-1.0, 0.03]], 'ball': [-0.8, 0.0, 0.1], 'ball_direction': [-0.02, 0.0, 0.0]}
     print("B4 2.5 m off the line (expect False):", check_shot_position(obs, 0, None))
     obs = {'left_team': [[-1.0, 0.0]], 'ball': [-0.8, 0.0, 0.1], 'ball_direction': [0.02, 0.0, 0.0]}
-    print("B4 no shot coming (expect False):", check_shot_position(obs, 0, None))
+    print("B4 no shot coming (expect None):", check_shot_position(obs, 0, None))
+    obs = {'left_team': [[-1.03, 0.0]], 'ball': [-0.8, 0.0, 0.1], 'ball_direction': [-0.02, 0.0, 0.0]}
+    print("B4 hiding in the net (expect False):", check_shot_position(obs, 0, None))
 
     #network test
     net = KeeperNet()
