@@ -22,7 +22,8 @@ from collections import Counter
 MODES = ["builtin", "untrained", "trained"]
 
 
-def run_mode(mode: str, scenario: str, episodes: int, checkpoint: str | None, seed: int) -> dict:
+def run_mode(mode: str, scenario: str, episodes: int, checkpoint: str | None, seed: int,
+             deterministic: bool = False) -> dict:
     import numpy as np
     import torch
 
@@ -49,7 +50,7 @@ def run_mode(mode: str, scenario: str, episodes: int, checkpoint: str | None, se
         while sum(outcomes.values()) < episodes:
             actions = random_actions(obs["masks"], rng)
             if net is not None:
-                choice, _ = keeper_choice(net, obs)
+                choice, _ = keeper_choice(net, obs, deterministic)
                 for name in HEADS:
                     actions[name][0] = choice[name]
                 actions["power"][0] = choice["power"]
@@ -79,14 +80,17 @@ def main() -> None:
     p.add_argument("--episodes", type=int, default=50, help="attacks per keeper per seed")
     p.add_argument("--checkpoint", default="runs/keeper_drill_v1/checkpoints/keeper_latest.pt")
     p.add_argument("--modes", nargs="+", default=MODES, choices=MODES)
-    p.add_argument("--seeds", type=int, nargs="+", default=list(range(100, 108)),
+    p.add_argument("--deterministic", action="store_true",
+                   help="trained/untrained keeper takes its top choice instead of sampling")
+    p.add_argument("--seeds", type=int, nargs="+", default=list(range(100, 124)),
                    help="one game engine per seed; the drill plays very differently per seed, so average several")
     p.add_argument("--seed", type=int, default=None, help=argparse.SUPPRESS)  # child only
     p.add_argument("--child", choices=MODES, help=argparse.SUPPRESS)
     args = p.parse_args()
 
     if args.child:  # one mode, one seed, in this process
-        print(json.dumps(run_mode(args.child, args.scenario, args.episodes, args.checkpoint, args.seed)))
+        print(json.dumps(run_mode(args.child, args.scenario, args.episodes, args.checkpoint, args.seed,
+                                  args.deterministic)))
         return
 
     results = {m: {"outcomes": Counter(), "b4": [], "lens": [], "per_seed": []} for m in args.modes}
@@ -96,6 +100,7 @@ def main() -> None:
             cmd = [sys.executable, "-m", "grf_tools.keeper_eval", "--child", mode,
                    "--scenario", args.scenario, "--episodes", str(args.episodes),
                    "--checkpoint", args.checkpoint, "--seed", str(seed)]
+            cmd += ["--deterministic"] if args.deterministic else []
             out = subprocess.run(cmd, stdout=subprocess.PIPE, text=True)
             lines = [l for l in out.stdout.splitlines() if l.startswith("{")]
             if not lines:
@@ -110,7 +115,8 @@ def main() -> None:
             n = sum(r["outcomes"].values())
             agg["per_seed"].append(round(100 * r["outcomes"].get("goal_against", 0) / n))
 
-    print(f"\n{args.scenario}: {args.episodes} attacks x {len(args.seeds)} seeds {args.seeds} per keeper")
+    how = "top choice" if args.deterministic else "sampled choices"
+    print(f"\n{args.scenario}: {args.episodes} attacks x {len(args.seeds)} seeds ({args.seeds[0]}-{args.seeds[-1]}) per keeper, {how}")
     print(f"  {'keeper':10s} {'goals against':>14s} {'B4 ok':>7s} {'attack len':>10s}   goals % per seed")
     for mode, r in results.items():
         o = r["outcomes"]

@@ -24,8 +24,9 @@ from outfield.env.duties import DUTY_CODES
 HEADS = ("move", "speed", "ball", "defend")  # the wrapper's names for heads A-D
 
 
-def keeper_choice(net: KeeperNet, obs: dict) -> tuple[dict, float]:
-    """KeeperNet's pick for slot 0: mask the scores, then sample each head."""
+def keeper_choice(net: KeeperNet, obs: dict, deterministic: bool = False) -> tuple[dict, float]:
+    """KeeperNet's pick for slot 0: mask the scores, then sample each head
+    (deterministic=True: take each head's top choice and the Beta's peak instead)."""
     x = torch.as_tensor(obs["actor"][0], dtype=torch.float32)  # the keeper's 960 numbers
     with torch.no_grad():
         heads, value = net(x)
@@ -34,8 +35,9 @@ def keeper_choice(net: KeeperNet, obs: dict) -> tuple[dict, float]:
     for name, s in zip(HEADS, scores):
         allowed = torch.as_tensor(obs["masks"][name][0])
         s = s.masked_fill(~allowed, float("-inf"))  # a blocked button can never be picked
-        choice[name] = int(torch.distributions.Categorical(logits=s).sample())
-    choice["power"] = float(torch.distributions.Beta(power[0], power[1]).sample())
+        choice[name] = int(s.argmax()) if deterministic else int(torch.distributions.Categorical(logits=s).sample())
+    a, b = power[0], power[1]
+    choice["power"] = float((a - 1) / (a + b - 2)) if deterministic else float(torch.distributions.Beta(a, b).sample())
     return choice, float(value)
 
 
@@ -44,12 +46,16 @@ def main() -> None:
     p.add_argument("--steps", type=int, default=100)
     p.add_argument("--scenario", default="11_vs_11_easy_stochastic")
     p.add_argument("--watch", action="store_true", help="show the game window")
+    p.add_argument("--seed", type=int, default=1, help="game engine seed (the drill plays differently per seed)")
+    p.add_argument("--checkpoint", default=None, help="trained KeeperNet weights, e.g. models/keeper_v1.pt")
     args = p.parse_args()
 
     torch.manual_seed(0)
     rng = np.random.default_rng(0)
     net = KeeperNet()
-    env = OutfieldEnv(args.scenario, seed=1, keeper="agent", render=args.watch,
+    if args.checkpoint:
+        net.load_state_dict(torch.load(args.checkpoint, map_location="cpu"))
+    env = OutfieldEnv(args.scenario, seed=args.seed, keeper="agent", render=args.watch,
                       keeper_check=check_shot_position)  # B4 feeds duty_ok while his duty is D0
     blocked_picks = 0
     total = 0.0
