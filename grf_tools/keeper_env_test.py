@@ -18,6 +18,7 @@ import numpy as np
 import torch
 
 from grf_tools.keeper import KeeperNet, check_shot_position, keeper_reward
+from grf_tools.keeper_drills import launch_cross, needs_launch
 from outfield.env import OutfieldEnv, random_actions
 from outfield.env.duties import DUTY_CODES
 
@@ -46,6 +47,8 @@ def main() -> None:
     p.add_argument("--steps", type=int, default=100)
     p.add_argument("--scenario", default="11_vs_11_easy_stochastic")
     p.add_argument("--watch", action="store_true", help="show the game window")
+    p.add_argument("--others", choices=["random", "idle"], default="random",
+                   help="our other players: random allowed buttons, or stand still")
     p.add_argument("--seed", type=int, default=1, help="game engine seed (the drill plays differently per seed)")
     p.add_argument("--checkpoint", default=None, help="trained KeeperNet weights, e.g. models/keeper_v1.pt")
     args = p.parse_args()
@@ -61,9 +64,14 @@ def main() -> None:
     total = 0.0
     try:
         obs = env.reset()
+        if needs_launch(args.scenario):
+            launch_cross(env, rng)
         memory = {"pass_in_air": False}
         for step in range(1, args.steps + 1):
             actions = random_actions(obs["masks"], rng)  # all 11 players: random allowed buttons
+            if args.others == "idle":  # our other players stand still
+                for head in actions:
+                    actions[head][1:] = 0
             choice, value = keeper_choice(net, obs)
             for name in HEADS:  # check the mask really held, then overwrite slot 0
                 blocked_picks += not obs["masks"][name][0, choice[name]]
@@ -85,6 +93,8 @@ def main() -> None:
             if terminated or truncated:
                 print("episode ended:", info["outcome"])
                 obs = env.reset()
+                if needs_launch(args.scenario):
+                    launch_cross(env, rng)
                 memory = {"pass_in_air": False}
     finally:
         env.close()

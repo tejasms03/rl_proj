@@ -23,11 +23,12 @@ MODES = ["builtin", "untrained", "trained"]
 
 
 def run_mode(mode: str, scenario: str, episodes: int, checkpoint: str | None, seed: int,
-             deterministic: bool = False) -> dict:
+             deterministic: bool = False, others: str = "random") -> dict:
     import numpy as np
     import torch
 
     from grf_tools.keeper import KeeperNet, check_shot_position
+    from grf_tools.keeper_drills import launch_cross, needs_launch
     from grf_tools.keeper_env_test import HEADS, keeper_choice
     from outfield.env import OutfieldEnv, random_actions
 
@@ -47,8 +48,13 @@ def run_mode(mode: str, scenario: str, episodes: int, checkpoint: str | None, se
     duties = Counter()  # keeper's judged duty, counted every step
     try:
         obs = env.reset()
+        if needs_launch(scenario):
+            launch_cross(env, rng)
         while sum(outcomes.values()) < episodes:
             actions = random_actions(obs["masks"], rng)
+            if others == "idle":  # our other players stand still
+                for head in actions:
+                    actions[head][1:] = 0
             if net is not None:
                 choice, _ = keeper_choice(net, obs, deterministic)
                 for name in HEADS:
@@ -68,6 +74,8 @@ def run_mode(mode: str, scenario: str, episodes: int, checkpoint: str | None, se
                 lengths.append(steps)
                 steps = 0
                 obs = env.reset()
+                if needs_launch(scenario):
+                    launch_cross(env, rng)
     finally:
         env.close()
     return {"outcomes": dict(outcomes), "b4_ok": (sum(b4) / len(b4)) if b4 else None,
@@ -80,6 +88,8 @@ def main() -> None:
     p.add_argument("--episodes", type=int, default=50, help="attacks per keeper per seed")
     p.add_argument("--checkpoint", default="runs/keeper_drill_v1/checkpoints/keeper_latest.pt")
     p.add_argument("--modes", nargs="+", default=MODES, choices=MODES)
+    p.add_argument("--others", choices=["random", "idle"], default="random",
+                   help="our other players: random allowed buttons, or stand still")
     p.add_argument("--deterministic", action="store_true",
                    help="trained/untrained keeper takes its top choice instead of sampling")
     p.add_argument("--seeds", type=int, nargs="+", default=list(range(100, 124)),
@@ -90,7 +100,7 @@ def main() -> None:
 
     if args.child:  # one mode, one seed, in this process
         print(json.dumps(run_mode(args.child, args.scenario, args.episodes, args.checkpoint, args.seed,
-                                  args.deterministic)))
+                                  args.deterministic, args.others)))
         return
 
     results = {m: {"outcomes": Counter(), "b4": [], "lens": [], "per_seed": []} for m in args.modes}
@@ -101,6 +111,7 @@ def main() -> None:
                    "--scenario", args.scenario, "--episodes", str(args.episodes),
                    "--checkpoint", args.checkpoint, "--seed", str(seed)]
             cmd += ["--deterministic"] if args.deterministic else []
+            cmd += ["--others", args.others]
             out = subprocess.run(cmd, stdout=subprocess.PIPE, text=True)
             lines = [l for l in out.stdout.splitlines() if l.startswith("{")]
             if not lines:
