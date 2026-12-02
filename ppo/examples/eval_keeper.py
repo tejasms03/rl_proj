@@ -51,7 +51,7 @@ def play(scenario: str, keeper: str, episodes: int, seed: int, greedy: bool, con
     tracker, counts, episodes_done = SaveTracker(), collections.Counter(), 0
     try:
         for ep in range(episodes):
-            obs = env.reset(seed=seed + ep)
+            obs = env.reset(seed=seed) if ep == 0 else env.reset()  # as training: one seed, then the next game (a new seed every reset gives broken 1-step attacks)
             tracker.reset()
             tracker.update(base.raw_list[0])
             last_team, keeper_had = -1, False

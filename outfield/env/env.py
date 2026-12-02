@@ -92,9 +92,15 @@ class OutfieldEnv:
 
     def reset(self, seed: int | None = None) -> dict:
         """seed: replay that exact game (a fresh engine); None: the next game
-        of this engine (its seed moves on by itself)."""
+        of this engine, on a new engine seed drawn from a generator started
+        from the env's seed (reproducible run to run). Without that the engine
+        replayed the identical game on every reset (2026-12-02)."""
         if self._env is None or seed is not None:
             self._make(self.seed if seed is None else seed)
+            self._seed_rng = np.random.default_rng(self._env_seed)
+        else:
+            next_seed = int(self._seed_rng.integers(1, 2**31 - 1))
+            self._env.unwrapped._config["game_engine_random_seed"] = next_seed
         raw_list = self._env.reset()
         actives = [int(o["active"]) for o in raw_list]
         assert actives == list(range(self.n_left)), f"agent i must control player i, got {actives}"
