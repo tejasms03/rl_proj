@@ -24,7 +24,7 @@ import sys
 from concurrent.futures import ThreadPoolExecutor
 
 
-def play(scenario: str, keeper: str, episodes: int, seed: int, greedy: bool) -> dict:
+def play(scenario: str, keeper: str, episodes: int, seed: int, greedy: bool, config: dict | None = None) -> dict:
     import numpy as np
     import torch
 
@@ -43,7 +43,8 @@ def play(scenario: str, keeper: str, episodes: int, seed: int, greedy: bool) -> 
     torch.manual_seed(seed)
     rng = np.random.default_rng(seed)
     env = OutfieldEnv(scenario, seed=seed, keeper="builtin" if keeper == "builtin" else "agent",
-                      ai_slots=range(1, 11), sampler=None, keeper_check=check_shot_position)
+                      ai_slots=range(1, 11), sampler=None, keeper_check=check_shot_position,
+                      config=config)
     tracker, counts, episodes_done = SaveTracker(), collections.Counter(), 0
     try:
         for ep in range(episodes):
@@ -91,17 +92,19 @@ def main():
     p.add_argument("--seeds", type=int, nargs="+", default=[100, 200])
     p.add_argument("--greedy", action="store_true")
     p.add_argument("--jobs", type=int, default=6)
+    p.add_argument("--config", default="{}", help='engine switches, e.g. \'{"ball_magnet": true}\'')
     p.add_argument("--child", nargs=2, help=argparse.SUPPRESS)  # keeper seed
     args = p.parse_args()
 
     if args.child:
-        print(json.dumps(play(args.scenario, args.child[0], args.episodes, int(args.child[1]), args.greedy)))
+        print(json.dumps(play(args.scenario, args.child[0], args.episodes, int(args.child[1]), args.greedy,
+                              json.loads(args.config))))
         return
 
     def run(job):
         keeper, seed = job
         cmd = [sys.executable, "-m", "ppo.examples.eval_keeper", "--scenario", args.scenario,
-               "--episodes", str(args.episodes), "--child", keeper, str(seed)] + (["--greedy"] if args.greedy else [])
+               "--episodes", str(args.episodes), "--config", args.config, "--child", keeper, str(seed)] + (["--greedy"] if args.greedy else [])
         out = subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
         lines = [l for l in out.stdout.splitlines() if l.startswith("{")]
         if not lines:
