@@ -45,6 +45,8 @@ def main():
     p.add_argument("--save-every", type=int, default=20, help="updates between checkpoints")
     p.add_argument("--wandb-project", default=None)
     p.add_argument("--resume", default=None)
+    p.add_argument("--init", default=None,
+                   help="start from saved KeeperNet weights (e.g. Bernard's models/keeper_v2.pt)")
     p.add_argument("--outfield", choices=["ai", "random"], default="ai",
                    help="who plays slots 1-10 when no --outfield-checkpoint is given")
     p.add_argument("--outfield-checkpoint", default=None,
@@ -59,7 +61,10 @@ def main():
                    hooks=[KeeperRewardHook()], ai_slots=tuple(ai_slots))
     venv = SubprocVecEnv([partial(make, seed=args.seed * 1000 + k) for k in range(args.envs)])
 
-    keeper = Group("keeper", TupleNet(KeeperNet()), slots=[0], rewards={"keeper": 1.0})
+    net = KeeperNet()
+    if args.init:
+        net.load_state_dict(torch.load(args.init, map_location="cpu"))
+    keeper = Group("keeper", TupleNet(net), slots=[0], rewards={"keeper": 1.0})
     groups, others = [keeper], ("idle" if ai_slots else "random")
     if args.outfield_checkpoint:
         outfield = MLPActorCritic(960)
