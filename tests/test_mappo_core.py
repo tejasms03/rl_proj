@@ -7,6 +7,8 @@ import numpy as np
 import pytest
 import torch
 
+from outfield.env import rewards as rw
+
 from mappo import config as C
 from mappo import presets
 from mappo.buffer import Buffer
@@ -293,7 +295,7 @@ def test_reward_stages_fade_and_nan_guard():
     assert mix.beta(0) == 1.0 and mix.beta(600) == pytest.approx(0.5) and mix.beta(5000) == 0.0
     rewards = {k: np.ones((2, N), np.float32) for k in mix.keys}
     total, parts = mix(rewards, 600)
-    assert total[0, 0] == pytest.approx(2 * 1.0 + 4 * 0.5)  # goal, result in full; 4 shaping terms at beta 0.5
+    assert total[0, 0] == pytest.approx(2 * 1.0 + 5 * 0.5)  # goal, result in full; 5 shaping terms at beta 0.5
     assert RewardMixer(C.RewardCfg(stage="A"), "ss_3v3_attack").keys == ("goal", "checkpoint")
     rewards["duty"][0, 0] = np.nan
     with pytest.raises(FloatingPointError):
@@ -382,3 +384,32 @@ def test_checkpoint_resume_gives_the_same_next_update(tmp_path):
     assert row_a["actor_loss"] == row_b["actor_loss"] and row_a["critic_loss"] == row_b["critic_loss"]
     for pa, pb in zip(params_a, b.actor.parameters()):
         torch.testing.assert_close(pa, pb, rtol=0, atol=0)
+
+
+def test_init_from_copies_the_networks_but_not_the_counters_or_optimiser(tmp_path):
+    cfg = _mock_cfg(tmp_path, **{"run.name": "a"})
+    a = Runner(cfg)
+    try:
+        a.train(2, final=False)
+        a.save(tmp_path / "ck.pt")
+    finally:
+        a.close()
+    b = Runner(C.apply_overrides(cfg, ["run.name=b", f"run.init_from='{tmp_path / 'ck.pt'}'"]))
+    try:
+        for pa, pb in zip(a.actor.parameters(), b.actor.parameters()):
+            torch.testing.assert_close(pa, pb, rtol=0, atol=0)
+        for pa, pb in zip(a.critic.parameters(), b.critic.parameters()):
+            torch.testing.assert_close(pa, pb, rtol=0, atol=0)
+        assert b.update_i == 0 and b.env_steps == 0
+        assert not b.ppo.opt_actor.state_dict()["state"], "fresh optimiser"
+    finally:
+        b.close()
+
+
+def test_3v2_attack_preset():
+    cfg = presets.get("3v2_attack")
+    assert cfg.env.scenario == "ss_3v2_attack" and cfg.ppo.entropy == 0.01
+    assert cfg.env.fetch_first_touch == 0.5 and cfg.env.config["ss_start_x"] == [0.0, 0.7]
+    mix = RewardMixer(cfg.reward, cfg.env.scenario)
+    assert mix.keys == ("goal", "advance", "chase")
+    assert cfg.ppo.gamma == rw.CHASE_GAMMA, "chase is policy-invariant only at the trainer's gamma"

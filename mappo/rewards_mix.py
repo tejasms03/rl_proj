@@ -5,7 +5,7 @@
     beta(t) = max(0, 1 - (t - t0) / T_fade)        t = env steps (bug E5)
 
 Stages: A = goal + checkpoint; B = goal, result, progression, shot quality,
-turnover (+ checkpoint outside match-like scenes); C = B + duty. Checkpoints
+turnover, attack_fail (+ checkpoint outside match-like scenes); C = B + duty. Checkpoints
 are dropped in match-like scenes (ss_*_match, 11 v 11): the once-per-episode
 bands run out early there.
 """
@@ -17,8 +17,9 @@ import numpy as np
 OUTCOME = ("goal", "result", "mock")
 STAGES = {
     "A": ("goal", "checkpoint"),
-    "B": ("goal", "result", "checkpoint", "progression", "shot_quality", "turnover"),
-    "C": ("goal", "result", "checkpoint", "progression", "shot_quality", "turnover", "duty"),
+    "B": ("goal", "result", "checkpoint", "progression", "shot_quality", "turnover", "attack_fail"),
+    "C": ("goal", "result", "checkpoint", "progression", "shot_quality", "turnover", "attack_fail",
+          "duty"),
 }
 
 
@@ -34,8 +35,8 @@ class RewardMixer:
             if cfg.stage not in STAGES:
                 raise ValueError(f"reward.stage must be one of {sorted(STAGES)}, got {cfg.stage!r}")
             keys = STAGES[cfg.stage]
-            if match_like(scenario):
-                keys = tuple(k for k in keys if k != "checkpoint")
+            if match_like(scenario):  # once-per-episode terms run out early in long games
+                keys = tuple(k for k in keys if k not in ("checkpoint", "advance"))
         self.keys = keys
         self.weights = {k: float(cfg.weights.get(k, 1.0)) for k in keys}
         self.fade_start, self.fade_steps = int(cfg.fade_start), int(cfg.fade_steps)

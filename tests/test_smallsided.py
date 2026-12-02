@@ -41,6 +41,8 @@ def test_attack_mode_ends_and_replays():
             steps, term, trunc, info, rewards, _ = _play(env, seed, 400)
             assert term or trunc
             assert trunc == (info["outcome"] == "time"), "the 30 s limit is a truncation"
+            failed = info["outcome"] in ("lost_ball", "out_of_play")
+            assert (rewards["attack_fail"][1] == -0.1) == failed and not rewards["attack_fail"][3:].any()
             assert steps <= 301
             assert set(info["executed"]) == {"move", "speed", "ball", "defend", "power"}
             assert not info["executed"]["move"][3:].any(), "absent slots never execute"
@@ -57,6 +59,7 @@ def test_match_mode_whistle_is_terminal_and_pays_the_result():
         assert steps == pytest.approx(81, abs=1)
         diff = int(info["raw"][0]["score"][0]) - int(info["raw"][0]["score"][1])
         assert rewards["result"][1] == np.sign(diff)
+        assert not rewards["attack_fail"].any(), "never in a match"
     finally:
         env.close()
 
@@ -84,3 +87,56 @@ def test_mappo_smoke_on_real_games(tmp_path):
     x = torch.zeros(11, 960)
     logits, a, b = actor(x)
     assert logits["move"].shape == (11, 17)
+
+
+def test_attack_start_depth_and_ai_until_first_touch():
+    assert smallsided._squeeze(smallsided.BALL_X)(0.45) == pytest.approx(0.45), "default: unchanged"
+    fit = smallsided._squeeze(0.6)
+    assert fit(smallsided.BALL_X) == pytest.approx(0.6) and 0.6 < fit(0.45) < 1.0 and fit(-0.10) < 0.6
+    env = OutfieldEnv("ss_3v2_attack", seed=1, ai_on_ball=False, fetch_first_touch=1.0,
+                      config={"ss_start_x": [0.3, 0.6]})
+    try:
+        rng = np.random.default_rng(0)
+        for seed in (1, 2, 3):
+            obs = env.reset(seed=seed)
+            raw = env.raw_list[0]
+            assert 0.3 <= raw["ball"][0] <= 0.6
+            assert (raw["left_team"][1:, 0] <= raw["ball"][0] + 0.03).all(), "attackers behind the ball"
+            assert (raw["right_team"][1:, 0] > raw["ball"][0]).all(), "defenders goal-side"
+            touched = False
+            for _ in range(60):
+                obs, rewards, term, trunc, info = env.step(random_actions(obs["masks"], rng))
+                if not touched:
+                    assert info["overridden"][1:].sum() == 1, "one fetcher until the first touch"
+                touched |= info["raw"][0]["ball_owned_team"] == 0
+                if term or trunc:
+                    break
+            assert touched
+    finally:
+        env.close()
+
+
+def test_fetch_share_and_ball_stats():
+    for p, expect in ((0.0, (0, 6)), (1.0, (6, 0))):
+        env = OutfieldEnv("ss_3v2_attack", seed=1, ai_on_ball=False, fetch_first_touch=p)
+        try:
+            rng = np.random.default_rng(0)
+            fetched = 0
+            for k in range(6):
+                obs = env.reset(seed=50 + k)
+                obs, rewards, term, trunc, info = env.step(random_actions(obs["masks"], rng))
+                fetched += int(info["overridden"][1:].any())
+                bs = info["ball_stats"]
+                assert set(bs) == {"touched", "loose", "heading"} and "chase" in rewards
+            assert (fetched, 6 - fetched) == expect
+        finally:
+            env.close()
+    env = OutfieldEnv("ss_3v2_attack", seed=1, ai_on_ball=False, fetch_first_touch=0.5)
+    try:
+        draws = []
+        for k in range(20):
+            env.reset(seed=None if k else 7)
+            draws.append(env.adapter.fetch_first_touch)
+        assert 0 < sum(draws) < 20, "p = 0.5 mixes fetched and free episodes"
+    finally:
+        env.close()

@@ -69,7 +69,9 @@ def _train_verbose(runner):
                f"kl {row['approx_kl']:.4f}  clip {row['clip_frac']:.3f}  ev {row['explained_variance']:.2f}")
         if "eval" in row:
             ev = row["eval"]["greedy"]
-            msg += f"  | eval goal {ev['goal_rate']:.2f} win {ev['win_rate']:.2f}"
+            msg += (f"  | eval goal {ev['goal_rate']:.2f} win {ev['win_rate']:.2f}"
+                    f" touch {ev.get('touched_share', float('nan')):.2f} loose {ev.get('loose_share', float('nan')):.2f}"
+                    f" chase {ev.get('chase_heading', float('nan')):+.2f}")
         print(msg, flush=True)
         yield row
 

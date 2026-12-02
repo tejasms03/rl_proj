@@ -51,7 +51,7 @@ _ENGINE_TICKS: int | None = None  # one engine setting per process (docs/CONTEXT
 
 class OutfieldEnv:
     def __init__(self, scenario: str = "11_vs_11_easy_stochastic", seed: int = 0, *,
-                 ai_on_ball: bool = True, keeper: str = "builtin",
+                 ai_on_ball: bool = True, fetch_first_touch: float = 0.0, keeper: str = "builtin",
                  sampler: ins.Sampler | None | str = "default", render: bool = False,
                  config: dict | None = None, keeper_check=None):
         global _ENGINE_TICKS
@@ -68,7 +68,12 @@ class OutfieldEnv:
         self.present = np.zeros(N, bool)
         self.present[:self.n_left] = True
         self.keeper_agent = keeper == "agent"
-        self.adapter = act.Adapter(ai_on_ball=ai_on_ball, keeper_agent=self.keeper_agent)
+        self.adapter = act.Adapter(ai_on_ball=ai_on_ball, keeper_agent=self.keeper_agent,
+                                   fetch_first_touch=False)
+        # Share of episodes (drawn per reset) in which our nearest player is walked to the
+        # ball until we first have it (actions.Adapter); True = 1.0, False = 0.0.
+        self.fetch_p = float(fetch_first_touch)
+        self._fetch_rng = np.random.default_rng([seed, 4242])
         self.sampler = ins.Sampler(seed) if sampler == "default" else sampler
         self.encoder = ob.Encoder(self.config.get("pitch_condition", "normal"))
         self.possession = Possession()
@@ -105,8 +110,13 @@ class OutfieldEnv:
         self.possession(raw_list[0])
         self.memory.reset()
         self.adapter.reset()
+        if seed is not None:
+            self._fetch_rng = np.random.default_rng([seed, 4242])
+        self.adapter.fetch_first_touch = bool(self.fetch_p >= 1.0 or
+                                              (self.fetch_p > 0.0 and self._fetch_rng.random() < self.fetch_p))
         self.duties.reset()
-        self.reward_terms.reset()
+        self.touched = int(raw_list[0]["ball_owned_team"]) == 0
+        self.reward_terms.reset(raw_list[0])
         if self.sampler is not None:
             self.sampler.reset(None if seed is None else seed)
         us = np.zeros((N, 2), np.float32)
@@ -144,16 +154,27 @@ class OutfieldEnv:
         duty_ok, duty_strict, duty_active, duty_target = self.duties(
             view, self.manager_part, self.present, self.formation)
         whistle = bool(done and timed_out and is_full_match(self.scenario))
+        outcome = _outcome(raw, delta, self.possession.team) if done else None
+        attack_failed = terminated and outcome in ("lost_ball", "out_of_play")
         rewards = {"score": np.where(self.present, float(delta), 0.0).astype(np.float32),
                    **self.reward_terms(raw, self.possession.team, self.present, delta, whistle,
-                                       kicks, duty_ok)}
+                                       kicks, duty_ok, attack_failed, terminated)}
         executed = {head: v & self.present for head, v in self.adapter.executed.items()}
         info = {"overridden": overridden, "executed": executed, "duty_ok": duty_ok,
                 "duty_strict": duty_strict,
                 "duty_active": duty_active, "duty_target": duty_target, "kicks": kicks,
-                "outcome": _outcome(raw, delta, self.possession.team) if done else None,
+                "outcome": outcome, "ball_stats": self._ball_stats(raw),
                 "plan": self.plan_name, "raw": raw_list}
         return obs, rewards, terminated, truncated, info
+
+    def _ball_stats(self, raw) -> dict:
+        """Behaviour numbers for evaluation (raw observations stay in VecEnv workers):
+        touched = one of ours has had the ball this episode; loose = nobody has it in open
+        play; heading = our nearest outfield player's heading vs the ball while loose."""
+        self.touched |= int(raw["ball_owned_team"]) == 0
+        loose = int(raw["ball_owned_team"]) == -1 and int(raw["game_mode"]) == 0
+        return {"touched": bool(self.touched), "loose": bool(loose),
+                "heading": _heading_to_ball(raw) if loose else float("nan")}
 
     def _observe(self, pressed, instructions) -> dict:
         raw = self.raw_list[0]
@@ -185,6 +206,22 @@ class OutfieldEnv:
                 "state": self.encoder.state(raw, us, them, ball, self.possession.team, block),
                 "present": self.present.copy(),
                 "masks": {k: v.copy() for k, v in self.masks.items()}}
+
+
+def _heading_to_ball(raw) -> float:
+    """Cosine between our nearest outfield player's running direction and the direction to
+    the ball (+1 straight at it, -1 straight away); NaN if he is standing or on top of it."""
+    ours = np.asarray(raw["left_team"], np.float64)[1:, :2]
+    if not len(ours):
+        return float("nan")
+    scale = np.array([54.4, -83.6])
+    to_ball = (np.asarray(raw["ball"][:2], np.float64) - ours) * scale
+    j = int(np.argmin(np.hypot(to_ball[:, 0], to_ball[:, 1])))
+    v = np.asarray(raw["left_team_direction"], np.float64)[1:][j, :2] * scale
+    nd, nv = float(np.hypot(*to_ball[j])), float(np.hypot(*v))
+    if nd < 0.5 or nv < 1e-4:
+        return float("nan")
+    return float(np.dot(to_ball[j], v) / (nd * nv))
 
 
 def _outcome(raw, delta, possession_team) -> str:

@@ -46,6 +46,8 @@ def evaluate(policy, cfg, envs, episodes: int, greedy: bool = False) -> dict:
     duty_ok: dict[str, list] = {}
     duty_strict: dict[str, list] = {}
     over, over_n = 0, 0
+    after = [[0, 0] for _ in range(n)]          # per game: [steps after our first touch, loose ones]
+    headings: list[float] = []
     while len(done_eps) < episodes:
         present = obs["present"]
         alive = alive_of(obs["actor"], present)
@@ -70,9 +72,18 @@ def evaluate(policy, cfg, envs, episodes: int, greedy: bool = False) -> dict:
                     code = du.DUTY_CODES[active[i]]
                     duty_ok.setdefault(code, []).append(float(info["duty_ok"][i]))
                     duty_strict.setdefault(code, []).append(float(info["duty_strict"][i]))
+            bs = info.get("ball_stats")
+            if bs is not None and bs["touched"]:
+                after[k][0] += 1
+                if bs["loose"]:
+                    after[k][1] += 1
+                    if np.isfinite(bs["heading"]):
+                        headings.append(bs["heading"])
             if term[k] or trunc[k]:
-                done_eps.append({"outcome": info.get("outcome"), "parts": acc[k]})
+                done_eps.append({"outcome": info.get("outcome"), "parts": acc[k],
+                                 "touched": bool(bs and bs["touched"]), "after": tuple(after[k])})
                 acc[k] = {}
+                after[k] = [0, 0]
         stack.push(nxt["actor"], term | trunc)
         obs = nxt
     eps = done_eps[:episodes]
@@ -89,6 +100,12 @@ def evaluate(policy, cfg, envs, episodes: int, greedy: bool = False) -> dict:
         "duty_ok": {c: float(np.nanmean(v)) for c, v in duty_ok.items() if np.isfinite(v).any()},
         "duty_strict": {c: float(np.nanmean(v)) for c, v in duty_strict.items() if np.isfinite(v).any()},
         "overridden_share": over / max(1, over_n),
+        # Behaviour: did we ever have the ball; how much of the time after that it was loose;
+        # did our nearest player run at it while loose (+1 straight at it, 0 ignoring it).
+        "touched_share": float(np.mean([e.get("touched", False) for e in eps])),
+        "loose_share": float(sum(e.get("after", (0, 0))[1] for e in eps)
+                             / max(1, sum(e.get("after", (0, 0))[0] for e in eps))),
+        "chase_heading": float(np.mean(headings)) if headings else float("nan"),
     }
 
 

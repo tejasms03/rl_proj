@@ -45,6 +45,7 @@ def make_envs(cfg: C.Config, n: int, seeds: list[int]):
     if cfg.env.scenario.startswith("ss_"):
         engine.setdefault("ss_difficulty", cfg.env.difficulty)
     return VecEnv(n, scenario=cfg.env.scenario, seeds=seeds, ai_on_ball=cfg.env.ai_on_ball,
+                  fetch_first_touch=cfg.env.fetch_first_touch,
                   keeper=cfg.env.keeper, sampler="default" if cfg.env.sampler else None, config=engine)
 
 
@@ -195,6 +196,8 @@ class Runner:
         self.ppo = PPO(self.actor, self.critic, self.vn, cfg.ppo, self.device)
         self.policy = Policy(self.actor, self.critic, self.vn, self.device, cfg.model.compact, cfg.run.debug)
         self.mixer = RewardMixer(cfg.reward, cfg.env.scenario)
+        if cfg.run.init_from:
+            self.init_weights(Path(cfg.run.init_from))
         if cfg.env.keeper != "agent" and cfg.ppo.train_keeper:
             raise ValueError("ppo.train_keeper needs env.keeper='agent'")
         self.update_i, self.env_steps = 0, 0
@@ -389,6 +392,16 @@ class Runner:
             self.envs.close()
             self.envs, self.obs, self.stack = s["envs"], s["obs"], s["stack"]
             self.ep_return, self.ep_parts, self.ep_len = s["ep"]
+
+    def init_weights(self, path: Path) -> None:
+        """Warm start from another run's checkpoint (e.g. 3v2_attack -> 3v3_attack): actor,
+        critic and value norm only. The optimisers, update / step counters (so the reward
+        fade and lr decay restart) and the config are this run's own. The model settings
+        must match, or loading fails on the shapes."""
+        d = torch.load(path, map_location=self.device, weights_only=False)
+        self.actor.load_state_dict(d["actor"])
+        self.critic.load_state_dict(d["critic"])
+        self.vn.load_state_dict(d["value_norm"])
 
     def export_actor(self, path: Path) -> None:
         """Actor only, for the manager phase (players frozen) and G's joint matches."""

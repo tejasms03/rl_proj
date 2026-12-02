@@ -140,12 +140,20 @@ class Kick:
 
 
 class Adapter:
-    def __init__(self, ai_on_ball: bool = True, keeper_agent: bool = False):
+    def __init__(self, ai_on_ball: bool = True, keeper_agent: bool = False,
+                 fetch_first_touch: bool = False):
         self.ai_on_ball, self.keeper_agent = ai_on_ball, keeper_agent
+        # Attack drills: until one of ours first has the ball, our outfield player nearest it
+        # is walked straight to it (the ball starts ~1 m from the starter, and a near-random
+        # policy walks away from it; the game's AI would sometimes one-touch it away). Those
+        # steps are overridden, so they stay out of the actor loss.
+        self.fetch_first_touch = fetch_first_touch
+        self.touched = False
         self.kicks: dict[int, Kick] = {}
 
     def reset(self):
         self.kicks = {}
+        self.touched = False
         self.executed = {head: np.zeros(N, bool) for head in (*HEADS, "power")}
 
     def commands(self, raw_list, actions: dict[str, np.ndarray], mask: dict[str, np.ndarray],
@@ -159,6 +167,10 @@ class Adapter:
         n = len(raw_list)
         raw = raw_list[0]
         owner = (int(raw["ball_owned_team"]), int(raw["ball_owned_player"]))
+        self.touched |= owner[0] == 0
+        fetcher, fetch_dir = -1, (0.0, 0.0)
+        if self.fetch_first_touch and not self.touched:
+            fetcher, fetch_dir = _nearest_to_ball(raw, present, n)
         out: list = [ACTION["idle"]] * n
         overridden = np.zeros(N, bool)
         pressed: list[str | None] = [None] * N
@@ -170,6 +182,9 @@ class Adapter:
             held = {name for name, on in zip(STICKY, raw_list[i]["sticky_actions"]) if on}
             if i == 0 and not self.keeper_agent:
                 out[i], overridden[i] = _hand_to_ai(held), True
+                continue
+            if i == fetcher:
+                out[i], overridden[i] = (ACTION["idle"], -1.0, *fetch_dir), True
                 continue
             kick = self.kicks.get(i)
             if kick is not None:
@@ -226,6 +241,20 @@ class Adapter:
             return (ACTION[name if want[name] else f"release_{name}"], -1.0, dx, dy), cls
         settled()
         return (ACTION["idle"], -1.0, dx, dy), None
+
+
+def _nearest_to_ball(raw, present, n) -> tuple[int, tuple[float, float]]:
+    """Our outfield player nearest the ball and the unit direction to it (team frame, +y up)."""
+    ball = np.asarray(raw["ball"][:2], np.float64)
+    best, best_d, best_v = -1, math.inf, (0.0, 0.0)
+    for i in range(1, n):
+        if not present[i]:
+            continue
+        dx, dy = (ball - np.asarray(raw["left_team"][i][:2])) * (54.4, -83.6)
+        d = math.hypot(dx, dy)
+        if d < best_d:
+            best, best_d, best_v = i, d, ((dx / d, dy / d) if d > 1e-6 else (0.0, 0.0))
+    return best, best_v
 
 
 def _hand_to_ai(held) -> int:

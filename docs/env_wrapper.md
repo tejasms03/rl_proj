@@ -131,6 +131,8 @@ The sections and sizes come from `docs/training_plan.md` §2.1. **The order insi
 ## 6. Episodes, rewards, info
 
 - **`terminated`:** a goal or another end that a drill's rules define (out of play, lost the ball), or the final whistle of a real match: `11_vs_11_*` or `ss_*_match` (`scenarios.is_full_match`).
+- **Attack drills (`ss_*_attack`):** `OutfieldEnv(..., fetch_first_touch=p)` walks our outfield player nearest the ball straight to it until one of ours first has it, in a share p of episodes drawn per reset (`True` = every episode) (those steps are `overridden`; the game's AI would sometimes one-touch it away); the scene option `ss_start_x` (a number, or `[lo, hi]` drawn per episode) sets where the ball starts, 0 halfway to 1 their goal line, with the layout squeezed into the space left (added 2026-11-30).
+- **`info["ball_stats"]`:** `{touched, loose, heading}`: one of ours has had the ball this episode; nobody has it in open play; our nearest outfield player's heading vs the ball while it's loose (cosine, NaN otherwise). The evaluator turns these into `touched_share`, `loose_share` and `chase_heading` (added 2026-12-01).
 - **`truncated`:** a drill's time limit, so returns can be bootstrapped.
 - **`info["outcome"]`** at the end: `goal_for`, `goal_against`, `lost_ball`, `out_of_play`, `time`, `other`.
 - **`rewards`** is a dict of `float32[11]`, one key per term (`outfield/env/rewards.py`), zero for absent slots. Team terms are the same for every present player and don't scale with team size. The trainer chooses weights, stages and the fade (`mappo/rewards_mix.py`).
@@ -141,9 +143,12 @@ The sections and sizes come from `docs/training_plan.md` §2.1. **The order insi
 | `goal` | team | +1 goal for, −1 against | — |
 | `result` | team | at the final whistle of a real match (see `terminated`): +1 win, 0 draw, −1 loss | — |
 | `checkpoint` | team | GRF's checkpoint reward: while one of ours is on the ball, each of 10 distance bands to their goal pays +0.1 the first time in the episode; a goal pays the rest | raw owner |
-| `progression` | team | 0.002 per metre the ball moves toward their goal while we keep it, open play only | possession memory |
+| `advance` | team | while one of ours is on the ball: p = 1 − (ball's distance to their goal) ÷ 54.4 m, 0 at the centre spot and behind; the episode's best p pays 1.0 × p², paid as it improves, measured from where the ball starts. The reward per metre rises linearly toward their goal and the term never pays more than a goal (+1); a goal pays the rest (added 2026-11-30) | raw owner |
+| `progression` | team | 0.002 per metre the ball moves toward their goal while we keep it, open play only. Metres made while the ball is loose (between dribble touches, a pass in flight) are paid when one of ours touches it next, and dropped if they win it, it goes out or the episode ends: a punt forward earns nothing (added 2026-11-30) | possession memory; paid on the raw owner |
 | `shot_quality` | team | per shot, curl shot or chip of ours leaving the foot (`left_foot` event): 0.05 × an xG proxy (distance and goal-mouth angle) | — |
 | `turnover` | team | −0.03 when possession passes to them with the ball in our third (x < −18.3 m) | possession memory |
+| `chase` | team | potential-based pull toward a loose ball: Φ = −0.005 × metres from our nearest outfield player to the ball while it is loose in open play, else 0; pays 0.99 Φ′ − Φ (Φ′ = 0 on a terminal step). Closing 10 m ≈ +0.05, moving away costs the same, any loop nets zero (added 2026-12-01) | raw owner |
+| `attack_fail` | team | −0.1 on the last step when a drill ends because we lost the ball or it went out of play (`terminated`, outcome `lost_ball` / `out_of_play`). Fires in attack scenes only, never in matches (added 2026-11-30) | — |
 | `duty` | own | +0.002 per step while `duty_ok == 1.0` (NaN never pays) | — |
 
 Every term's per-episode state resets in `reset()`, including VecEnv auto-resets.

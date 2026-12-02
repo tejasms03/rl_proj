@@ -26,6 +26,26 @@ def attack_3v3() -> Config:
         run=RunCfg(updates=2000, eval_every=50, eval_episodes=50))
 
 
+def attack_3v2() -> Config:
+    """Policy initialisation for attacking: 3 v 2 (+ keepers), one attack per episode, each
+    starting at a random depth between halfway and ~16 m from their goal.
+    Rewards: goal + advance (reward per metre rising linearly toward their goal, at most the
+    goal's +1) + chase (potential-based pull toward a loose ball, for our nearest player).
+    Entropy 0.01 (0.03 kept movement near-random for 2000 updates). Half the episodes walk
+    our nearest player to the ball for the first touch; in the other half chase rewards the
+    policy's own approach (without the fetch, a 100-update probe still reached the ball in
+    only ~26% of episodes, so advance and goals vanished). Warm-start later stages from it with
+    --set run.init_from=runs/3v2_attack/<run>/checkpoint.pt"""
+    return Config(
+        preset="3v2_attack",
+        env=EnvCfg(scenario="ss_3v2_attack", n_envs=8, ai_on_ball=False, fetch_first_touch=0.5,
+                   sampler=False, difficulty=0.05, config={"ss_start_x": [0.0, 0.7]}),
+        ppo=PPOCfg(rollout=200, epochs=5, minibatches=4, clip=0.2, gamma=0.99, lam=0.95,
+                   lr_actor=3e-4, lr_decay=True, entropy=0.01),
+        reward=RewardCfg(keys=["goal", "advance", "chase"]),
+        run=RunCfg(updates=2000, eval_every=50, eval_episodes=200))
+
+
 def match_4v4() -> Config:
     return Config(
         preset="4v4_match",
@@ -44,7 +64,7 @@ def full_11v11() -> Config:
         run=RunCfg(updates=5000, eval_every=100, eval_episodes=20))
 
 
-PRESETS = {"mock": mock, "3v3_attack": attack_3v3, "4v4_match": match_4v4, "11v11": full_11v11}
+PRESETS = {"mock": mock, "3v2_attack": attack_3v2, "3v3_attack": attack_3v3, "4v4_match": match_4v4, "11v11": full_11v11}
 
 
 def get(name: str) -> Config:

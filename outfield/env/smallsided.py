@@ -17,6 +17,11 @@ left team. Options through the env config (OutfieldEnv(config={...})):
     ss_duration     match length in steps (default 1200)
     ss_offsides     True / False, overrides the mode's default
     ss_jitter       starting-spot jitter in pitch units (default 0.02)
+    ss_start_x      attack mode: where the ball starts, x in pitch units (0 halfway, 1 their
+                    goal line). A number, or [lo, hi] for a uniform draw per episode. The
+                    layout is squeezed into the space left (attackers behind the ball,
+                    defenders between it and their goal); the starter keeps his ~1 m gap
+                    to the ball (closer, even the game's AI dithers). Default -0.02, as before.
 
 Coordinates: each team's players in its own frame (it attacks +x), as GRF
 scenarios do; the engine mirrors the right team.
@@ -101,6 +106,19 @@ def _add(builder, players, rng, jitter):
         builder.AddPlayer(x + rng.uniform(-jitter, jitter), y + rng.uniform(-jitter, jitter), ROLE[role])
 
 
+BALL_X = -0.02  # attack mode's default kick-off spot for the ball, our frame
+
+
+def _squeeze(start: float):
+    """Our-frame x -> x for an attack starting at `start`: the ball lands on `start` and the
+    distance to their goal line (x = 1) shrinks in proportion, so attackers stay behind the
+    ball and defenders between it and the goal. Identity for start = BALL_X."""
+    if not -1.0 < start < 1.0:
+        raise ValueError(f"ss_start_x must be inside the pitch (-1, 1), got {start}")
+    k = (1.0 - start) / (1.0 - BALL_X)
+    return lambda x: start + (x - BALL_X) * k
+
+
 def _build(n: int, m: int, mode: str):
     def build_scenario(builder):
         config = builder.config()
@@ -114,14 +132,19 @@ def _build(n: int, m: int, mode: str):
             config.end_episode_on_score = True
             config.end_episode_on_out_of_play = True
             config.end_episode_on_possession_change = True
-            builder.SetBallPosition(-0.02, 0.0)
+            start = _option(builder, "ss_start_x", BALL_X)
+            if isinstance(start, (list, tuple)):
+                start = rng.uniform(float(start[0]), float(start[1]))
+            fit = _squeeze(float(start))
+            builder.SetBallPosition(fit(BALL_X), 0.0)
             builder.SetTeam(Team.e_Left)
             builder.AddPlayer(-1.0, 0.0, e_PlayerRole_GK)
-            builder.AddPlayer(*ATTACKERS[n][0][1:], ROLE[ATTACKERS[n][0][0]])  # on the ball: no jitter
-            _add(builder, ATTACKERS[n][1:], rng, jitter)
-            builder.SetTeam(Team.e_Right)
+            role, x, y = ATTACKERS[n][0]
+            builder.AddPlayer(start + x - BALL_X, y, ROLE[role])  # on the ball: no jitter, same gap
+            _add(builder, [(r, fit(x), y) for r, x, y in ATTACKERS[n][1:]], rng, jitter)
+            builder.SetTeam(Team.e_Right)  # their frame: x is mirrored
             builder.AddPlayer(-1.0, 0.0, e_PlayerRole_GK)
-            _add(builder, DEFENDERS[m], rng, jitter)
+            _add(builder, [(r, -fit(-x), y) for r, x, y in DEFENDERS[m]], rng, jitter)
             return
         config.game_duration = int(_option(builder, "ss_duration", MATCH_STEPS))
         config.offsides = bool(_option(builder, "ss_offsides", min(n, m) >= 4))

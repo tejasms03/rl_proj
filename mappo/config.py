@@ -21,6 +21,8 @@ class EnvCfg:
     n_envs: int = 8
     seed: int = 1                     # training game k uses seed * 1000 + k
     ai_on_ball: bool = False
+    fetch_first_touch: float = 0.0    # attack drills: share of episodes in which our nearest player is
+                                      # walked to the ball until we first have it (True = 1, False = 0)
     keeper: str = "builtin"           # "builtin" (the game's AI) or "agent"
     sampler: bool = False             # the wrapper's random-duty sampler
     difficulty: float = 0.05          # opponent level for ss_* scenes (config key ss_difficulty)
@@ -86,6 +88,8 @@ class RunCfg:
     eval_envs: int = 4
     eval_seed: int = 900_000          # held-out seeds start here, disjoint from training
     checkpoint_minutes: float = 20.0
+    init_from: str = ""               # checkpoint.pt to start the networks from (warm start: weights
+                                      # and value norm only; fresh optimiser, counters and config)
     debug: bool = False               # assert legal sampled actions and finite outputs
     tensorboard: bool = True
 
