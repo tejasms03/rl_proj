@@ -13,9 +13,10 @@ Setup (G's spec, 2026-11-26):
 - Checkpoints: run_dir/checkpoints/<update>.pt (resume) and keeper_latest.pt (KeeperNet
   weights only: KeeperNet().load_state_dict(torch.load(...))).
 
-The outfield: the wrapper has no "game's AI plays this outfield player" option yet,
-so outfield players press random allowed buttons (as in grf_tools/keeper_env_test.py),
-or play a frozen outfield brain with --outfield-checkpoint.
+The outfield (--outfield): "ai" (default) leaves slots 1-10 to the game's AI
+(OutfieldEnv ai_slots), so the keeper plays behind a team that defends and receives
+passes; "random" presses random allowed buttons; --outfield-checkpoint plays a frozen
+outfield brain.
 """
 
 from __future__ import annotations
@@ -44,6 +45,8 @@ def main():
     p.add_argument("--save-every", type=int, default=20, help="updates between checkpoints")
     p.add_argument("--wandb-project", default=None)
     p.add_argument("--resume", default=None)
+    p.add_argument("--outfield", choices=["ai", "random"], default="ai",
+                   help="who plays slots 1-10 when no --outfield-checkpoint is given")
     p.add_argument("--outfield-checkpoint", default=None,
                    help="frozen outfield brain (MLPActorCritic state dict) instead of random buttons")
     p.add_argument("--seed", type=int, default=0)
@@ -51,12 +54,13 @@ def main():
 
     from grf_tools.keeper import KeeperNet, check_shot_position
     torch.manual_seed(args.seed)
+    ai_slots = range(1, 11) if args.outfield == "ai" and not args.outfield_checkpoint else ()
     make = partial(make_outfield, args.scenario, keeper="agent", keeper_check=check_shot_position,
-                   hooks=[KeeperRewardHook()])
+                   hooks=[KeeperRewardHook()], ai_slots=tuple(ai_slots))
     venv = SubprocVecEnv([partial(make, seed=args.seed * 1000 + k) for k in range(args.envs)])
 
     keeper = Group("keeper", TupleNet(KeeperNet()), slots=[0], rewards={"keeper": 1.0})
-    groups, others = [keeper], "random"
+    groups, others = [keeper], ("idle" if ai_slots else "random")
     if args.outfield_checkpoint:
         outfield = MLPActorCritic(960)
         outfield.load_state_dict(torch.load(args.outfield_checkpoint, map_location="cpu"))
