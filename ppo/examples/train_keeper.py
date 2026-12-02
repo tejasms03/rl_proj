@@ -54,7 +54,8 @@ def main():
     p.add_argument("--init-weights", default=None,
                    help="start KeeperNet from these weights (e.g. models/keeper_v2.pt) instead of from scratch")
     p.add_argument("--others", choices=["ai", "random", "idle"], default="ai",
-                   help="our other players (no outfield brain): the game's AI (OutfieldEnv ai_slots), "
+                   help="our other players (no outfield brain): the game's AI in full matches and standing "
+                        "still in drills (as the drills expect), "
                         "random allowed buttons, or stand still")
     p.add_argument("--outfield-checkpoint", default=None,
                    help="frozen outfield brain (MLPActorCritic state dict) instead of random buttons")
@@ -64,13 +65,19 @@ def main():
     from grf_tools.keeper import KeeperNet, check_shot_position
     from grf_tools.keeper_drills import CrossLaunchHook, needs_launch
     torch.manual_seed(args.seed)
-    ai_slots = tuple(range(1, 11)) if args.others == "ai" and not args.outfield_checkpoint else ()
+    from outfield.env.scenarios import is_full_match
+    use_ai = args.others == "ai" and not args.outfield_checkpoint
+
+    def ai_slots_for(scenario):
+        # The game's AI plays our outfield only in full matches. Bernard's drills want our
+        # defenders standing still, so the keeper is the only one of ours who moves.
+        return tuple(range(1, 11)) if use_ai and is_full_match(scenario) else ()
 
     def make_game(k):
         scenario = args.scenario[k % len(args.scenario)]
         hooks = [KeeperRewardHook()] + ([SaveBonusHook(args.save_bonus)] if args.save_bonus else []) + ([CrossLaunchHook()] if needs_launch(scenario) else [])
         return partial(make_outfield, scenario, seed=args.seed * 1000 + k, keeper="agent",
-                       keeper_check=check_shot_position, hooks=hooks, ai_slots=ai_slots,
+                       keeper_check=check_shot_position, hooks=hooks, ai_slots=ai_slots_for(scenario),
                        config=json.loads(args.config))
 
     games = [make_game(k) for k in range(args.envs)]
@@ -83,7 +90,7 @@ def main():
         print("starting from", args.init_weights, flush=True)
     rewards = {"keeper": 1.0, **({"keeper_save": 1.0} if args.save_bonus else {})}
     keeper = Group("keeper", TupleNet(net), slots=[0], rewards=rewards)
-    groups, others = [keeper], ("idle" if ai_slots else args.others)
+    groups, others = [keeper], ("idle" if use_ai else args.others)
     if args.outfield_checkpoint:
         outfield = MLPActorCritic(960)
         outfield.load_state_dict(torch.load(args.outfield_checkpoint, map_location="cpu"))

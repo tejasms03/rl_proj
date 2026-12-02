@@ -30,6 +30,7 @@ def play(scenario: str, keeper: str, episodes: int, seed: int, greedy: bool, con
 
     from grf_tools.keeper import check_shot_position
     from outfield.env import OutfieldEnv
+    from outfield.env.scenarios import is_full_match
     from ppo.keeper_stats import SaveTracker
 
     pol = None
@@ -43,7 +44,8 @@ def play(scenario: str, keeper: str, episodes: int, seed: int, greedy: bool, con
     torch.manual_seed(seed)
     rng = np.random.default_rng(seed)
     base = OutfieldEnv(scenario, seed=seed, keeper="builtin" if keeper == "builtin" else "agent",
-                       ai_slots=range(1, 11), sampler=None, keeper_check=check_shot_position,
+                       ai_slots=range(1, 11) if is_full_match(scenario) else (),  # drills: defenders stand still
+                       sampler=None, keeper_check=check_shot_position,
                        config=config)
     from grf_tools.keeper_drills import CrossLaunchHook, needs_launch
     from ppo.vec import HookedEnv

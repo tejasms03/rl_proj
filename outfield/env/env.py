@@ -100,7 +100,12 @@ class OutfieldEnv:
             self._seed_rng = np.random.default_rng(self._env_seed)
         else:
             next_seed = int(self._seed_rng.integers(1, 2**31 - 1))
-            self._env.unwrapped._config["game_engine_random_seed"] = next_seed
+            cfg = self._env.unwrapped._config
+            cfg["game_engine_random_seed"] = next_seed
+            # GRF sets which team the engine processes first from the seed's parity, but only
+            # once per engine; in tight races (keeper vs striker) that order decides the
+            # winner, so follow each game's seed as upstream intends for a fresh engine.
+            cfg["reverse_team_processing"] = bool(next_seed % 2)
         raw_list = self._env.reset()
         actives = [int(o["active"]) for o in raw_list]
         assert actives == list(range(self.n_left)), f"agent i must control player i, got {actives}"
