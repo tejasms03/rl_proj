@@ -27,7 +27,7 @@ from functools import partial
 import torch
 
 from ppo import PPO, PPOConfig, MLPActorCritic, TupleNet
-from ppo.keeper import KeeperRewardHook
+from ppo.keeper import KeeperRewardHook, SaveBonusHook
 from ppo.runner import Group, Runner
 from ppo.train import Trainer
 from ppo.vec import SubprocVecEnv, make_outfield
@@ -46,6 +46,8 @@ def main():
     p.add_argument("--save-every", type=int, default=20, help="updates between checkpoints")
     p.add_argument("--wandb-project", default=None)
     p.add_argument("--resume", default=None)
+    p.add_argument("--save-bonus", type=float, default=0.0,
+                   help="extra reward for a save he doesn't hold (parry/punch/tip); 0 = off")
     p.add_argument("--init-weights", default=None,
                    help="start KeeperNet from these weights (e.g. models/keeper_v2.pt) instead of from scratch")
     p.add_argument("--others", choices=["ai", "random", "idle"], default="ai",
@@ -63,7 +65,7 @@ def main():
 
     def make_game(k):
         scenario = args.scenario[k % len(args.scenario)]
-        hooks = [KeeperRewardHook()] + ([CrossLaunchHook()] if needs_launch(scenario) else [])
+        hooks = [KeeperRewardHook()] + ([SaveBonusHook(args.save_bonus)] if args.save_bonus else []) + ([CrossLaunchHook()] if needs_launch(scenario) else [])
         return partial(make_outfield, scenario, seed=args.seed * 1000 + k, keeper="agent",
                        keeper_check=check_shot_position, hooks=hooks, ai_slots=ai_slots)
 
@@ -75,7 +77,8 @@ def main():
     if args.init_weights:
         net.load_state_dict(torch.load(args.init_weights, map_location="cpu"))
         print("starting from", args.init_weights, flush=True)
-    keeper = Group("keeper", TupleNet(net), slots=[0], rewards={"keeper": 1.0})
+    rewards = {"keeper": 1.0, **({"keeper_save": 1.0} if args.save_bonus else {})}
+    keeper = Group("keeper", TupleNet(net), slots=[0], rewards=rewards)
     groups, others = [keeper], ("idle" if ai_slots else args.others)
     if args.outfield_checkpoint:
         outfield = MLPActorCritic(960)

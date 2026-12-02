@@ -57,3 +57,29 @@ class KeeperRewardHook(RewardHook):
         out = np.zeros(len(info["duty_ok"]), np.float32)
         out[0] = r
         return out
+
+
+class SaveBonusHook(RewardHook):
+    """rewards["keeper_save"]: +bonus to the keeper for a save he doesn't hold on to (a parry,
+    punch or tip). A catch already earns keeper_reward's +0.5 for winning the ball, so a
+    parry earned nothing directly; this puts the two on equal terms. Train with
+    Group(rewards={"keeper": 1.0, "keeper_save": 1.0}), see train_keeper --save-bonus."""
+
+    name = "keeper_save"
+
+    def __init__(self, bonus: float = 0.5):
+        self.bonus = bonus
+
+    def reset(self, env):
+        self.saves = SaveTracker()
+
+    def __call__(self, env, prev_raw, obs, info) -> np.ndarray:
+        if not hasattr(self, "saves"):
+            self.saves = SaveTracker()
+        raw = env.raw_list[0]
+        out = np.zeros(len(info["duty_ok"]), np.float32)
+        caught = int(raw["ball_owned_team"]) == 0 and int(raw["ball_owned_player"]) == 0
+        if "save" in self.saves.update(raw) and not caught:
+            out[0] = self.bonus
+            info.setdefault("metrics", {})["keeper/parries_count"] = 1.0
+        return out
