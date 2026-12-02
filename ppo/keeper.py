@@ -83,3 +83,28 @@ class SaveBonusHook(RewardHook):
             out[0] = self.bonus
             info.setdefault("metrics", {})["keeper/parries_count"] = 1.0
         return out
+
+
+class AngleBonusHook(RewardHook):
+    """rewards["keeper_angle"]: +bonus when a shot starts (Bernard's shot_incoming switches on)
+    and the keeper is on the angle: within 1 m of the line from the ball to the centre of our
+    goal and not inside the net (Bernard's own B4 test, grf_tools.keeper.check_shot_position).
+
+    keeper_reward's "in position" +0.8 checks only a box covering the whole goal mouth, so
+    standing by a post pays the same as covering the shot. Logs keeper/on_angle_at_shot
+    (1 or 0 per shot start). Train with train_keeper --angle-bonus."""
+
+    name = "keeper_angle"
+
+    def __init__(self, bonus: float = 0.5):
+        self.bonus = bonus
+
+    def __call__(self, env, prev_raw, obs, info) -> np.ndarray:
+        from grf_tools.keeper import check_shot_position, shot_incoming
+        raw = env.raw_list[0]
+        out = np.zeros(len(info["duty_ok"]), np.float32)
+        if shot_incoming(raw) and not shot_incoming(prev_raw[0]) and int(raw["game_mode"]) == 0:
+            ok = bool(check_shot_position(raw, 0, None))
+            out[0] = self.bonus if ok else 0.0
+            info.setdefault("metrics", {})["keeper/on_angle_at_shot"] = float(ok)
+        return out
