@@ -9,7 +9,9 @@ Each keeper plays the same episodes (same seeds). Our outfield is the game's AI
 (one game engine per process), --jobs at a time.
 
 Save % = saves / shots on target; shots on target = saves + goals
-(ppo/keeper_stats.py says what counts as each).
+(ppo/keeper_stats.py says what counts as each). Claims = times the keeper
+takes the ball when the opponent (or nobody) had it last (a catch, or sweeping up a through
+ball or cross): the measure for drills where few shots reach the goal.
 """
 
 from __future__ import annotations
@@ -48,6 +50,7 @@ def play(scenario: str, keeper: str, episodes: int, seed: int, greedy: bool) -> 
             obs = env.reset(seed=seed + ep)
             tracker.reset()
             tracker.update(env.raw_list[0])
+            last_team, keeper_had = -1, False
             while True:
                 a = {h: np.zeros(11, int) for h in obs["masks"]}
                 a["power"] = np.zeros(11)
@@ -61,8 +64,16 @@ def play(scenario: str, keeper: str, episodes: int, seed: int, greedy: bool) -> 
                     for h in k:
                         a[h][0] = k[h][0]
                 obs, _, term, trunc, info = env.step(a)
-                for e in tracker.update(info["raw"][0]):
+                raw = info["raw"][0]
+                for e in tracker.update(raw):
                     counts[e] += 1
+                team, player = int(raw["ball_owned_team"]), int(raw["ball_owned_player"])
+                has = team == 0 and player == 0
+                if has and not keeper_had and last_team != 0:  # opponent, or nobody since the attack began
+                    counts["claim"] += 1
+                keeper_had = has
+                if team != -1:
+                    last_team = team
                 if term or trunc:
                     break
             episodes_done += 1
@@ -109,12 +120,12 @@ def main():
     print(f"\n{args.scenario}: {args.episodes} x {len(args.seeds)} seeds per keeper"
           + (" (greedy)" if args.greedy else ""))
     print(f"  {'keeper':28s} {'save %':>7s} {'on target':>9s} {'saves':>6s} {'goals':>6s} "
-          f"{'goals/' + unit:>12s} {'blocked':>8s}")
+          f"{'goals/' + unit:>12s} {'claims/' + unit:>13s} {'blocked':>8s}")
     for keeper, c in totals.items():
         on = c["goal"] + c["save"]
         pct = f"{100 * c['save'] / on:.0f}%" if on else "-"
         print(f"  {keeper.split('/')[-1]:28s} {pct:>7s} {on:9d} {c['save']:6d} {c['goal']:6d} "
-              f"{c['goal'] / max(c['episodes'], 1):12.2f} {c['blocked']:8d}")
+              f"{c['goal'] / max(c['episodes'], 1):12.2f} {c['claim'] / max(c['episodes'], 1):13.2f} {c['blocked']:8d}")
 
 
 if __name__ == "__main__":
