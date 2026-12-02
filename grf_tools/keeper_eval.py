@@ -23,7 +23,7 @@ MODES = ["builtin", "untrained", "trained"]
 
 
 def run_mode(mode: str, scenario: str, episodes: int, checkpoint: str | None, seed: int,
-             deterministic: bool = False, others: str = "random") -> dict:
+             deterministic: bool = False, others: str = "random", config: str = "{}") -> dict:
     import numpy as np
     import torch
 
@@ -41,7 +41,7 @@ def run_mode(mode: str, scenario: str, episodes: int, checkpoint: str | None, se
             net.load_state_dict(torch.load(checkpoint, map_location="cpu"))
         net.eval()
     env = OutfieldEnv(scenario, seed=seed, keeper="builtin" if mode == "builtin" else "agent",
-                      keeper_check=check_shot_position)
+                      keeper_check=check_shot_position, config=json.loads(config))
     outcomes = Counter()
     b4 = []
     lengths, steps = [], 0
@@ -88,6 +88,8 @@ def main() -> None:
     p.add_argument("--episodes", type=int, default=50, help="attacks per keeper per seed")
     p.add_argument("--checkpoint", default="runs/keeper_drill_v1/checkpoints/keeper_latest.pt")
     p.add_argument("--modes", nargs="+", default=MODES, choices=MODES)
+    p.add_argument("--config", default="{}",
+                   help='engine switches as JSON, e.g. \'{"ball_magnet": true}\'')
     p.add_argument("--others", choices=["random", "idle"], default="random",
                    help="our other players: random allowed buttons, or stand still")
     p.add_argument("--deterministic", action="store_true",
@@ -100,7 +102,7 @@ def main() -> None:
 
     if args.child:  # one mode, one seed, in this process
         print(json.dumps(run_mode(args.child, args.scenario, args.episodes, args.checkpoint, args.seed,
-                                  args.deterministic, args.others)))
+                                  args.deterministic, args.others, args.config)))
         return
 
     results = {m: {"outcomes": Counter(), "b4": [], "lens": [], "per_seed": []} for m in args.modes}
@@ -111,7 +113,7 @@ def main() -> None:
                    "--scenario", args.scenario, "--episodes", str(args.episodes),
                    "--checkpoint", args.checkpoint, "--seed", str(seed)]
             cmd += ["--deterministic"] if args.deterministic else []
-            cmd += ["--others", args.others]
+            cmd += ["--others", args.others, "--config", args.config]
             out = subprocess.run(cmd, stdout=subprocess.PIPE, text=True)
             lines = [l for l in out.stdout.splitlines() if l.startswith("{")]
             if not lines:
