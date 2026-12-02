@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import numpy as np
 
+from ppo.keeper_stats import SaveTracker
 from ppo.vec import RewardHook
 
 
@@ -21,12 +22,15 @@ class KeeperRewardHook(RewardHook):
 
     def reset(self, env):
         self.memory = {"pass_in_air": False}
+        self.saves = SaveTracker()
 
     def __call__(self, env, prev_raw, obs, info) -> np.ndarray:
         from grf_tools.keeper import keeper_reward
         from outfield.env.duties import DUTY_CODES
         if not hasattr(self, "memory"):
             self.memory = {"pass_in_air": False}
+        if not hasattr(self, "saves"):
+            self.saves = SaveTracker()
         raw = env.raw_list[0]
         k = int(info["duty_active"][0])
         duty = DUTY_CODES[k] if k >= 0 else None
@@ -47,6 +51,8 @@ class KeeperRewardHook(RewardHook):
             metrics["keeper/b4_ok"] = float(info["duty_ok"][0])
         if raw["score"][1] > prev_raw[0]["score"][1]:
             metrics["keeper/goals_against_count"] = 1.0
+        for event in self.saves.update(raw):  # shots on target, saves (ppo/keeper_stats.py)
+            metrics[f"keeper/shot_{event}_count"] = metrics.get(f"keeper/shot_{event}_count", 0.0) + 1.0
 
         out = np.zeros(len(info["duty_ok"]), np.float32)
         out[0] = r

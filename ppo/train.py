@@ -81,6 +81,10 @@ class Trainer:
             buffers, last_values, stats = self.runner.collect()
             row = {"update": self.update + 1, "env_steps": self.runner.total_steps}
             row.update(_summary(stats))
+            for g in {k.split("/")[0] for k in row if k.endswith("/shot_save_count") or k.endswith("/shot_goal_count")}:
+                s, gl = row.get(f"{g}/shot_save_count", 0.0), row.get(f"{g}/shot_goal_count", 0.0)
+                if s + gl:
+                    row[f"{g}/save_pct"] = 100.0 * s / (s + gl)
             for name, algo in self.algos.items():
                 buf = buffers[name]
                 buf.compute(last_values[name], algo.cfg.gamma, algo.cfg.gae_lambda)
@@ -90,7 +94,8 @@ class Trainer:
             row["steps_per_s"] = self.runner.total_steps / max(time.time() - t0, 1e-9)
             self.log(row)
             if print_every and self.update % print_every == 0:
-                keys = [k for k in row if k.endswith("episode_return") or k.endswith("duty_ok")]
+                keys = [k for k in row if k.endswith("episode_return") or k.endswith("duty_ok")
+                        or k.endswith("save_pct")]
                 shown = "  ".join(f"{k}={row[k]:.3f}" for k in keys)
                 print(f"update {self.update:5d}  steps {self.runner.total_steps:9d}  {shown}", flush=True)
             if self.save_every and self.update % self.save_every == 0:
