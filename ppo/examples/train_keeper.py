@@ -13,9 +13,9 @@ Setup (G's spec, 2026-11-26):
 - Checkpoints: run_dir/checkpoints/<update>.pt (resume) and keeper_latest.pt (KeeperNet
   weights only: KeeperNet().load_state_dict(torch.load(...))).
 
-The outfield (--outfield): "ai" (default) leaves slots 1-10 to the game's AI
+The outfield (--others): "ai" (default) leaves slots 1-10 to the game's AI
 (OutfieldEnv ai_slots), so the keeper plays behind a team that defends and receives
-passes; "random" presses random allowed buttons; --outfield-checkpoint plays a frozen
+passes; "random" presses random allowed buttons; "idle" stands still; --outfield-checkpoint plays a frozen
 outfield brain.
 """
 
@@ -37,7 +37,8 @@ def main():
     p = argparse.ArgumentParser()
     p.add_argument("--steps", type=int, default=2_000_000, help="env steps (all games together)")
     p.add_argument("--envs", type=int, default=8)
-    p.add_argument("--scenario", default="11_vs_11_easy_stochastic")
+    p.add_argument("--scenario", nargs="+", default=["11_vs_11_easy_stochastic"],
+                   help="one or more scenes; the games are dealt out in this order, round robin. Repeat a name to give it more games, e.g. shots shots through cross cross")
     p.add_argument("--run-dir", default="runs/keeper")
     p.add_argument("--rollout", type=int, default=128, help="steps per game per update")
     p.add_argument("--lr", type=float, default=3e-4)
@@ -45,27 +46,37 @@ def main():
     p.add_argument("--save-every", type=int, default=20, help="updates between checkpoints")
     p.add_argument("--wandb-project", default=None)
     p.add_argument("--resume", default=None)
-    p.add_argument("--init", default=None,
-                   help="start from saved KeeperNet weights (e.g. Bernard's models/keeper_v2.pt)")
-    p.add_argument("--outfield", choices=["ai", "random"], default="ai",
-                   help="who plays slots 1-10 when no --outfield-checkpoint is given")
+    p.add_argument("--init-weights", default=None,
+                   help="start KeeperNet from these weights (e.g. models/keeper_v2.pt) instead of from scratch")
+    p.add_argument("--others", choices=["ai", "random", "idle"], default="ai",
+                   help="our other players (no outfield brain): the game's AI (OutfieldEnv ai_slots), "
+                        "random allowed buttons, or stand still")
     p.add_argument("--outfield-checkpoint", default=None,
                    help="frozen outfield brain (MLPActorCritic state dict) instead of random buttons")
     p.add_argument("--seed", type=int, default=0)
     args = p.parse_args()
 
     from grf_tools.keeper import KeeperNet, check_shot_position
+    from grf_tools.keeper_drills import CrossLaunchHook, needs_launch
     torch.manual_seed(args.seed)
-    ai_slots = range(1, 11) if args.outfield == "ai" and not args.outfield_checkpoint else ()
-    make = partial(make_outfield, args.scenario, keeper="agent", keeper_check=check_shot_position,
-                   hooks=[KeeperRewardHook()], ai_slots=tuple(ai_slots))
-    venv = SubprocVecEnv([partial(make, seed=args.seed * 1000 + k) for k in range(args.envs)])
+    ai_slots = tuple(range(1, 11)) if args.others == "ai" and not args.outfield_checkpoint else ()
+
+    def make_game(k):
+        scenario = args.scenario[k % len(args.scenario)]
+        hooks = [KeeperRewardHook()] + ([CrossLaunchHook()] if needs_launch(scenario) else [])
+        return partial(make_outfield, scenario, seed=args.seed * 1000 + k, keeper="agent",
+                       keeper_check=check_shot_position, hooks=hooks, ai_slots=ai_slots)
+
+    games = [make_game(k) for k in range(args.envs)]
+    print("games:", [args.scenario[k % len(args.scenario)] for k in range(args.envs)], flush=True)
+    venv = SubprocVecEnv(games)
 
     net = KeeperNet()
-    if args.init:
-        net.load_state_dict(torch.load(args.init, map_location="cpu"))
+    if args.init_weights:
+        net.load_state_dict(torch.load(args.init_weights, map_location="cpu"))
+        print("starting from", args.init_weights, flush=True)
     keeper = Group("keeper", TupleNet(net), slots=[0], rewards={"keeper": 1.0})
-    groups, others = [keeper], ("idle" if ai_slots else "random")
+    groups, others = [keeper], ("idle" if ai_slots else args.others)
     if args.outfield_checkpoint:
         outfield = MLPActorCritic(960)
         outfield.load_state_dict(torch.load(args.outfield_checkpoint, map_location="cpu"))

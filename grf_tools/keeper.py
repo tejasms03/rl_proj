@@ -56,6 +56,10 @@ def check_shot_position(raw_obs, slot, instruction):
      
           #keeper location conversions 
           b_x = (keeper_x+1) * 54.4
+
+          if b_x <= -0.5:
+               return False
+
           b_y = keeper_y * 83.6
           if a == 0:
                return False
@@ -80,7 +84,7 @@ def keeper_reward(prev_obs, obs, duty_ok, memory, duty=None):
      who_owns = obs["ball_owned_player"] #0 = the keeper, -1 = nobody
      
      #inside the posts
-     if keeper_x < -0.95 and abs(keeper_y) < 0.044 and duty != "D8":
+     if -1.01 < keeper_x < -0.95 and abs(keeper_y) < 0.044 and duty != "D8":
           reward += 0.001
 
      #opponents score
@@ -92,8 +96,16 @@ def keeper_reward(prev_obs, obs, duty_ok, memory, duty=None):
           reward += 0.005
 
      #in position when shot comes
-     if shot_incoming(obs) and not shot_incoming(prev_obs) and keeper_x < -0.95 and abs(keeper_y) < 0.044:
+     if shot_incoming(obs) and not shot_incoming(prev_obs) and -1.01 < keeper_x < -0.95 and abs(keeper_y) < 0.044:
           reward += 0.8
+
+     #keeper wins the ball: he has it now, and the last team to own it was the opponent
+     #(or nobody since the attack started). Not his own dribble touches or a teammate's pass.
+     if ball_owner_now == 0 and who_owns == 0 and memory.get("last_owner") != 0:
+          reward += 0.5
+     #remember who had the ball last (never "nobody"); checked above before it is updated here
+     if ball_owner_now != -1:
+          memory["last_owner"] = ball_owner_now
 
      #does keeper pass? 
      if ball_owner_now == -1 and who_owned == 0 and prev_ball_owner == 0:
@@ -150,7 +162,18 @@ if __name__ == "__main__":
     obs = {'left_team': [[-1.0, 0.03]], 'ball': [-0.8, 0.0, 0.1], 'ball_direction': [-0.02, 0.0, 0.0]}
     print("B4 2.5 m off the line (expect False):", check_shot_position(obs, 0, None))
     obs = {'left_team': [[-1.0, 0.0]], 'ball': [-0.8, 0.0, 0.1], 'ball_direction': [0.02, 0.0, 0.0]}
-    print("B4 no shot coming (expect False):", check_shot_position(obs, 0, None))
+    print("B4 no shot coming (expect None):", check_shot_position(obs, 0, None))
+    obs = {'left_team': [[-1.03, 0.0]], 'ball': [-0.8, 0.0, 0.1], 'ball_direction': [-0.02, 0.0, 0.0]}
+    print("B4 hiding in the net (expect False):", check_shot_position(obs, 0, None))
+
+    #ball-win (+0.5) tests: opponent has it -> loose -> keeper has it -> his own dribble touch
+    def photo(team, player):
+         return {'left_team': [[-0.9, 0.0]], 'score': [0, 0], 'ball_owned_team': team, 'ball_owned_player': player,
+                 'ball': [-0.8, 0.0, 0.1], 'ball_direction': [0.0, 0.0, 0.0]}
+    memory = {"pass_in_air": False}
+    steps = [photo(1, 3), photo(-1, -1), photo(0, 0), photo(-1, -1), photo(0, 0)]
+    wins = [round(keeper_reward(a, b, False, memory, duty="D8"), 3) for a, b in zip(steps, steps[1:])]
+    print("ball-win rewards (expect 0.0, 0.5, 0.0, 0.0):", wins)
 
     #network test
     net = KeeperNet()

@@ -31,6 +31,7 @@ class KeeperRewardHook(RewardHook):
         k = int(info["duty_active"][0])
         duty = DUTY_CODES[k] if k >= 0 else None
         in_air = self.memory["pass_in_air"]
+        last_owner = self.memory.get("last_owner")
         r = keeper_reward(prev_raw[0], raw, info["duty_ok"][0] == 1, self.memory, duty=duty)
 
         metrics = info.setdefault("metrics", {})
@@ -40,6 +41,8 @@ class KeeperRewardHook(RewardHook):
                 metrics["keeper/passes_completed_count"] = 1.0
             elif team == 1:
                 metrics["keeper/passes_lost_count"] = 1.0
+        if int(raw["ball_owned_team"]) == 0 and int(raw["ball_owned_player"]) == 0 and last_owner != 0:
+            metrics["keeper/ball_wins_count"] = 1.0  # he won the ball (the +0.5 term)
         if duty == "GK_check" and not np.isnan(info["duty_ok"][0]):
             metrics["keeper/b4_ok"] = float(info["duty_ok"][0])
         if raw["score"][1] > prev_raw[0]["score"][1]:
