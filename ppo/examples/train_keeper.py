@@ -28,7 +28,7 @@ from functools import partial
 import torch
 
 from ppo import PPO, PPOConfig, MLPActorCritic, TupleNet
-from ppo.keeper import AngleBonusHook, KeeperRewardHook, SaveBonusHook
+from ppo.keeper import AngleBonusHook, ApproachBonusHook, KeeperRewardHook, SaveBonusHook
 from ppo.runner import Group, Runner
 from ppo.train import Trainer
 from ppo.vec import SubprocVecEnv, make_outfield
@@ -54,6 +54,9 @@ def main():
     p.add_argument("--angle-bonus", type=float, default=0.0,
                    help="extra reward when a shot starts and he is on the line from ball to goal centre "
                         "(Bernard's B4 test); 0 = off")
+    p.add_argument("--approach-bonus", type=float, default=0.0,
+                   help="reward per 10 m he closes on where he can meet the opponent's loose ball in our "
+                        "third (crosses); potential-based; 0 = off")
     p.add_argument("--init-weights", default=None,
                    help="start KeeperNet from these weights (e.g. models/keeper_v2.pt) instead of from scratch")
     p.add_argument("--others", choices=["ai", "random", "idle"], default="ai",
@@ -78,7 +81,7 @@ def main():
 
     def make_game(k):
         scenario = args.scenario[k % len(args.scenario)]
-        hooks = [KeeperRewardHook()] + ([SaveBonusHook(args.save_bonus)] if args.save_bonus else []) + ([AngleBonusHook(args.angle_bonus)] if args.angle_bonus else []) + ([CrossLaunchHook()] if needs_launch(scenario) else [])
+        hooks = [KeeperRewardHook()] + ([SaveBonusHook(args.save_bonus)] if args.save_bonus else []) + ([AngleBonusHook(args.angle_bonus)] if args.angle_bonus else []) + ([ApproachBonusHook(args.approach_bonus, args.gamma)] if args.approach_bonus else []) + ([CrossLaunchHook()] if needs_launch(scenario) else [])
         return partial(make_outfield, scenario, seed=args.seed * 1000 + k, keeper="agent",
                        keeper_check=check_shot_position, hooks=hooks, ai_slots=ai_slots_for(scenario),
                        config=json.loads(args.config))
@@ -92,7 +95,8 @@ def main():
         net.load_state_dict(torch.load(args.init_weights, map_location="cpu"))
         print("starting from", args.init_weights, flush=True)
     rewards = {"keeper": 1.0, **({"keeper_save": 1.0} if args.save_bonus else {}),
-               **({"keeper_angle": 1.0} if args.angle_bonus else {})}
+               **({"keeper_angle": 1.0} if args.angle_bonus else {}),
+               **({"keeper_approach": 1.0} if args.approach_bonus else {})}
     keeper = Group("keeper", TupleNet(net), slots=[0], rewards=rewards)
     groups, others = [keeper], ("idle" if use_ai else args.others)
     if args.outfield_checkpoint:
