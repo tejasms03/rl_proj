@@ -42,15 +42,18 @@ def play(scenario: str, keeper: str, episodes: int, seed: int, greedy: bool, con
     from ppo import act
     torch.manual_seed(seed)
     rng = np.random.default_rng(seed)
-    env = OutfieldEnv(scenario, seed=seed, keeper="builtin" if keeper == "builtin" else "agent",
-                      ai_slots=range(1, 11), sampler=None, keeper_check=check_shot_position,
-                      config=config)
+    base = OutfieldEnv(scenario, seed=seed, keeper="builtin" if keeper == "builtin" else "agent",
+                       ai_slots=range(1, 11), sampler=None, keeper_check=check_shot_position,
+                       config=config)
+    from grf_tools.keeper_drills import CrossLaunchHook, needs_launch
+    from ppo.vec import HookedEnv
+    env = HookedEnv(base, [CrossLaunchHook()]) if needs_launch(scenario) else base  # the cross drill's launch
     tracker, counts, episodes_done = SaveTracker(), collections.Counter(), 0
     try:
         for ep in range(episodes):
             obs = env.reset(seed=seed + ep)
             tracker.reset()
-            tracker.update(env.raw_list[0])
+            tracker.update(base.raw_list[0])
             last_team, keeper_had = -1, False
             while True:
                 a = {h: np.zeros(11, int) for h in obs["masks"]}
