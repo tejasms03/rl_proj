@@ -17,6 +17,28 @@ def mock() -> Config:
         run=RunCfg(updates=150, eval_every=0, checkpoint_minutes=1e9, tensorboard=False))
 
 
+def stage_a_1v0() -> Config:
+    """Fresh-start curriculum, stage A (2026-12-03): one attacker v their keeper, trained
+    from scratch. Learn to carry the ball to goal and score before adding anyone else.
+    Rewards: goal + approach (potential-based pull of the ball toward their goal, ~0.018
+    per metre; ending an episode is never free, a loop nets zero). Each episode starts at a
+    random spot in their half (ball x 0-0.85, 8-54 m from their goal line; y within +-0.3,
+    +-25 m), the attacker ~1 m behind the ball. No scripted first touch: the policy reaches
+    the ball itself (approach pays nothing until the ball moves). power_per_kick on
+    from the start so later stages (passes) warm-start without reshaping the model.
+    Warm-start the next stage with --set run.init_from=runs/A_1v0/<run>/checkpoint.pt"""
+    return Config(
+        preset="A_1v0",
+        env=EnvCfg(scenario="ss_1v0_attack", n_envs=8, ai_on_ball=False, fetch_first_touch=0.0,
+                   sampler=False, difficulty=0.05,
+                   config={"ss_start_x": [0.0, 0.85], "ss_start_y": [-0.3, 0.3]}),
+        model=ModelCfg(power_per_kick=True),
+        ppo=PPOCfg(rollout=200, epochs=5, minibatches=4, clip=0.2, gamma=0.99, lam=0.95,
+                   lr_actor=3e-4, lr_decay=True, entropy=0.01),
+        reward=RewardCfg(stage="A"),
+        run=RunCfg(updates=500, eval_every=50, eval_episodes=200))
+
+
 def attack_3v3() -> Config:
     return Config(
         preset="3v3_attack",
@@ -100,6 +122,29 @@ def support_3v2() -> Config:
     return cfg
 
 
+def pass_power_3v2() -> Config:
+    """3v2_support with one kick power per kick type, and the on-ball choice re-opened.
+    Why: the actor had ONE Beta power for every kick. Passing never started, so only shots trained
+    it, and run 5's power sits at ~0.98 everywhere: a short pass is sent 3 + 32 x 0.98 = 34.5 m at
+    ~25 m/s. Scripted Test 1a (outfield/scripted/pass_power_check.py, 40 seeds, receiver ~9.6 m
+    away): at power 0.1-0.2 every struck pass arrived and the receiver kept it; at 0.5 every one
+    arrived but he lost 17 of 19 to a heavy first touch; at run 5's power 2 of 19 arrived.
+    - model.power_per_kick: 7 Beta pairs; pass types start at a ~9.4 m short pass (mean 0.2,
+      alpha + beta 6; high / long at the lowest that shape allows), shot types take run 5's pair
+      when warm-started from it
+    - run.reinit ball_head: run 5's ball head is ~deterministic where a kick is allowed (entropy
+      0.02-0.06 vs ln 8 = 2.08) and never presses pass; re-initialised it starts near uniform
+    - run.reinit power_pass: the pass pairs keep their fresh init after the warm start
+    A 100-update probe by default; raise run.updates for a full run. Warm start from run 5:
+    --set run.init_from=runs/3v2_support/20261203_104758_s1/checkpoint.pt"""
+    cfg = support_3v2()
+    cfg.preset = "3v2_pass_power"
+    cfg.model.power_per_kick = True
+    cfg.run.reinit = ["ball_head", "power_pass"]
+    cfg.run.updates = 100
+    return cfg
+
+
 def match_4v4() -> Config:
     return Config(
         preset="4v4_match",
@@ -118,7 +163,7 @@ def full_11v11() -> Config:
         run=RunCfg(updates=5000, eval_every=100, eval_episodes=20))
 
 
-PRESETS = {"mock": mock, "3v2_attack": attack_3v2, "3v2_pass": pass_3v2, "3v2_nodribble": nodribble_3v2, "3v2_support": support_3v2, "3v3_attack": attack_3v3, "4v4_match": match_4v4, "11v11": full_11v11}
+PRESETS = {"mock": mock, "A_1v0": stage_a_1v0, "3v2_attack": attack_3v2, "3v2_pass": pass_3v2, "3v2_nodribble": nodribble_3v2, "3v2_support": support_3v2, "3v2_pass_power": pass_power_3v2, "3v3_attack": attack_3v3, "4v4_match": match_4v4, "11v11": full_11v11}
 
 
 def get(name: str) -> Config:

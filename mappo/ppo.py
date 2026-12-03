@@ -106,7 +106,8 @@ class PPO:
                 ratio = torch.exp(logratio)
                 adv_b = A_t[ci]
                 s1, s2 = ratio * adv_b, torch.clamp(ratio, 1 - cfg.clip, 1 + cfg.clip) * adv_b
-                H = dist.head_entropies() * w
+                H_raw = dist.head_entropies(b["actions"]["ball"])   # power: the stored kick's pair
+                H = H_raw * w
                 m = am.float()
                 denom = m.sum().clamp(min=1.0)
                 pg = -(torch.min(s1, s2) * m).sum() / denom
@@ -148,7 +149,7 @@ class PPO:
                         first = {"first_ratio_dev": float((ratio[am] - 1).abs().max()) if lr_m.numel() else 0.0,
                                  "first_kl": kl}
                     for k_, h in enumerate(HEAD_NAMES):
-                        ent[h].append(float((dist.head_entropies()[..., k_] * m).sum() / denom))
+                        ent[h].append(float((H_raw[..., k_] * m).sum() / denom))
                     if kick_ok.any():
                         ent_kicks.append(float(ent_kick))
                 stats["actor_loss"].append(float(actor_loss.detach()))

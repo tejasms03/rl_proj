@@ -1,4 +1,6 @@
-"""Small-sided scenes, 2 to 5 outfield players a side plus keepers (docs/mappo_plan.md §3).
+"""Small-sided scenes plus keepers (docs/mappo_plan.md §3): attack mode takes 1 to 5 of
+our outfield players against 0 to 5 of theirs (ss_1v0_attack = one attacker v their
+keeper); match mode 2 to 5 a side.
 
 Names: ss_{n}v{m}_{mode}. n = our outfield players, m = theirs, mode:
     attack   one attack per episode, as outfield_3v3: ball at our midfielder;
@@ -22,6 +24,10 @@ left team. Options through the env config (OutfieldEnv(config={...})):
                     layout is squeezed into the space left (attackers behind the ball,
                     defenders between it and their goal); the starter keeps his ~1 m gap
                     to the ball (closer, even the game's AI dithers). Default -0.02, as before.
+    ss_start_y      attack mode: the ball's y in pitch units (|y| < 0.42), a number or [lo, hi]
+                    for a uniform draw per episode (drawn after ss_start_x). The starter and
+                    the other attackers shift with it (kept within |y| <= 0.40); defenders
+                    stay goal-central. Default 0.0.
     ss_support      attack mode: [dx, dy] in pitch units, or None (default, off). One of our
                     wide players, picked at random, starts close and open instead: dx ahead
                     of the ball and dy to his own side of it (not squeezed, no jitter), wider
@@ -40,7 +46,8 @@ import types
 from gfootball.scenarios import (Team, e_PlayerRole_CB, e_PlayerRole_CF, e_PlayerRole_CM,
                                  e_PlayerRole_GK, e_PlayerRole_LM, e_PlayerRole_RM)
 
-SIZES = range(2, 6)
+SIZES = range(2, 6)                         # match mode, both sides
+ATTACK_OURS, ATTACK_THEIRS = range(1, 6), range(0, 6)
 MODES = ("attack", "match")
 ATTACK_STEPS = 300
 MATCH_STEPS = 1200
@@ -51,6 +58,7 @@ ROLE = {"CB": e_PlayerRole_CB, "CM": e_PlayerRole_CM, "LM": e_PlayerRole_LM,
 
 # attack mode: slot 1 starts on the ball, the rest spread for passes.
 ATTACKERS = {
+    1: [("CM", -0.04, 0.0)],
     2: [("CM", -0.04, 0.0), ("RM", -0.10, 0.18)],
     3: [("CM", -0.04, 0.0), ("LM", -0.10, -0.20), ("RM", -0.10, 0.20)],
     4: [("CM", -0.04, 0.0), ("LM", -0.10, -0.20), ("RM", -0.10, 0.20), ("CB", -0.30, 0.0)],
@@ -59,6 +67,8 @@ ATTACKERS = {
 }
 # attack mode, their side: defenders between the ball and their goal.
 DEFENDERS = {
+    0: [],
+    1: [("CB", -0.45, 0.0)],
     2: [("CB", -0.45, -0.08), ("CB", -0.45, 0.08)],
     3: [("CB", -0.45, -0.12), ("CB", -0.45, 0.12), ("CM", -0.20, 0.0)],
     4: [("CB", -0.45, -0.12), ("CB", -0.45, 0.12), ("CM", -0.20, -0.10), ("CM", -0.20, 0.10)],
@@ -80,16 +90,24 @@ def name(n: int, m: int, mode: str) -> str:
     return f"ss_{n}v{m}_{mode}"
 
 
+def sizes(mode: str) -> tuple[range, range]:
+    """(our outfield counts, theirs) the mode supports."""
+    return (ATTACK_OURS, ATTACK_THEIRS) if mode == "attack" else (SIZES, SIZES)
+
+
 def parse(scene: str) -> tuple[int, int, str] | None:
     """'ss_3v4_match' -> (3, 4, 'match'); None for other names."""
     if not scene.startswith("ss_"):
         return None
     try:
-        sizes, mode = scene[3:].split("_")
-        n, m = (int(v) for v in sizes.split("v"))
+        counts, mode = scene[3:].split("_")
+        n, m = (int(v) for v in counts.split("v"))
     except ValueError:
         return None
-    return (n, m, mode) if n in SIZES and m in SIZES and mode in MODES else None
+    if mode not in MODES:
+        return None
+    ours, theirs = sizes(mode)
+    return (n, m, mode) if n in ours and m in theirs else None
 
 
 def _option(builder, key, default):
@@ -111,6 +129,7 @@ def _add(builder, players, rng, jitter):
 
 
 BALL_X = -0.02  # attack mode's default kick-off spot for the ball, our frame
+Y_EDGE, Y_KEEP = 0.42, 0.40  # touchline |y|; attackers shifted by ss_start_y stay inside Y_KEEP
 
 
 def _squeeze(start: float):
@@ -140,20 +159,28 @@ def _build(n: int, m: int, mode: str):
             if isinstance(start, (list, tuple)):
                 start = rng.uniform(float(start[0]), float(start[1]))
             fit = _squeeze(float(start))
-            builder.SetBallPosition(fit(BALL_X), 0.0)
+            start_y = _option(builder, "ss_start_y", 0.0)
+            if isinstance(start_y, (list, tuple)):
+                start_y = rng.uniform(float(start_y[0]), float(start_y[1]))
+            start_y = float(start_y)
+            if not -Y_EDGE < start_y < Y_EDGE:
+                raise ValueError(f"ss_start_y must be inside the pitch (|y| < {Y_EDGE}), got {start_y}")
+            shift = lambda y: max(-Y_KEEP, min(Y_KEEP, y + start_y))  # noqa: E731
+            builder.SetBallPosition(fit(BALL_X), start_y)
             builder.SetTeam(Team.e_Left)
             builder.AddPlayer(-1.0, 0.0, e_PlayerRole_GK)
             role, x, y = ATTACKERS[n][0]
-            builder.AddPlayer(start + x - BALL_X, y, ROLE[role])  # on the ball: no jitter, same gap
-            rest = [(r, fit(x), y) for r, x, y in ATTACKERS[n][1:]]
+            builder.AddPlayer(start + x - BALL_X, y + start_y, ROLE[role])  # on the ball: no jitter, same gap
+            rest = [(r, fit(x), shift(y)) for r, x, y in ATTACKERS[n][1:]]
             support = _option(builder, "ss_support", None)
             if support is not None and rest:
                 k = rng.randrange(len(rest))
                 r, _, y = rest[k]
+                y -= start_y  # which side of the ball he's on
                 dx, dy = (float(v) for v in support)
                 for j, (r2, x2, y2) in enumerate(rest):
                     if j == k:
-                        builder.AddPlayer(fit(BALL_X) + dx, dy if y >= 0 else -dy, ROLE[r2])
+                        builder.AddPlayer(fit(BALL_X) + dx, shift(dy if y >= 0 else -dy), ROLE[r2])
                     else:
                         _add(builder, [(r2, x2, y2)], rng, jitter)
             else:
@@ -186,9 +213,10 @@ def _build(n: int, m: int, mode: str):
 
 
 def register() -> None:
-    for n in SIZES:
-        for m in SIZES:
-            for mode in MODES:
+    for mode in MODES:
+        ours, theirs = sizes(mode)
+        for n in ours:
+            for m in theirs:
                 module = types.ModuleType(f"gfootball.scenarios.{name(n, m, mode)}")
                 module.build_scenario = _build(n, m, mode)
                 sys.modules[module.__name__] = module

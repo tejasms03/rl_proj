@@ -175,6 +175,30 @@ def test_chase_is_potential_based_toward_a_loose_ball():
     assert end == pytest.approx(rw.CHASE_PER_M * 0.2 * rw.X_M), "terminal: phi' = 0"
 
 
+def test_approach_is_potential_based_toward_their_goal_and_ending_is_not_free():
+    t = rw.RewardTerms()
+    p = present(2)
+    call = lambda r, delta=0, terminal=False: t(r, 0, p, delta, False, [], NAN,
+                                                terminal=terminal)["approach"][1]
+    phi = lambda x: rw.APPROACH_TOTAL * max(0.0, x)  # on the centre line, p = x (0 behind halfway)
+    t.reset(raw((0.5, 0.0), owner=0))
+    assert t.approach_phi == pytest.approx(phi(0.5))
+    fwd = call(raw((0.6, 0.0), owner=0))                                 # 5.44 m nearer
+    assert fwd == pytest.approx(rw.APPROACH_GAMMA * phi(0.6) - phi(0.5)) and fwd > 0.09
+    back = call(raw((0.5, 0.0), owner=-1))                               # whoever has it
+    assert back < 0 and fwd + back == pytest.approx((rw.APPROACH_GAMMA - 1) * (phi(0.5) + phi(0.6))), \
+        "a loop nets only the discount (gamma - 1) x (phi + phi')"
+    assert call(raw((-0.3, 0.0), owner=1)) == pytest.approx(-phi(0.5)), "behind halfway: p = 0"
+    t.reset(raw((0.5, 0.0), owner=0))
+    end = call(raw((0.7, 0.0), owner=1), terminal=True)                  # lost it 16 m out
+    assert end == pytest.approx(rw.APPROACH_GAMMA * phi(0.7) - phi(0.5)), "phi' stays real"
+    t.reset(raw((0.5, 0.0), owner=0))
+    goal = call(raw((0.0, 0.0), owner=-1), delta=+1, terminal=True)      # kick-off spot after it
+    assert goal == pytest.approx(rw.APPROACH_GAMMA * rw.APPROACH_TOTAL - phi(0.5)), "a goal is p = 1"
+    assert rw.RewardTerms()(raw((0.5, 0.0)), 0, p, 0, False, [], NAN)["approach"][1] == 0.0, \
+        "no reset view: the first step only sets phi"
+
+
 # --- pass and loose ---------------------------------------------------------------------------
 
 PASS = [{"slot": 1, "button": "short_pass", "event": "left_foot"}]

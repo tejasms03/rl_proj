@@ -21,7 +21,7 @@ import torch
 from mappo import config as C
 from mappo.buffer import Buffer
 from mappo.distributions import HEADS, SIZES, ActionDist
-from mappo.model import ROW, SELF_ACTIVE, STATE_SIZE, Actor, Critic
+from mappo.model import ROW, SELF_ACTIVE, STATE_SIZE, Actor, Critic, load_actor_state
 from mappo.ppo import PPO
 from mappo.rewards_mix import RewardMixer
 from mappo.valuenorm import Identity, ValueNorm
@@ -112,6 +112,7 @@ class Policy:
         dist = ActionDist(logits, mt, a, b)
         acts = dist.mode() if greedy else dist.sample()
         logp = dist.head_log_probs(acts)
+        self._keep_last(e, idx, dist)
         st = torch.from_numpy(np.repeat(state, N, axis=0)[idx]).to(d)
         slot = torch.from_numpy(np.tile(np.arange(N), e)[idx]).to(d)
         al = torch.from_numpy(alive.reshape(-1)[idx]).to(d)
@@ -131,6 +132,16 @@ class Policy:
         vals = np.zeros(e * N, np.float32)
         vals[idx] = v.cpu().numpy()
         return out, lp.reshape(e, N, 5), vals.reshape(e, N)
+
+    def _keep_last(self, e, idx, dist) -> None:
+        """For evaluation: the last step's Beta mean per kick type [E, 11, P] (P = 7 per kick,
+        1 shared) and ball-head entropy [E, 11]."""
+        pm = dist.power_means().cpu().numpy()
+        means = np.zeros((e * N, pm.shape[-1]), np.float32)
+        means[idx] = pm
+        ent = np.zeros(e * N, np.float32)
+        ent[idx] = dist.head_entropies()[..., 2].cpu().numpy()
+        self.last = {"power_means": means.reshape(e, N, -1), "ball_entropy": ent.reshape(e, N)}
 
     @torch.no_grad()
     def value(self, x, state, alive):
@@ -196,8 +207,16 @@ class Runner:
         self.ppo = PPO(self.actor, self.critic, self.vn, cfg.ppo, self.device)
         self.policy = Policy(self.actor, self.critic, self.vn, self.device, cfg.model.compact, cfg.run.debug)
         self.mixer = RewardMixer(cfg.reward, cfg.env.scenario)
+        self.init_log: list[str] = []
         if cfg.run.init_from:
             self.init_weights(Path(cfg.run.init_from))
+        self._ball_head_before = None
+        if cfg.run.reinit:
+            if "ball_head" in cfg.run.reinit:   # kept to log the entropy before / after
+                self._ball_head_before = {k: v.detach().clone() for k, v in self.actor.heads["ball"].state_dict().items()}
+            self.init_log += self.actor.reinit(cfg.run.reinit)
+        for line in self.init_log:
+            print(f"init: {line}", flush=True)
         if cfg.env.keeper != "agent" and cfg.ppo.train_keeper:
             raise ValueError("ppo.train_keeper needs env.keeper='agent'")
         self.update_i, self.env_steps = 0, 0
@@ -320,6 +339,13 @@ class Runner:
                    "sampler": cfg.env.sampler, "stage": cfg.reward.stage,
                    "pass_explore": float(self.actor.pass_eps),
                    "overridden_share": float(self.buf.overridden[self.buf.present & self.buf.trained].mean())}
+            if self.init_log and self.update_i == 1:
+                row["init"] = list(self.init_log)
+                if self._ball_head_before is not None:
+                    row["reinit_ball_entropy_kickable"] = self._reinit_entropy()
+                    print(f"init: ball-head entropy where kicks are allowed (first rollout, ln 8 = 2.079): "
+                          f"before {row['reinit_ball_entropy_kickable']['before']:.3f}, "
+                          f"after {row['reinit_ball_entropy_kickable']['after']:.3f}", flush=True)
             if cfg.run.eval_every and self.update_i % cfg.run.eval_every == 0:
                 row["eval"] = self.evaluate()
             self.logger.log(row, self.env_steps)
@@ -349,6 +375,29 @@ class Runner:
                                               for e in eps]))
         outcomes = [e["outcome"] for e in eps if e["outcome"]]
         out["outcomes"] = {o: outcomes.count(o) / len(eps) for o in sorted(set(outcomes))}
+        return out
+
+    @torch.no_grad()
+    def _reinit_entropy(self) -> dict:
+        """Ball-head entropy over the last rollout's rows where a kick is allowed (present,
+        trained), with the ball head as loaded (before reinit) and as now. Called after the first
+        update, so "after" includes one update's change (small next to ln 8)."""
+        buf = self.buf
+        rows = buf.present & buf.trained & (buf.masks["ball"].sum(-1) > 1)
+        if not rows.any():
+            return {"before": float("nan"), "after": float("nan"), "rows": 0}
+        x = torch.from_numpy(buf.actor[rows]).to(self.device)
+        m = torch.from_numpy(buf.masks["ball"][rows]).to(self.device)
+        head = self.actor.heads["ball"]
+        now = {k: v.clone() for k, v in head.state_dict().items()}
+        out = {}
+        for name, weights in (("before", self._ball_head_before), ("after", now)):
+            head.load_state_dict(weights)
+            logits = self.actor(x)[0]["ball"].masked_fill(~m, -1e9)
+            logp = torch.log_softmax(logits, -1)
+            out[name] = float(-(logp.exp() * logp).sum(-1).mean())
+        head.load_state_dict(now)
+        out["rows"] = int(rows.sum())
         return out
 
     def pass_eps(self) -> float:
@@ -414,7 +463,8 @@ class Runner:
         fade and lr decay restart) and the config are this run's own. The model settings
         must match, or loading fails on the shapes."""
         d = torch.load(path, map_location=self.device, weights_only=False)
-        self.actor.load_state_dict(d["actor"])
+        self.init_log.append(f"init_from {path}")
+        self.init_log += load_actor_state(self.actor, d["actor"])
         self.critic.load_state_dict(d["critic"])
         self.vn.load_state_dict(d["value_norm"])
 

@@ -5,6 +5,10 @@ Actor, per player (one 960 row, or k stacked rows):
     teammates 10 x 47 --LayerNorm--> phi_mate (same weights every row) --masked pool--> 128
     opponents 11 x 28 --LayerNorm--> phi_opp                              --masked pool--> 128
     [own, mates, opps] -> MLP 256 -> 256 -> heads (move 17, speed 3, ball 8, defend 5, power Beta)
+Power: one Beta (alpha, beta), or with power_per_kick one pair per kick type (ball choices 1-7,
+actions.BALL order). Per kick, pass types start at a short-ish pass (power_init_bias) and the
+shot types as the shared layer did; a shared-power checkpoint warm-starts the shot types only
+(load_actor_state).
 
 Rows are pooled only where their "active" column is 1 (absent slots are all
 zeros, so they never count); an empty set pools to zeros. Pooling is order
@@ -46,6 +50,43 @@ GLOBAL_SIZE = ob.STATE_GLOBAL_SIZE
 PLAYER_SIZE = ob.STATE_PLAYER_SIZE
 PLAYER_PRESENT = ob.STATE_PLAYER["present"].start
 assert OWN_SIZE == 182 and ROW == 960 and STATE_SIZE == 2016
+
+
+# Per-kick power, pair k - 1 for ball choice k (actions.BALL[1:]).
+KICK_NAMES = ("short_pass", "high_pass", "long_pass", "shot", "curl_shot", "chip", "through_ball")
+PASS_KICKS = (0, 1, 2, 6)
+SHOT_KICKS = (3, 4, 5)
+# Pass distance per power under kick_power_control (AI_GetPass, AIfunctions.cpp): d0 + span x p.
+PASS_DISTANCE = {"short_pass": (3.0, 32.0), "high_pass": (10.0, 50.0), "long_pass": (15.0, 35.0),
+                 "through_ball": (3.0, 32.0)}
+POWER_INIT_SHORT = 0.2        # short pass starts at 3 + 32 x 0.2 = 9.4 m (Test 1a: 0.1-0.2 arrive and are kept)
+POWER_INIT_CONC = 6.0         # alpha + beta: loose enough to move
+POWER_INIT_MIN_ALPHA = 1.1    # alpha = 1 + softplus >= 1: the lowest mean at this concentration is ~0.18
+
+
+def _softplus_inv(y: float) -> float:
+    return math.log(math.expm1(y))
+
+
+def power_init_means() -> dict[str, float]:
+    """Starting Beta mean per pass type: the power that sends it as far as a short pass at
+    POWER_INIT_SHORT (9.4 m), floored where the type can't go that short (high >= 10 m,
+    long >= 15 m) at the lowest mean the concentration allows."""
+    d0, span = PASS_DISTANCE["short_pass"]
+    target = d0 + span * POWER_INIT_SHORT
+    floor = POWER_INIT_MIN_ALPHA / POWER_INIT_CONC
+    return {name: max(floor, min(1.0 - floor, (target - a) / b)) for name, (a, b) in PASS_DISTANCE.items()}
+
+
+def power_init_bias() -> torch.Tensor:
+    """[7, 2] raw (pre-softplus) biases: pass types at power_init_means with concentration
+    POWER_INIT_CONC; shot types 0 (alpha = beta = 1 + softplus(0), mean 0.5, as the shared layer)."""
+    bias = torch.zeros(len(KICK_NAMES), 2)
+    for name, m in power_init_means().items():
+        k = KICK_NAMES.index(name)
+        a, b = m * POWER_INIT_CONC, (1.0 - m) * POWER_INIT_CONC
+        bias[k] = torch.tensor([_softplus_inv(a - 1.0), _softplus_inv(b - 1.0)])
+    return bias
 
 
 def init_layer(layer: nn.Linear, gain: float = math.sqrt(2)) -> nn.Linear:
@@ -117,7 +158,11 @@ class Actor(nn.Module):
         self.trunk = mlp([width, cfg.trunk, cfg.trunk])
         self.heads = nn.ModuleDict({h: init_layer(nn.Linear(cfg.trunk, n), 0.01)
                                     for h, n in (("move", 17), ("speed", 3), ("ball", 8), ("defend", 5))})
-        self.power = init_layer(nn.Linear(cfg.trunk, 2), 0.01)
+        self.per_kick = bool(getattr(cfg, "power_per_kick", False))
+        self.power = init_layer(nn.Linear(cfg.trunk, 2 * len(KICK_NAMES) if self.per_kick else 2), 0.01)
+        if self.per_kick:
+            with torch.no_grad():
+                self.power.bias.copy_(power_init_bias().reshape(-1))
         # Pass exploration (ppo.pass_explore; the runner sets and fades it, 0 = off): for the
         # player on the ball, the ball head becomes (1 - eps) x policy + eps x short pass. It is
         # part of the network's output, so sampling and PPO's log-probabilities agree.
@@ -135,8 +180,55 @@ class Actor(nn.Module):
             probs[..., SHORT_PASS] = probs[..., SHORT_PASS] + self.pass_eps
             mixed = torch.log(probs.clamp(min=1e-30))
             logits["ball"] = torch.where(on_ball.unsqueeze(-1), mixed, logits["ball"])
-        ab = 1.0 + nn.functional.softplus(self.power(h))
-        return logits, ab[..., 0], ab[..., 1]
+        raw = self.power(h)
+        if self.per_kick:
+            raw = raw.reshape(*raw.shape[:-1], len(KICK_NAMES), 2)
+        ab = 1.0 + nn.functional.softplus(raw)
+        return logits, ab[..., 0], ab[..., 1]          # [B] each, or [B, 7] per kick
+
+    def reinit(self, parts) -> list[str]:
+        """Give named parts their fresh initialisation: "ball_head" (the ball head's output layer,
+        gain 0.01: on-ball choices start near uniform), "power_pass" (per-kick power rows of the
+        pass types: weights as a fresh layer, biases power_init_bias). Returns what was done."""
+        done = []
+        for part in parts:
+            if part == "ball_head":
+                init_layer(self.heads["ball"], 0.01)
+                done.append("ball_head: output layer re-initialised (orthogonal, gain 0.01, zero bias)")
+            elif part == "power_pass":
+                if not self.per_kick:
+                    raise ValueError("reinit power_pass needs model.power_per_kick=True")
+                fresh = init_layer(nn.Linear(self.power.in_features, self.power.out_features), 0.01)
+                bias = power_init_bias().reshape(-1)
+                rows = [2 * k + j for k in PASS_KICKS for j in (0, 1)]
+                with torch.no_grad():
+                    self.power.weight[rows] = fresh.weight[rows]
+                    self.power.bias[rows] = bias[rows]
+                done.append("power_pass: " + ", ".join(
+                    f"{KICK_NAMES[k]} mean {m:.3f}" for k, m in
+                    ((KICK_NAMES.index(n), v) for n, v in power_init_means().items())))
+            else:
+                raise ValueError(f"unknown reinit part {part!r}: ball_head, power_pass")
+        return done
+
+
+def load_actor_state(actor: "Actor", state: dict) -> list[str]:
+    """Load an actor state dict. A shared-power checkpoint (power layer [2, trunk]) into a
+    per-kick actor: its pair goes to the shot types (shot, curl_shot, chip); pass types keep
+    their fresh init. Returns what was mapped (empty for a plain load)."""
+    w = state.get("power.weight")
+    if not (actor.per_kick and w is not None and w.shape[0] == 2):
+        actor.load_state_dict(state)
+        return []
+    rest = {k: v for k, v in state.items() if not k.startswith("power.")}
+    missing, unexpected = actor.load_state_dict(rest, strict=False)
+    assert set(missing) == {"power.weight", "power.bias"} and not unexpected, (missing, unexpected)
+    with torch.no_grad():
+        for k in SHOT_KICKS:
+            actor.power.weight[2 * k:2 * k + 2] = w
+            actor.power.bias[2 * k:2 * k + 2] = state["power.bias"]
+    return [f"power: shared pair -> {', '.join(KICK_NAMES[k] for k in SHOT_KICKS)}; "
+            f"{', '.join(KICK_NAMES[k] for k in PASS_KICKS)} keep the fresh init"]
 
 
 class Critic(nn.Module):

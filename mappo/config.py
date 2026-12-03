@@ -43,6 +43,8 @@ class ModelCfg:
     critic_input: str = "fp"          # "ep", "as" or "fp" (paper §5.2)
     critic_hidden: int = 256
     compact: bool = False             # forward only present rows (same results, less compute)
+    power_per_kick: bool = False      # one Beta power per kick type (7 pairs) instead of one shared:
+                                      # shots pull a shared power to ~1 and short passes overshoot
 
 
 @dataclass
@@ -99,6 +101,9 @@ class RunCfg:
     checkpoint_minutes: float = 20.0
     init_from: str = ""               # checkpoint.pt to start the networks from (warm start: weights
                                       # and value norm only; fresh optimiser, counters and config)
+    reinit: list = field(default_factory=list)   # after init_from, give these parts their fresh init:
+                                      # "ball_head" (ball head output layer, gain 0.01: near uniform),
+                                      # "power_pass" (per-kick power pairs of the pass types)
     debug: bool = False               # assert legal sampled actions and finite outputs
     tensorboard: bool = True
 

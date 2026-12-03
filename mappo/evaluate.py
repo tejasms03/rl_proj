@@ -19,6 +19,7 @@ import numpy as np
 from outfield.env import duties as du
 
 N = 11
+PASS_BUTTONS = ("short_pass", "high_pass", "long_pass", "through_ball")
 
 
 def random_policy(rng):
@@ -48,10 +49,20 @@ def evaluate(policy, cfg, envs, episodes: int, greedy: bool = False) -> dict:
     over, over_n = 0, 0
     after = [[0, 0] for _ in range(n)]          # per game: [steps after our first touch, loose ones]
     headings: list[float] = []
+    kicks = [dict() for _ in range(n)]           # per game: kick events of trained players by type
+    press_speed: dict[str, list] = {"struck": [], "missed": []}   # passes: passer's speed at the press
+    power_sum, power_n, ball_ent = None, 0, []   # where a kick is allowed (trained players)
     while len(done_eps) < episodes:
         present = obs["present"]
         alive = alive_of(obs["actor"], present)
         acts, _, _ = policy.act(stack.view(), obs["state"], obs["masks"], present, alive, greedy=greedy)
+        last = getattr(policy, "last", None)
+        kickable = present & trained[None] & obs["masks"]["ball"][..., 1:].any(-1)
+        if last is not None and kickable.any():
+            pm = last["power_means"][kickable]
+            power_sum = pm.sum(0) if power_sum is None else power_sum + pm.sum(0)
+            power_n += len(pm)
+            ball_ent.extend(last["ball_entropy"][kickable].tolist())
         nxt, rewards, term, trunc, infos = envs.step(acts)
         rows = present & trained[None]
         slot = np.argmax(rows, axis=1)
@@ -72,6 +83,13 @@ def evaluate(policy, cfg, envs, episodes: int, greedy: bool = False) -> dict:
                     code = du.DUTY_CODES[active[i]]
                     duty_ok.setdefault(code, []).append(float(info["duty_ok"][i]))
                     duty_strict.setdefault(code, []).append(float(info["duty_strict"][i]))
+            for ev in info.get("kicks", []):
+                if not rows[k][ev["slot"]]:
+                    continue
+                kicks[k][ev["event"]] = kicks[k].get(ev["event"], 0) + 1
+                if ev["button"] in PASS_BUTTONS and ev["event"] in ("left_foot", "missed"):
+                    press_speed["struck" if ev["event"] == "left_foot" else "missed"].append(
+                        float(ev.get("press_speed", float("nan"))))
             bs = info.get("ball_stats")
             if bs is not None and bs["touched"]:
                 after[k][0] += 1
@@ -82,7 +100,8 @@ def evaluate(policy, cfg, envs, episodes: int, greedy: bool = False) -> dict:
             if term[k] or trunc[k]:
                 done_eps.append({"outcome": info.get("outcome"), "parts": acc[k],
                                  "touched": bool(bs and bs["touched"]), "after": tuple(after[k]),
-                                 "passes": dict((bs or {}).get("passes", {}))})
+                                 "passes": dict((bs or {}).get("passes", {})), "kicks": kicks[k]})
+                kicks[k] = {}
                 acc[k] = {}
                 after[k] = [0, 0]
         stack.push(nxt["actor"], term | trunc)
@@ -112,7 +131,32 @@ def evaluate(policy, cfg, envs, episodes: int, greedy: bool = False) -> dict:
         "passes": {k: float(np.mean([e["passes"].get(k, 0) for e in eps]))
                    for k in ("attempted", "completed", "failed")},
         "pass_share": float(np.mean([e["passes"].get("completed", 0) > 0 for e in eps])),
+        # Completed / attempted over all games (attempts = passes that really left the foot).
+        "pass_completion": _ratio(sum(e["passes"].get("completed", 0) for e in eps),
+                                  sum(e["passes"].get("attempted", 0) for e in eps)),
+        # Kick presses per game by how they ended: left_foot (struck), missed (lost the ball
+        # before striking it), expired (never left him in 1 s, or they won it).
+        "kick_events": {ev: float(np.mean([e.get("kicks", {}).get(ev, 0) for e in eps]))
+                        for ev in ("pressed", "left_foot", "missed", "expired")},
+        "missed_per_game": float(np.mean([e.get("kicks", {}).get("missed", 0) for e in eps])),
+        "press_speed": {c: {"mean": float(np.nanmean(v)) if v else float("nan"), "n": len(v)}
+                        for c, v in press_speed.items()},
+        "entropy_ball_kickable": float(np.mean(ball_ent)) if ball_ent else float("nan"),
+        "power_by_kick": _power_by_kick(power_sum, power_n),
     }
+
+
+def _ratio(a: float, b: float) -> float:
+    return float(a / b) if b else float("nan")
+
+
+def _power_by_kick(total, n: int) -> dict:
+    """Mean Beta mean per kick type where a kick is allowed ({"all": m} for a shared power)."""
+    if total is None or not n:
+        return {}
+    from mappo.model import KICK_NAMES
+    names = KICK_NAMES if len(total) == len(KICK_NAMES) else ("all",)
+    return {name: float(v / n) for name, v in zip(names, total)}
 
 
 def ai_baseline(seeds: list[int]) -> dict:

@@ -11,13 +11,16 @@ from outfield.env.scenarios import counts, is_full_match
 
 
 def test_every_name_registers_with_its_counts():
-    for n in smallsided.SIZES:
-        for m in smallsided.SIZES:
-            for mode in smallsided.MODES:
+    for mode in smallsided.MODES:
+        ours, theirs = smallsided.sizes(mode)
+        for n in ours:
+            for m in theirs:
                 name = smallsided.name(n, m, mode)
                 assert counts(name) == (n + 1, m + 1), name
                 assert is_full_match(name) == (mode == "match")
     assert smallsided.parse("ss_6v2_match") is None and smallsided.parse("outfield_3v3") is None
+    assert smallsided.parse("ss_1v0_attack") == (1, 0, "attack")
+    assert smallsided.parse("ss_1v0_match") is None and smallsided.parse("ss_2v1_match") is None
 
 
 def _play(env, seed, steps, rng_seed=0):
@@ -114,6 +117,26 @@ def test_attack_start_depth_and_ai_until_first_touch():
             assert touched
     finally:
         env.close()
+
+
+def test_attack_start_y_moves_the_ball_and_attackers_one_v_keeper():
+    env = OutfieldEnv("ss_1v0_attack", seed=1, ai_on_ball=False,
+                      config={"ss_start_x": [0.0, 0.85], "ss_start_y": [-0.3, 0.3]})
+    try:
+        ys = []
+        for seed in (1, 2, 3, 4):
+            env.reset(seed=seed)
+            raw = env.raw_list[0]
+            assert len(raw["left_team"]) == 2 and len(raw["right_team"]) == 1, "attacker v keeper"
+            assert 0.0 <= raw["ball"][0] <= 0.85 and -0.3 <= raw["ball"][1] <= 0.3
+            assert raw["left_team"][1, 1] == pytest.approx(raw["ball"][1], abs=0.01), "starter on the ball's line"
+            assert raw["left_team"][1, 0] < raw["ball"][0], "starter behind the ball"
+            ys.append(raw["ball"][1])
+        assert np.ptp(ys) > 0.05, "y varies per episode"
+    finally:
+        env.close()
+    with pytest.raises(ValueError):
+        OutfieldEnv("ss_1v0_attack", seed=1, config={"ss_start_y": 0.5}).reset(seed=1)
 
 
 def test_attack_support_player_starts_close_and_open():

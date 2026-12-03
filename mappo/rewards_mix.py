@@ -4,10 +4,11 @@
     r_i,t = sum_outcome w_k r^k_i,t + beta(t) sum_shaping w_k r^k_i,t
     beta(t) = max(0, 1 - (t - t0) / T_fade)        t = env steps (bug E5)
 
-Stages: A = goal + checkpoint; B = goal, result, progression, shot quality,
-turnover, attack_fail (+ checkpoint outside match-like scenes); C = B + duty. Checkpoints
-are dropped in match-like scenes (ss_*_match, 11 v 11): the once-per-episode
-bands run out early there.
+Stages: A = goal + approach (potential-based pull of the ball toward their goal; the
+fresh-start curriculum, 2026-12-03); B = goal, result, progression, shot quality,
+turnover, attack_fail (+ checkpoint outside match-like scenes); C = B + duty. Checkpoint,
+advance and approach are dropped in match-like scenes (ss_*_match, 11 v 11): the
+once-per-episode bands run out early there, and kick-offs move the ball for nothing.
 """
 
 from __future__ import annotations
@@ -16,7 +17,7 @@ import numpy as np
 
 OUTCOME = ("goal", "result", "mock")
 STAGES = {
-    "A": ("goal", "checkpoint"),
+    "A": ("goal", "approach"),
     "B": ("goal", "result", "checkpoint", "progression", "shot_quality", "turnover", "attack_fail"),
     "C": ("goal", "result", "checkpoint", "progression", "shot_quality", "turnover", "attack_fail",
           "duty"),
@@ -36,7 +37,7 @@ class RewardMixer:
                 raise ValueError(f"reward.stage must be one of {sorted(STAGES)}, got {cfg.stage!r}")
             keys = STAGES[cfg.stage]
             if match_like(scenario):  # once-per-episode terms run out early in long games
-                keys = tuple(k for k in keys if k not in ("checkpoint", "advance"))
+                keys = tuple(k for k in keys if k not in ("checkpoint", "advance", "approach"))
         self.keys = keys
         self.weights = {k: float(cfg.weights.get(k, 1.0)) for k in keys}
         self.fade_start, self.fade_steps = int(cfg.fade_start), int(cfg.fade_steps)

@@ -191,3 +191,103 @@ def test_no_dribble_holds_the_player_on_the_ball_but_lets_him_pass():
         assert any(ev["event"] == "left_foot" and ev["slot"] == carrier for ev in events)
     finally:
         e.close()
+
+
+# --- strike or miss: left_foot only for a real strike (KICK_STRIKE_REL_MS) ---------------------
+
+_TO_UNITS = np.array([54.4, -83.6]) / 0.1          # m/s <- pitch units per step
+
+
+def _hand_raw(owner, ball_mps=(0.0, 0.0), player_mps=(0.0, 0.0), n=4):
+    """A hand-built raw view: our slot 1 at the ball, moving at player_mps, ball at ball_mps."""
+    lt = np.zeros((n, 2))
+    lt[1] = [0.2, 0.0]
+    ltd = np.zeros((n, 2))
+    ltd[1] = np.asarray(player_mps) / _TO_UNITS
+    return {"ball_owned_team": owner[0], "ball_owned_player": owner[1], "left_team": lt,
+            "left_team_direction": ltd, "ball": np.array([0.21, 0.0, 0.11]),
+            "ball_direction": np.array([*(np.asarray(ball_mps) / _TO_UNITS), 0.0]),
+            "sticky_actions": np.zeros(len(act.STICKY), int)}
+
+
+def _press_then(ball_mps, player_mps=(0.0, 0.0), button="short_pass"):
+    ad = act.Adapter(ai_on_ball=False)
+    ad.reset()
+    present = np.zeros(11, bool)
+    present[:4] = True
+    mask = {h: np.ones((11, k), bool) for h, k in act.HEADS.items()}
+    a = _idle()
+    a["ball"][1], a["move"][1], a["power"][1] = act.BALL.index(button), 5, 0.2
+    on = _hand_raw((0, 1), (4.0, 0.0), player_mps)
+    _, _, _, events = ad.commands([on] * 4, a, mask, present, 0)
+    assert [e["event"] for e in events] == ["pressed"]
+    a["ball"][1] = 0
+    off = _hand_raw((-1, -1), ball_mps, player_mps)
+    _, overridden, _, events = ad.commands([off] * 4, a, mask, present, 1)
+    assert 1 not in ad.kicks and not overridden[1], "either way the kick is over"
+    return [e for e in events if e["slot"] == 1]
+
+
+@pytest.mark.parametrize("ball_mps, player_mps, want", [
+    ((10.0, 3.0), (0.0, 0.0), "left_foot"),     # struck: 10.4 m/s away from a standing player
+    ((3.7, 0.0), (0.0, 0.0), "missed"),         # a dribble touch rolling off (Test 1a-bis: 2.3-4.2)
+    ((9.0, 0.0), (6.0, 0.0), "missed"),         # fast ball, but he runs with it: 3 m/s relative
+    ((2.0, 6.0), (0.0, 0.0), "left_foot"),      # struck sideways: relative 6.3 >= 5.5
+])
+def test_ball_leaving_counts_as_a_kick_only_when_struck(ball_mps, player_mps, want):
+    events = _press_then(ball_mps, player_mps)
+    assert [e["event"] for e in events] == [want]
+    rel = float(np.hypot(*(np.asarray(ball_mps) - np.asarray(player_mps))))
+    assert events[0]["rel_speed"] == pytest.approx(rel, abs=1e-6)
+    assert (rel >= act.KICK_STRIKE_REL_MS) == (want == "left_foot")
+    assert events[0]["press_speed"] == pytest.approx(float(np.hypot(*player_mps)), abs=1e-6)
+
+
+def test_rewards_ignore_a_missed_kick():
+    from outfield.env import rewards as rw
+    p = np.zeros(11, bool)
+    p[:4] = True
+    nan = np.full(11, np.nan, np.float32)
+    view = {"ball": np.array([0.3, 0.0, 0.1]), "ball_owned_team": -1, "ball_owned_player": -1,
+            "game_mode": 0, "score": [0, 0], "left_team": np.array([[-1.0, 0.0], [0.29, 0.0]])}
+    for button in ("short_pass", "shot"):
+        t = rw.RewardTerms()
+        t.reset(dict(view, ball_owned_team=0, ball_owned_player=1))
+        missed = [{"slot": 1, "button": button, "event": "missed"}]
+        r = t(view, 0, p, 0, False, missed, nan)
+        r_end = t(dict(view, ball_owned_team=1, ball_owned_player=1), 1, p, 0, False, [], nan, terminal=True)
+        assert t.passes == {"attempted": 0, "completed": 0, "failed": 0}
+        assert r["shot_quality"][1] == 0.0 and r["pass_fail"][1] == 0.0 and r_end["pass_fail"][1] == 0.0
+
+
+def _support_env():
+    return OutfieldEnv("ss_3v2_attack", seed=900_000, ai_on_ball=False, fetch_first_touch=1.0, sampler=None,
+                       config={"ss_start_x": [0.0, 0.7], "ss_support": [0.03, 0.11], "ss_difficulty": 0.05})
+
+
+@pytest.mark.parametrize("seed, want", [(900_000, "missed"), (900_001, "left_foot")])
+def test_real_engine_strike_and_pre_strike_loss(seed, want):
+    # Test 1a-bis: a short pass (power 0.2) pressed on the first step the fetched player has the
+    # ball. Seed 900000: he is running 3.4 m/s, the ball rolls off as he turns to aim, never struck.
+    # Seed 900001: struck at ~12 m/s and completed.
+    e = _support_env()
+    try:
+        e.reset(seed=seed)
+        events, pressed = [], False
+        for _ in range(60):
+            raw = e.raw_list[0]
+            a = _idle()
+            if not pressed and raw["ball_owned_team"] == 0:
+                i = int(raw["ball_owned_player"])
+                gap = (np.asarray(raw["left_team"][2]) - np.asarray(raw["left_team"][i]))[:2] * (54.4, -83.6)
+                a["ball"][i], a["move"][i], a["power"][i] = 1, act.direction_index(*gap), 0.2
+                pressed = True
+            _, _, term, trunc, info = e.step(a)
+            events += [ev["event"] for ev in info["kicks"] if ev["event"] != "pressed"]
+            if events or term or trunc:
+                break
+        assert events == [want]
+        attempted = e.reward_terms.passes["attempted"]
+        assert attempted == (1 if want == "left_foot" else 0)
+    finally:
+        e.close()

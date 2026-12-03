@@ -2,6 +2,7 @@
 reward mixing, config, and the runner on the mock env (docs/mappo_plan.md §9)."""
 
 import copy
+import math
 
 import numpy as np
 import pytest
@@ -330,7 +331,8 @@ def test_reward_stages_fade_and_nan_guard():
     rewards = {k: np.ones((2, N), np.float32) for k in mix.keys}
     total, parts = mix(rewards, 600)
     assert total[0, 0] == pytest.approx(2 * 1.0 + 5 * 0.5)  # goal, result in full; 5 shaping terms at beta 0.5
-    assert RewardMixer(C.RewardCfg(stage="A"), "ss_3v3_attack").keys == ("goal", "checkpoint")
+    assert RewardMixer(C.RewardCfg(stage="A"), "ss_1v0_attack").keys == ("goal", "approach")
+    assert RewardMixer(C.RewardCfg(stage="A"), "ss_4v4_match").keys == ("goal",), "no approach in matches"
     rewards["duty"][0, 0] = np.nan
     with pytest.raises(FloatingPointError):
         mix(rewards, 0)
@@ -510,3 +512,191 @@ def test_runner_fades_pass_explore():
     assert r.pass_eps() == pytest.approx(0.05)
     r.update_i = 20
     assert r.pass_eps() == 0.0
+
+
+# --- per-kick power (model.power_per_kick) ---------------------------------------------------
+
+def _kick_dist(B=16, seed=0, ball_only=None):
+    """A per-kick ActionDist with random pairs [B, 7]; ball_only = k makes k the only legal kick."""
+    g = torch.Generator().manual_seed(seed)
+    logits = {h: torch.randn(B, SIZES[h], generator=g) for h in HEADS}
+    masks = {h: torch.ones(B, SIZES[h], dtype=torch.bool) for h in HEADS}
+    if ball_only is not None:
+        masks["ball"][:] = False
+        masks["ball"][:, ball_only] = True
+    a = 1 + torch.rand(B, 7, generator=g) * 5
+    b = 1 + torch.rand(B, 7, generator=g) * 5
+    return ActionDist(logits, masks, a, b), a, b
+
+
+def _pair(a, b, ball):
+    k = (ball.long() - 1).clamp(0, 6).unsqueeze(-1)
+    return torch.distributions.Beta(a.gather(-1, k).squeeze(-1), b.gather(-1, k).squeeze(-1))
+
+
+def test_per_kick_power_picks_the_pair_of_the_ball_action():
+    d, a, b = _kick_dist()
+    assert d.per_kick
+    B = a.shape[0]
+    for k in range(1, 8):
+        acts = {h: torch.zeros(B, dtype=torch.long) for h in HEADS}
+        acts["ball"][:] = k
+        acts["power"] = torch.full((B,), 0.3)
+        want = torch.distributions.Beta(a[:, k - 1], b[:, k - 1])
+        torch.testing.assert_close(d.head_log_probs(acts)[:, 4], want.log_prob(torch.tensor(0.3)))
+        torch.testing.assert_close(d.head_entropies(acts["ball"])[:, 4], want.entropy())
+    m = d.mode()                                  # greedy power: the mean of the chosen kick's pair
+    p = _pair(a, b, m["ball"])
+    torch.testing.assert_close(m["power"], (p.concentration1 / (p.concentration1 + p.concentration0)).clamp(1e-4, 1 - 1e-4))
+    # Sampling draws power from the pair of the ball choice it just sampled.
+    a2 = torch.full((4000, 7), 50.0)
+    b2 = torch.full((4000, 7), 50.0)
+    a2[:, 0], b2[:, 0] = 2.0, 60.0                # short pass: mean ~0.03; everything else 0.5
+    logits = {h: torch.zeros(4000, SIZES[h]) for h in HEADS}
+    masks = {h: torch.ones(4000, SIZES[h], dtype=torch.bool) for h in HEADS}
+    torch.manual_seed(0)
+    s = ActionDist(logits, masks, a2, b2).sample()
+    short, other = s["ball"] == 1, s["ball"] >= 2     # ball "none" also uses pair 0 (its power never counts)
+    assert s["power"][short].mean() < 0.06 and (s["power"][other].mean() - 0.5).abs() < 0.02
+
+
+def test_per_kick_log_prob_uses_the_stored_ball_action_and_ignores_power_without_a_kick():
+    d, a, b = _kick_dist(seed=3)
+    torch.manual_seed(1)
+    s = d.sample()
+    stored = dict(s)
+    stored["ball"] = (s["ball"] % 7) + 1          # a different kick than the one sampled
+    torch.testing.assert_close(d.head_log_probs(stored)[:, 4],
+                               _pair(a, b, stored["ball"]).log_prob(s["power"].clamp(1e-4, 1 - 1e-4)))
+    none = dict(s)
+    none["ball"] = torch.zeros_like(s["ball"])
+    other = dict(none)
+    other["power"] = 1 - none["power"]
+    w = head_weights(none["ball"], None)
+    assert not w[:, 4].any()
+    torch.testing.assert_close(joint(d.head_log_probs(none), w), joint(d.head_log_probs(other), w))
+    # The shared (one-pair) path is unchanged: power [B] works as before.
+    d1, _ = _dist(8)
+    assert not d1.per_kick and d1.power_means().shape == (8, 1)
+
+
+def _small(per_kick):
+    return C.ModelCfg(own_hidden=32, set_hidden=16, trunk=32, critic_hidden=32, power_per_kick=per_kick)
+
+
+def test_per_kick_actor_starts_passes_short_and_shots_as_before():
+    from mappo.model import KICK_NAMES, power_init_means
+    torch.manual_seed(0)
+    actor = Actor(_small(True))
+    x = torch.from_numpy(_rows(4, B=6, seed=2)).reshape(-1, ROW)
+    with torch.no_grad():
+        _, a, b = actor(x)
+    assert a.shape == (66, 7) and b.shape == (66, 7)
+    mean, conc = a / (a + b), a + b
+    for name, m in power_init_means().items():
+        k = KICK_NAMES.index(name)
+        assert (mean[:, k] - m).abs().max() < 0.03, name
+        assert (conc[:, k] - 6.0).abs().max() < 0.3
+    assert power_init_means()["short_pass"] == pytest.approx(0.2)
+    for name in ("shot", "curl_shot", "chip"):
+        assert (mean[:, KICK_NAMES.index(name)] - 0.5).abs().max() < 0.03
+    with torch.no_grad():
+        _, a1, _ = Actor(_small(False))(x)
+    assert a1.shape == (66,), "default: one shared pair"
+
+
+def test_old_checkpoint_loads_into_per_kick_layer_shot_pairs_copied():
+    from mappo.model import PASS_KICKS, SHOT_KICKS, load_actor_state
+    torch.manual_seed(0)
+    old = Actor(_small(False))
+    with torch.no_grad():
+        for p in old.parameters():
+            p.add_(torch.randn_like(p) * 0.1)
+    new = Actor(_small(True))
+    fresh = {k: v.clone() for k, v in new.state_dict().items()}
+    log = load_actor_state(new, old.state_dict())
+    assert log and "shot" in log[0]
+    for k in SHOT_KICKS:
+        torch.testing.assert_close(new.power.weight[2 * k:2 * k + 2], old.power.weight)
+        torch.testing.assert_close(new.power.bias[2 * k:2 * k + 2], old.power.bias)
+    for k in PASS_KICKS:
+        torch.testing.assert_close(new.power.weight[2 * k:2 * k + 2], fresh["power.weight"][2 * k:2 * k + 2])
+        torch.testing.assert_close(new.power.bias[2 * k:2 * k + 2], fresh["power.bias"][2 * k:2 * k + 2])
+    o = old.state_dict()
+    for name, v in new.state_dict().items():
+        if not name.startswith("power."):
+            torch.testing.assert_close(v, o[name])
+    # Same-shape loads are plain loads.
+    assert load_actor_state(Actor(_small(True)), new.state_dict()) == []
+
+
+def test_runner_init_from_maps_power_and_reinit_changes_only_the_named_parts(tmp_path):
+    from mappo.model import PASS_KICKS, SHOT_KICKS
+    cfg = _mock_cfg(tmp_path, **{"run.name": "a"})
+    a = Runner(cfg)
+    try:
+        a.train(1, final=False)
+        a.save(tmp_path / "ck.pt")
+    finally:
+        a.close()
+    base = ["run.name=b", f"run.init_from='{tmp_path / 'ck.pt'}'", "model.power_per_kick=True"]
+    plain = Runner(C.apply_overrides(cfg, base))
+    b = Runner(C.apply_overrides(cfg, base + ["run.reinit=['ball_head','power_pass']"]))
+    try:
+        assert any("shot" in line for line in plain.init_log)
+        before, after = plain.actor.state_dict(), b.actor.state_dict()
+        pass_rows = [2 * k + j for k in PASS_KICKS for j in (0, 1)]
+        shot_rows = [2 * k + j for k in SHOT_KICKS for j in (0, 1)]
+        for name, v in after.items():
+            if name.startswith("heads.ball."):
+                assert not torch.equal(v, before[name]) or not v.any(), name   # bias: zeros either way
+            elif name.startswith("power."):
+                torch.testing.assert_close(v[shot_rows], before[name][shot_rows])
+            else:
+                torch.testing.assert_close(v, before[name])
+        assert not torch.equal(after["heads.ball.weight"], before["heads.ball.weight"])
+        assert not torch.equal(after["power.weight"][pass_rows], before["power.weight"][pass_rows])
+        row = b.train(1, final=False)[0]                       # the whole PPO path, per kick
+        assert row["first_ratio_dev"] < 1e-5
+        ent = row["reinit_ball_entropy_kickable"]
+        assert ent["rows"] > 0 and np.isfinite(ent["before"]) and np.isfinite(ent["after"])
+        only = Runner(C.apply_overrides(cfg, base + ["run.reinit=['ball_head']", "run.name=c"]))
+        o = only.actor.state_dict()
+        for name, v in o.items():
+            if not name.startswith("heads.ball."):
+                torch.testing.assert_close(v, before[name])
+        with pytest.raises(ValueError):
+            Runner(C.apply_overrides(cfg, ["run.name=d", "run.reinit=['power_pass']"]))
+    finally:
+        plain.close()
+        b.close()
+
+
+def test_ball_head_entropy_where_all_kicks_are_legal_is_near_ln8_after_reinit():
+    torch.manual_seed(0)
+    actor = Actor(_small(True))
+    with torch.no_grad():
+        actor.heads["ball"].weight.mul_(2000.0)            # a near-deterministic head, like run 5's
+        actor.heads["ball"].bias.copy_(torch.tensor([8.0, -4, -4, -4, 2, -4, -4, -4]))
+    x = torch.from_numpy(_rows(4, B=20, seed=5)).reshape(-1, ROW)
+
+    def entropy():
+        with torch.no_grad():
+            logp = torch.log_softmax(actor(x)[0]["ball"], -1)
+        return float(-(logp.exp() * logp).sum(-1).mean())
+
+    assert entropy() < 1.0
+    actor.reinit(["ball_head"])
+    assert entropy() == pytest.approx(math.log(8), abs=0.02)
+
+
+def test_3v2_pass_power_preset():
+    cfg, base = presets.get("3v2_pass_power"), presets.get("3v2_support")
+    assert cfg.model.power_per_kick and not base.model.power_per_kick
+    assert cfg.run.reinit == ["ball_head", "power_pass"] and base.run.reinit == []
+    assert cfg.run.updates == 100
+    assert cfg.env == base.env and cfg.reward == base.reward and cfg.ppo == base.ppo
+    for name in presets.PRESETS:                               # existing presets unchanged
+        if name not in ("3v2_pass_power", "A_1v0"):
+            p = presets.get(name)
+            assert not p.model.power_per_kick and p.run.reinit == []

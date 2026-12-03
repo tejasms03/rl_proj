@@ -16,6 +16,15 @@ same number for every present player and are never scaled by team size.
                         improves, so the reward per metre rises linearly toward their
                         goal and the whole term never exceeds the goal's +1; a goal pays
                         whatever is left.
+    approach      team  potential-based pull of the ball toward their goal (stage A): phi =
+                        APPROACH_TOTAL x p, p = 1 - (ball's distance to their goal) / 54.4 m
+                        clipped to [0, 1], whoever has the ball; pays APPROACH_GAMMA x phi' -
+                        phi each step, ~0.018 per metre. phi' keeps the ball's real
+                        position on the last step (a goal counts as p = 1), so ending an
+                        episode is never free: the episode's total is where the ball ended
+                        up minus where it started, and a loop nets zero. Attack drills only
+                        (the mixer drops it in match-like scenes, where kick-offs move the
+                        ball for nothing).
     progression   team  0.002 per metre the ball moves toward their goal while we keep
                         possession (possession memory), in open play. Metres made while
                         the ball is loose (a dribble between touches, a pass in flight)
@@ -69,11 +78,13 @@ import math
 import numpy as np
 
 N = 11
-KEYS = ("goal", "result", "checkpoint", "advance", "progression", "shot_quality", "turnover", "attack_fail",
+KEYS = ("goal", "result", "checkpoint", "advance", "approach", "progression", "shot_quality", "turnover", "attack_fail",
         "chase", "pass", "pass_fail", "loose", "hold", "duty")
 
 CHECKPOINTS, CHECKPOINT_REWARD = 10, 0.1
 ADVANCE_TOTAL = 1.0                  # = the goal's value; the term can't pay more
+APPROACH_TOTAL = 1.0                 # approach's phi at their goal mouth (0 at the centre spot)
+APPROACH_GAMMA = 0.99                # = the trainer's ppo.gamma, which keeps the shaping policy-invariant
 PROGRESSION_PER_M = 0.002
 SHOT_SCALE = 0.05
 SHOT_BUTTONS = ("shot", "curl_shot", "chip")
@@ -111,11 +122,21 @@ def xg(x_m: float, y_m: float) -> float:
     return 1.0 / (1.0 + math.exp(-(XG_BIAS + XG_DIST * d + XG_ANGLE * angle)))
 
 
-def advance_value(raw) -> float:
-    """ADVANCE_TOTAL x p^2, p = 1 - (ball's distance to their goal) / 54.4 m, clipped to [0, 1]."""
+def closeness(raw) -> float:
+    """p = 1 - (ball's distance to their goal) / 54.4 m, clipped to [0, 1]."""
     d = math.hypot(X_M - float(raw["ball"][0]) * X_M, float(raw["ball"][1]) * Y_M)
-    p = min(1.0, max(0.0, 1.0 - d / X_M))
+    return min(1.0, max(0.0, 1.0 - d / X_M))
+
+
+def advance_value(raw) -> float:
+    """ADVANCE_TOTAL x p^2 (p: closeness)."""
+    p = closeness(raw)
     return ADVANCE_TOTAL * p * p
+
+
+def approach_potential(raw) -> float:
+    """APPROACH_TOTAL x p (p: closeness), whoever has the ball."""
+    return APPROACH_TOTAL * closeness(raw)
 
 
 def chase_potential(raw) -> float:
@@ -145,6 +166,7 @@ class RewardTerms:
         self.prev_ball_x = None
         self.pending = 0.0   # progression metres made while the ball was loose, not yet paid
         self.phi = 0.0 if raw is None else chase_potential(raw)  # chase potential of the last state
+        self.approach_phi = None if raw is None else approach_potential(raw)  # None: first call sets it
         self.touched = raw is not None and int(raw["ball_owned_team"]) == 0  # loose clock armed
         self.loose_steps = 0        # how long the ball has been loose (clock steps)
         self.loose_paid = 0.0       # loose penalty taken this episode (<= 0)
@@ -192,6 +214,12 @@ class RewardTerms:
             if value > self.advanced:
                 team["advance"] = value - self.advanced
                 self.advanced = value
+
+        # Approach: potential-based, gamma x phi(s') - phi(s); phi' stays real at the end.
+        phi = APPROACH_TOTAL if delta > 0 else approach_potential(raw)
+        if self.approach_phi is not None:
+            team["approach"] = APPROACH_GAMMA * phi - self.approach_phi
+        self.approach_phi = phi
 
         # Progression and turnovers (possession memory), open play only.
         open_play = int(raw["game_mode"]) == 0

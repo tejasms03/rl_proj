@@ -72,7 +72,10 @@ def _train_verbose(runner):
             msg += (f"  | eval goal {ev['goal_rate']:.2f} win {ev['win_rate']:.2f}"
                     f" touch {ev.get('touched_share', float('nan')):.2f} loose {ev.get('loose_share', float('nan')):.2f}"
                     f" chase {ev.get('chase_heading', float('nan')):+.2f}"
-                    f" pass {ev.get('pass_share', float('nan')):.2f}")
+                    f" pass {ev.get('pass_share', float('nan')):.2f}"
+                    f" passes {ev.get('passes', {}).get('attempted', float('nan')):.2f}/{ev.get('passes', {}).get('completed', float('nan')):.2f}"
+                    f" missed {ev.get('missed_per_game', float('nan')):.2f}"
+                    f" Hball {ev.get('entropy_ball_kickable', float('nan')):.2f}")
         print(msg, flush=True)
         yield row
 

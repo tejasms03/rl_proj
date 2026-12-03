@@ -17,7 +17,7 @@ Interface (docs/env_wrapper.md):
   obs["masks"]     {head: bool[11, n]} for move (17), speed (3), ball (8), defend (5)
   actions          {"move","speed","ball","defend": int[11], "power": float[11]}
   instructions     float32[11, 85] or None (None = the built-in sampler, if any)
-  rewards          {"score", "goal", "result", "checkpoint", "advance", "progression",
+  rewards          {"score", "goal", "result", "checkpoint", "advance", "approach", "progression",
                    "shot_quality", "turnover", "attack_fail", "chase", "pass", "pass_fail", "loose", "hold",
                    "duty": float32[11]} (rewards.py);
                    the trainer weights and fades them

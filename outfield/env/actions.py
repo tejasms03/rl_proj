@@ -19,7 +19,12 @@ Rules from the duty lab (docs/CONTEXT.md §7):
 - Kick wind-up: after a kick is pressed the player stays on our control,
   holding the kick's direction, until the ball has left his foot (or 1 s),
   whatever the policy says; a hand-off to the game's AI then would cancel
-  the kick silently.
+  the kick silently. The ball leaving him only counts as the kick
+  ("left_foot") if it moves away at >= KICK_STRIKE_REL_MS relative to him;
+  slower, he lost it before striking it (a dribble touch rolling off while he
+  turns to aim) and the event is "missed": no pass, no shot, the kick ends.
+  Measured (outfield/scripted/pass_strike_check.py): misses 2.3-4.2 m/s,
+  sprint touches <= 3.5, the slowest real strike (chip, power 0) 6.9.
 - AI plays the ball (`ai_on_ball`): our player on the ball, not winding up a
   kick, is handed to the game's AI (held buttons released first, one per step).
 - No dribbling (`no_dribble`, a training drill): our player on the ball stands still unless he
@@ -68,8 +73,22 @@ HOLD_M = 0.9           # no_dribble: still "his" ball while loose this close (th
 BALL_HEIGHT_M = 2.5    # ...and no higher than this (headers count)
 INCOMING_S = 1.5       # ...or a loose ball whose path comes that close within this time
 WINDUP_S = 1.0         # give up waiting for a kick after this
+KICK_STRIKE_REL_MS = 5.5   # the ball left him this fast relative to him: struck ("left_foot"); slower:
+                           # "missed" (pass_strike_check: misses 2.3-4.2, sprint touch <= 3.5, chip 6.9)
 
 METRES = np.array([54.4, -83.6])
+
+
+def ball_speed_rel(raw, i: int) -> float:
+    """|ball velocity - player i's velocity| in m/s (ball_direction and left_team_direction are
+    the move per step, pitch units)."""
+    vb = np.asarray(raw["ball_direction"], np.float64)[:2] * METRES / STEP_S
+    vp = np.asarray(raw["left_team_direction"][i], np.float64)[:2] * METRES / STEP_S
+    return float(np.hypot(*(vb - vp)))
+
+
+def player_speed(raw, i: int) -> float:
+    return float(np.hypot(*(np.asarray(raw["left_team_direction"][i], np.float64)[:2] * METRES / STEP_S)))
 
 
 def move_vector(k: int) -> tuple[float, float]:
@@ -144,6 +163,7 @@ class Kick:
     direction: tuple[float, float]
     steps: int = 0
     had_ball: bool = False
+    press_speed: float = 0.0   # his running speed (m/s) when he pressed it
 
 
 class Adapter:
@@ -209,13 +229,20 @@ class Adapter:
                     out[i], overridden[i] = (ACTION["idle"], -1.0, *kick.direction), True
                     continue
                 del self.kicks[i]
-                events.append(dict(slot=i, button=kick.button, power=kick.power, step=step,
-                                   event="left_foot" if left_foot else "expired"))
+                # The ball leaving him is the kick only if it was struck: a dribble touch rolling
+                # off while he turns to aim also takes it off him (Test 1a-bis).
+                rel = ball_speed_rel(raw, i) if left_foot else float("nan")
+                event = ("left_foot" if rel >= KICK_STRIKE_REL_MS else "missed") if left_foot else "expired"
+                events.append(dict(slot=i, button=kick.button, power=kick.power, step=step, event=event,
+                                   rel_speed=rel, press_speed=kick.press_speed))
             if self.ai_on_ball and owner == (0, i):
                 out[i], overridden[i] = _hand_to_ai(held), True
                 continue
             out[i], pressed[i] = self._policy(i, held, actions, mask, owner, step, events,
                                               stand=i == holder)
+            if i in self.kicks and self.kicks[i].steps == 0 and pressed[i] in ("pass", "shot"):
+                self.kicks[i].press_speed = player_speed(raw, i)
+                events[-1]["press_speed"] = self.kicks[i].press_speed
         return out, overridden, pressed, events
 
     def _holder(self, raw, owner) -> int:

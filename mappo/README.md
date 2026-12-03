@@ -13,6 +13,7 @@ python -m mappo.run --preset 3v2_attack --seed 1            # attacking init: 3 
 python -m mappo.run --preset 3v2_pass --seed 1 --set run.init_from=runs/3v2_attack/20261201_215850_s1/checkpoint.pt  # + pass and loose rewards
 python -m mappo.run --preset 3v2_nodribble --seed 1 --set run.init_from=runs/3v2_attack/20261201_215850_s1/checkpoint.pt  # same, carrier can't dribble (doesn't work: see checkpoint log run 4)
 python -m mappo.run --preset 3v2_support --seed 1 --set run.init_from=runs/3v2_attack/20261201_215850_s1/checkpoint.pt  # 3v2_pass + close open receiver + pass_fail -0.1
+python -m mappo.run --preset 3v2_pass_power --seed 1 --set run.init_from=runs/3v2_support/20261203_104758_s1/checkpoint.pt  # 3v2_support + power per kick type + re-opened ball head (100-update probe)
 python -m mappo.run --preset 3v3_attack --set run.init_from=runs/3v2_attack/<run>/checkpoint.pt  # warm start
 python -m mappo.run --preset 3v3_attack --seed 1            # M3: first real learning
 python -m mappo.run --preset 4v4_match --set env.n_envs=32 env.sampler=True reward.stage=C
@@ -33,7 +34,7 @@ Each run writes `runs/<preset>/<date>_s<seed>/`: `config.json`, `metrics.jsonl` 
 |---|---|---|
 | `config.py`, `presets.py` | every setting as dataclasses, `--set` overrides; the mock, 3v3_attack, 4v4_match and 11v11 presets | §4, §7 |
 | `model.py` | actor: shared teammate and opponent encoders with masked pooling, MLP trunk, 5 heads. Critic: global state + agent features (`ep`/`as`/`fp`), death masking | §5.1, §5.3 |
-| `distributions.py` | masked categorical heads + Beta kick power; per-head log-probabilities, executed weights, kick indicator | §5.2 |
+| `distributions.py` | masked categorical heads + Beta kick power (one shared, or one per kick type with `model.power_per_kick`); per-head log-probabilities, executed weights, kick indicator | §5.2 |
 | `valuenorm.py` | running mean/std of value targets | §1 row 1 |
 | `buffer.py` | rollout storage `[T, E, 11, ...]`, GAE with the truncation bootstrap | §5.4 |
 | `ppo.py` | the update: clipped actor loss, clipped Huber value loss, entropy, grad clipping, loss masks | §5.5 |

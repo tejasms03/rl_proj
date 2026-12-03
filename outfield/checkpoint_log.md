@@ -350,6 +350,125 @@ Sampled-action evaluation tracked it (27.5–34.5% over the last 500 updates). T
 
 ---
 
+## Scripted checks after run 5 (2026-12-03, no training)
+
+**Test 1a: kick power** (`python -m outfield.scripted.pass_power_check`). A short pass to the close support player (~9.6 m away), 40 held-out seeds, 3v2_support scene with fetch 1.0:
+
+| Power | Struck | Arrived | Receiver kept it 1 s | Launch speed |
+|---|---|---|---|---|
+| 0.1–0.3, "ideal" (d − 3)/32, engine assist | 19 | 19 | 15–19 of 19 | 10–14 m/s |
+| 0.5 | 19 | 19 | 2 of 19 (19 with situational accuracy off) | 18 m/s |
+| 0.8 / 1.0 | 19 | 5 / 2 | 0 | 25 m/s |
+| run 5's own power (~0.98) | 19 | 2 | 0 | 25 m/s |
+
+- **Run 5's kick power is 0.98 everywhere** (50 greedy games: 10th–90th percentile 0.976–0.990, a 34.5 m short pass). The policy has one Beta power for every kick, and since it never passes, only shots train it.
+- **The first touch matters at pace:** at 0.5 every pass arrives, but the receiver loses 17 of 19 unless situational accuracy is off.
+
+**Test 1a-bis: presses that never strike the ball** (`python -m outfield.scripted.pass_strike_check`):
+- **In 21 of the 40 seeds the pass was never struck.** The passer was running 3.1–3.6 m/s after the fetch's first touch (the 19 that struck: 1.9–3.4 m/s, mostly under 3). The wind-up turned him ~75° toward the receiver, and the ball rolled off.
+- **The adapter still emitted `left_foot`** in 21 of 21, so the env counted a pass attempt and `pass_fail`. Across all 7 kick buttons at power 0 this happened in 144 of 280 presses.
+- **The speeds separate cleanly.** Ball speed relative to the passer: no strike 2.3–4.2 m/s, sprint touch ≤ 3.5, slowest real strike 6.9 (chip).
+- **Pressing later fixes most of them:** walking at the ball and pressing 1 s later, 35 of 40 struck and 27 arrived.
+
+---
+
+## Run 6: `3v2_pass_power` probe, `runs/3v2_pass_power/20261203_154923_s1` (finished: goals collapsed, no completed passes)
+
+> **Status: probe finished** 2026-12-03, 100 updates (~11 min), warm-started from run 5. Not extended: see the results below before a full run.
+
+Command:
+```bash
+conda activate grf
+nohup caffeinate -ims python -m mappo.run --preset 3v2_pass_power --seed 1 \
+    --set run.init_from=runs/3v2_support/20261203_104758_s1/checkpoint.pt > runs/3v2_pass_power_probe.log 2>&1 &
+```
+
+**Reward** (unchanged from run 5)
+```
+r = goal + beta(t) * (advance + chase + pass + loose + pass_fail)
+```
+
+| Term | Status | What it pays |
+|---|---|---|
+| `goal`, `advance`, `chase`, `pass`, `loose` | as run 5 | |
+| `pass_fail` | as run 5, but now only for **struck** passes | −0.1 per pass that ends with them on the ball, play stopped or the episode over. A press where he loses the ball before striking it is now a `missed` event: no attempt, no `pass_fail`. |
+
+**Changes from run 5**
+
+| Change | Run 5 | Run 6 | Why |
+|---|---|---|---|
+| Kick power | one Beta for every kick | **one Beta per kick type** (`model.power_per_kick`): 7 pairs, the pair of the chosen ball action | Shots pulled the shared power to 0.98, so every pass was a 34.5 m pass (Test 1a) |
+| Pass power at the start | run 5's 0.98 | **short and through ball at mean 0.2 (9.4 m)**; high and long at 0.18, the lowest their shape allows (19 m / 21 m); concentration 6 | Test 1a: power 0.1–0.2 arrives and is kept |
+| Shot power | | **run 5's pair, copied** into shot, curl shot and chip | Keep the shooting that made run 5's goals |
+| Ball head | run 5's (entropy 0.02–0.06 where a kick is allowed, never presses pass) | **output layer re-initialised** (`run.reinit` `ball_head`, gain 0.01): near uniform | The inherited "never pass" habit blocked every run since run 2 |
+| Kick bookkeeping | `left_foot` whenever the ball leaves the kicker | `left_foot` only if the ball moves away at ≥ 5.5 m/s relative to him, else `missed` | Test 1a-bis: phantom passes and shots |
+| Evaluation | | adds missed presses per game, pass completion %, mean power per kick type, ball-head entropy where a kick is allowed, passer speed at the press (struck / missed) | |
+
+Unchanged: layout (close support player), difficulty 0.05, dribbling allowed, entropy 0.01, fetch 0.5, start depth [0, 0.7], gamma 0.99, learning-rate decay (over the 100 updates), evaluation every 50 updates with 200 episodes.
+
+**Checks before launch**
+- **252 tests pass** (238 before, 14 new):
+  - a ball leaving the kicker below 5.5 m/s relative to him is `missed`, not `left_foot`; in the real engine, seed 900000 gives `missed` and seed 900001 `left_foot`
+  - `rewards.py` ignores `missed`
+  - the power pair follows the ball action (the stored one in the log-probability), and power doesn't count when the ball action is none
+  - run 5's shared pair loads into the shot types
+  - `reinit` changes only the parts named
+  - after `reinit`, the ball head's entropy is ln 8 ± 0.02 where every kick is legal
+- **2-update smoke run from run 5** (`runs/3v2_pass_power/smoke_20261203`, 20-episode evaluations):
+  - The warm start and reinit printed what they did: shot types took run 5's pair; pass types start at mean 0.20 (short, through ball) and 0.18 (high, long).
+  - Ball-head entropy where a kick is allowed: **0.47 before the reinit, 2.03 after** (ln 8 = 2.08).
+  - KL 0.007 / 0.003, clip fraction 0.08 / 0.03.
+  - In evaluation:
+    - Mean power where a kick is allowed: short pass 0.22, through ball 0.19, high / long 0.17–0.18, shots 0.77–0.90.
+    - 0.5–0.75 passes kicked per game, at most 0.05 completed, 0 missed.
+    - 1.2–1.9 presses per game expired (pressed with the ball in reach, never on his foot).
+    - 0 goals.
+    - 2 of 20 sampled games at update 2 ended in a goal against (random kicks from the re-opened head).
+
+**What to watch**
+- Ball-head entropy where a kick is allowed: starts near ln 8 = 2.08. Watch whether it settles on a mix that includes passing, or collapses back to "none" / shot.
+- Passes kicked and completed per game, and completion %: whether struck passes complete at the ~100% Test 1a saw at power 0.2.
+- Mean short-pass power: whether it stays near 0.1–0.3, or drifts up toward the shot power.
+- Missed presses per game, and the passer's speed at the press (struck vs missed): whether the policy learns to press while slower.
+- Goals: run 5 had 31% greedy. Re-opening the ball head will cost goals at first; check that they come back.
+- Out of play: whether random kicks from the re-opened ball head send the ball out.
+
+**Results** (200 evaluation episodes, greedy / sampled)
+
+| Update | Goals | Lost ball / out / time-out / own goal | Passes kicked / completed per game | Completion | Missed presses per game | Kicks pressed that never reached the ball, per game | Ball-head entropy where a kick is allowed | Power: short / high / long / through / shots |
+|---|---|---|---|---|---|---|---|---|
+| run 5, final | 31% / – | 47% / 21% / 1% / 0 | 0 / 0 | – | – | – | 0.02–0.06 | 0.98 (shared) |
+| 50 | 0% / 0% | 52–54% / 16–17% / 16–22% / 1–3% | 0.54 / 0.01 and 0.46 / 0 | 3% / 0% | 0.02 / 0.01 | 1.4 / 1.3 | 1.43 / 1.38 | 0.25 / 0.14 / 0.28 / 0.18 / 0.85–0.89 |
+| 100 | 0% / 1.5% | 52–55% / 13–18% / 16–22% / 2–3% | 0.55 / 0 and 0.51 / 0 | 0% / 0% | 0 / 0.01 | 1.1 / 1.05 | 0.98 / 1.03 | 0.20 / 0.10 / 0.25 / 0.23 / 0.92–0.93 |
+
+- Our team touched the ball in 63–69% of games (run 5: 100%), and the ball was loose 74–86% of the time after the first touch (run 5: 28%).
+- All struck kicks were passes: 0.5 per game, and no shots were struck.
+- Passer speed at the press: struck passes 2.9 m/s (about 100 per evaluation); missed passes 2.4–3.8 m/s (2 per evaluation).
+- Training: entropy where a kick is allowed fell from 2.03 to ~0.9. Goals stayed at 0–7% the whole run. The learning-rate decay reached 0 at update 100 (KL 0).
+
+**Conclusions**
+- **Re-opening the ball head to uniform broke the policy's play off the ball.** With "none" at 1/8, a player presses a kick on most steps the ball is in reach. That includes a loose ball whose path comes within 2 m, and the wind-up then holds him on the kick direction instead of letting him run onto it. Result: 1.1–1.4 such presses per game, a third of games with no touch at all, and run 5's dribble-and-shoot gone.
+- **The per-kick power did what it was meant to:** passes stayed at 0.20–0.25 and shots at run 5's ~0.9.
+- **Passes still didn't complete: 0.5 kicked per game, ~0 completed.** Unlike Test 1a, the aim comes from the move head and the receiver isn't always ~9.6 m away. At a fixed ~9.4 m length, a pass to the far player (~17 m) stops halfway. This is unverified: I didn't check where the passes went.
+- **The phantom-pass fix mattered little in policy play:** under 0.02 missed presses per game.
+
+**Next options**
+1. Re-initialise the ball head with "none" favoured (e.g. bias so that none ≈ 0.9 and each kick ≈ 0.014) instead of uniform. Passes still get tried several times per possession, but dribbling and chasing survive.
+2. Allow kicks only for the player on the ball (raw owner, or a dribble gap within ~1 m), not for incoming loose balls. This removes the presses that never reach the ball.
+3. Log where struck passes go (target player, distance, length vs. power) before tuning power further.
+
+## Fresh start, stage A: `A_1v0` (pending)
+
+New outfield player trained from scratch (no warm start from runs 1–6), with a curriculum that starts from the simplest drill.
+
+**Setup**
+- Drill `ss_1v0_attack`: one attacker v their keeper (the builder now takes 1–5 v 0–5 in attack mode). Random start anywhere in their half: `ss_start_x ∈ [0, 0.85]`, `ss_start_y ∈ [−0.3, 0.3]` (new option), attacker ~1 m behind the ball. No scripted first touch.
+- Reward (stage A): `goal + approach`. `approach` is potential-based: Φ = p (ball's closeness to their goal, whoever has it), paid as 0.99 Φ′ − Φ. Φ′ stays the ball's real position on the last step, so no ending is free (lesson from runs 4 and 6), and a loop nets only the discount.
+- `power_per_kick` on from the start, so later stages warm-start without reshaping the model.
+- PPO as `3v2_attack`; 500 updates (0.8M env steps, ~11 min at ~1,260 steps/s on the Mac). The shaping fade (50M steps) has barely started by the end.
+
+**Results:** pending.
+
 ## Possible improvements
 
 *(Item 2, rewarding passing, was tried in run 3 and run 4; neither produced passing.)*
