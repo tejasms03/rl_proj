@@ -192,7 +192,7 @@ def _pass_then(t, landing, flight=3, terminal=False, delta=0):
 def test_pass_completed_failed_neutral_and_capped():
     t = rw.RewardTerms(); t.reset(raw(player=1))
     done = _pass_then(t, raw(owner=0, player=2))
-    assert done[-1]["pass"][1] == pytest.approx(rw.PASS_COMPLETED)
+    assert done[-1]["pass"][1] == pytest.approx(rw.PASS_COMPLETED) and done[-1]["pass_fail"][1] == 0.0
     assert sum(r["pass"][1] for r in done[:-1]) == 0.0           # nothing until it lands
     assert t.passes == {"attempted": 1, "completed": 1, "failed": 0}
     for want in (rw.PASS_COMPLETED, 0.0):                         # the 2nd pays, the 3rd doesn't
@@ -202,12 +202,14 @@ def test_pass_completed_failed_neutral_and_capped():
     for landing, terminal in ((raw(owner=1, player=1), True), (raw(owner=-1, player=-1, mode=4), True),
                               (raw(owner=-1, player=-1), True)):
         t = rw.RewardTerms(); t.reset(raw(player=1))
-        assert _pass_then(t, landing, terminal=terminal)[-1]["pass"][1] == pytest.approx(rw.PASS_FAILED)
+        last = _pass_then(t, landing, terminal=terminal)[-1]
+        assert last["pass_fail"][1] == pytest.approx(rw.PASS_FAILED) and last["pass"][1] == 0.0
         assert t.passes["failed"] == 1
     # Neutral: the passer takes it back, or the pass ends in a goal.
     for landing, delta in ((raw(owner=0, player=1), 0), (raw(owner=-1, player=-1, score=(1, 0)), 1)):
         t = rw.RewardTerms(); t.reset(raw(player=1))
-        assert _pass_then(t, landing, delta=delta, terminal=bool(delta))[-1]["pass"][1] == 0.0
+        last = _pass_then(t, landing, delta=delta, terminal=bool(delta))[-1]
+        assert last["pass"][1] == 0.0 and last["pass_fail"][1] == 0.0
         assert t.passes["completed"] == t.passes["failed"] == 0
 
 
@@ -248,3 +250,25 @@ def test_loose_stops_at_a_goals_worth_per_episode():
     assert pens[-1] == 0.0 and min(pens) >= rw.LOOSE_MAX - 1e-9
     t.reset(raw(player=1))                                      # a new episode starts fresh
     assert t(raw(owner=-1, player=-1), -1, p, 0, False, [], NAN)["loose"][1] < 0.0
+
+
+def test_hold_starts_after_its_free_time_ramps_caps_and_resets_on_a_kick():
+    p = present(4)
+    t = rw.RewardTerms(); t.reset(raw(player=1))
+    on = raw(ball=(0.0, 0.0), owner=0, player=1, ours=((-1.0, 0.0), (0.0, 0.0)))
+    free = int(round(rw.HOLD_FREE_S / rw.STEP_S))
+    ramp = int(round(rw.HOLD_RAMP_S / rw.STEP_S))
+    pens = [t(on, 0, p, 0, False, [], NAN)["hold"][1] for _ in range(free + ramp + 5)]
+    assert all(x == 0.0 for x in pens[:free])
+    assert pens[free] == pytest.approx(rw.HOLD_MAX / ramp)
+    assert all(x == pytest.approx(rw.HOLD_MAX) for x in pens[free + ramp - 1:])
+    # A touch gap (owner nobody, ball at his feet) keeps the clock; a kick resets it.
+    gap = raw(ball=(0.005, 0.0), owner=-1, player=-1, ours=((-1.0, 0.0), (0.0, 0.0)))
+    assert t(gap, 0, p, 0, False, [], NAN)["hold"][1] == 0.0       # no penalty while loose...
+    assert t(on, 0, p, 0, False, [], NAN)["hold"][1] == pytest.approx(rw.HOLD_MAX)  # ...clock kept
+    t(gap, 0, p, 0, False, PASS, NAN)                               # the pass leaves his foot
+    assert t(on, 0, p, 0, False, [], NAN)["hold"][1] == 0.0
+    # Capped at a goal's worth per episode.
+    t = rw.RewardTerms(); t.reset(raw(player=1))
+    total = sum(t(on, 0, p, 0, False, [], NAN)["hold"][1] for _ in range(300))
+    assert total == pytest.approx(rw.HOLD_EPISODE_MAX)

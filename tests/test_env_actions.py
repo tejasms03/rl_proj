@@ -144,3 +144,50 @@ def test_ai_plays_the_ball():
         assert seen > 0
     finally:
         e.close()
+
+
+def test_no_dribble_holds_the_player_on_the_ball_but_lets_him_pass():
+    e = OutfieldEnv("ss_3v2_attack", seed=1, ai_on_ball=False, fetch_first_touch=1.0, no_dribble=True)
+    try:
+        e.reset(seed=7)
+        a = _idle()
+        a["move"][1:4] = 1                                   # everyone asks to run at their goal
+        carrier, steps_m, start = None, [], None
+        for _ in range(60):
+            raw = e.raw_list[0]                              # the state the command is made from
+            before = np.asarray(raw["left_team"])[:, :2].copy()
+            on = int(raw["ball_owned_player"]) if raw["ball_owned_team"] == 0 else None
+            _, _, term, trunc, info = e.step(a)
+            assert not (term or trunc)
+            if on is None:
+                continue
+            carrier = on if carrier is None else carrier
+            start = before if start is None else start
+            assert on == carrier
+            assert not info["executed"]["move"][on], "his move choice isn't executed while he holds it"
+            steps_m.append(np.hypot(*((np.asarray(e.raw_list[0]["left_team"])[on, :2] - before[on]) * (54.4, 83.6))))
+            # Players can't stop dead: he slows over ~4 steps (0.5 -> 0 m a step), then stands.
+            if len(steps_m) >= 6 and max(steps_m[-3:]) < 0.05 and e.raw_list[0]["ball_owned_team"] == 0:
+                break
+        else:
+            pytest.fail(f"he never stood still on the ball (metres per step: {np.round(steps_m, 2)})")
+        others = [i for i in (1, 2, 3) if i != carrier]
+        assert info["executed"]["move"][others].all()
+        moved = np.hypot(*((np.asarray(e.raw_list[0]["left_team"])[:, :2] - start) * (54.4, 83.6)).T)
+        assert (moved[others] > 1.0).all(), moved
+        # A pass is still his to make, aimed by the move head.
+        a["move"][carrier] = 5                               # 90°: up the screen
+        a["ball"][carrier] = act.BALL.index("short_pass")
+        a["power"][carrier] = 0.5
+        _, _, _, _, info = e.step(a)
+        assert info["executed"]["move"][carrier] and info["executed"]["ball"][carrier]
+        a["ball"][carrier] = 0
+        events = []
+        for _ in range(15):
+            _, _, term, trunc, info = e.step(a)
+            events += info["kicks"]
+            if term or trunc:
+                break
+        assert any(ev["event"] == "left_foot" and ev["slot"] == carrier for ev in events)
+    finally:
+        e.close()

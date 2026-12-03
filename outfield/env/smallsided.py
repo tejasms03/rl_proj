@@ -22,6 +22,10 @@ left team. Options through the env config (OutfieldEnv(config={...})):
                     layout is squeezed into the space left (attackers behind the ball,
                     defenders between it and their goal); the starter keeps his ~1 m gap
                     to the ball (closer, even the game's AI dithers). Default -0.02, as before.
+    ss_support      attack mode: [dx, dy] in pitch units, or None (default, off). One of our
+                    wide players, picked at random, starts close and open instead: dx ahead
+                    of the ball and dy to his own side of it (not squeezed, no jitter), wider
+                    than the defenders. Makes a completed pass easy to find by chance.
 
 Coordinates: each team's players in its own frame (it attacks +x), as GRF
 scenarios do; the engine mirrors the right team.
@@ -141,7 +145,19 @@ def _build(n: int, m: int, mode: str):
             builder.AddPlayer(-1.0, 0.0, e_PlayerRole_GK)
             role, x, y = ATTACKERS[n][0]
             builder.AddPlayer(start + x - BALL_X, y, ROLE[role])  # on the ball: no jitter, same gap
-            _add(builder, [(r, fit(x), y) for r, x, y in ATTACKERS[n][1:]], rng, jitter)
+            rest = [(r, fit(x), y) for r, x, y in ATTACKERS[n][1:]]
+            support = _option(builder, "ss_support", None)
+            if support is not None and rest:
+                k = rng.randrange(len(rest))
+                r, _, y = rest[k]
+                dx, dy = (float(v) for v in support)
+                for j, (r2, x2, y2) in enumerate(rest):
+                    if j == k:
+                        builder.AddPlayer(fit(BALL_X) + dx, dy if y >= 0 else -dy, ROLE[r2])
+                    else:
+                        _add(builder, [(r2, x2, y2)], rng, jitter)
+            else:
+                _add(builder, rest, rng, jitter)
             builder.SetTeam(Team.e_Right)  # their frame: x is mirrored
             builder.AddPlayer(-1.0, 0.0, e_PlayerRole_GK)
             _add(builder, [(r, -fit(-x), y) for r, x, y in DEFENDERS[m]], rng, jitter)

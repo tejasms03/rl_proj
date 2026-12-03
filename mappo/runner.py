@@ -45,7 +45,7 @@ def make_envs(cfg: C.Config, n: int, seeds: list[int]):
     if cfg.env.scenario.startswith("ss_"):
         engine.setdefault("ss_difficulty", cfg.env.difficulty)
     return VecEnv(n, scenario=cfg.env.scenario, seeds=seeds, ai_on_ball=cfg.env.ai_on_ball,
-                  fetch_first_touch=cfg.env.fetch_first_touch,
+                  fetch_first_touch=cfg.env.fetch_first_touch, no_dribble=cfg.env.no_dribble,
                   keeper=cfg.env.keeper, sampler="default" if cfg.env.sampler else None, config=engine)
 
 
@@ -305,6 +305,9 @@ class Runner:
         while self.update_i < total:
             if cfg.ppo.lr_decay:
                 self.ppo.set_lr_fraction(1.0 - self.update_i / max(1, cfg.run.updates))
+            if cfg.ppo.entropy_ball_updates > 0:
+                self.ppo.set_entropy_ball_fraction(1.0 - self.update_i / cfg.ppo.entropy_ball_updates)
+            self.actor.pass_eps = self.pass_eps()
             roll = self.collect()
             adv, ret = self.buf.gae(cfg.ppo.gamma, cfg.ppo.lam)
             t0 = time.time()
@@ -315,6 +318,7 @@ class Runner:
                    "beta": self.mixer.beta(self.env_steps), "reward_keys": list(self.mixer.keys),
                    "scenario": cfg.env.scenario, "difficulty": cfg.env.difficulty,
                    "sampler": cfg.env.sampler, "stage": cfg.reward.stage,
+                   "pass_explore": float(self.actor.pass_eps),
                    "overridden_share": float(self.buf.overridden[self.buf.present & self.buf.trained].mean())}
             if cfg.run.eval_every and self.update_i % cfg.run.eval_every == 0:
                 row["eval"] = self.evaluate()
@@ -347,14 +351,25 @@ class Runner:
         out["outcomes"] = {o: outcomes.count(o) / len(eps) for o in sorted(set(outcomes))}
         return out
 
+    def pass_eps(self) -> float:
+        """ppo.pass_explore at this update (linear fade over pass_explore_updates, if set)."""
+        p = self.cfg.ppo
+        if p.pass_explore_updates > 0:
+            return p.pass_explore * max(0.0, 1.0 - self.update_i / p.pass_explore_updates)
+        return p.pass_explore
+
     def evaluate(self) -> dict:
         from mappo.evaluate import evaluate
         cfg = self.cfg
         if self.eval_envs is None:
             n = max(1, cfg.run.eval_envs)
             self.eval_envs = make_envs(cfg, n, [cfg.run.eval_seed + k for k in range(n)])
-        return {"stochastic": evaluate(self.policy, cfg, self.eval_envs, cfg.run.eval_episodes, greedy=False),
-                "greedy": evaluate(self.policy, cfg, self.eval_envs, cfg.run.eval_episodes, greedy=True)}
+        eps, self.actor.pass_eps = self.actor.pass_eps, 0.0   # evaluate the policy itself
+        try:
+            return {"stochastic": evaluate(self.policy, cfg, self.eval_envs, cfg.run.eval_episodes, greedy=False),
+                    "greedy": evaluate(self.policy, cfg, self.eval_envs, cfg.run.eval_episodes, greedy=True)}
+        finally:
+            self.actor.pass_eps = eps
 
     # --- checkpoints ---------------------------------------------------------------------------
 

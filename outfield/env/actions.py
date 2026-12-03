@@ -22,6 +22,10 @@ Rules from the duty lab (docs/CONTEXT.md §7):
   the kick silently.
 - AI plays the ball (`ai_on_ball`): our player on the ball, not winding up a
   kick, is handed to the game's AI (held buttons released first, one per step).
+- No dribbling (`no_dribble`, a training drill): our player on the ball stands still unless he
+  presses a kick; the move head then only aims the kick (GRF passes go roughly where the
+  direction points). His move choice on those standing steps is not executed (left out of the
+  loss), so a warm-started policy's dribbling is kept for when the drill is switched off.
 - Keeper rush tells the game's *AI* keeper to come out: outfield players only.
 - The keeper (slot 0) may only walk or sprint, pass (short, high, long), and
   choose no defensive action: see `masks`.
@@ -58,6 +62,9 @@ KICK_CLASS = {"short_pass": "pass", "high_pass": "pass", "long_pass": "pass", "t
 TOGGLES = ("sprint", "dribble", "pressure", "team_pressure", "keeper_rush")
 
 BALL_REACH_M = 2.0     # kicks allowed with the ball this close...
+HOLD_M = 0.9           # no_dribble: still "his" ball while loose this close (the engine's owner
+                       # flickers to nobody between touches; ~1 m is where it gives the ball to him).
+                       # Wider freezes him next to a ball he can't reach: tried 3 m, it deadlocked.
 BALL_HEIGHT_M = 2.5    # ...and no higher than this (headers count)
 INCOMING_S = 1.5       # ...or a loose ball whose path comes that close within this time
 WINDUP_S = 1.0         # give up waiting for a kick after this
@@ -141,8 +148,10 @@ class Kick:
 
 class Adapter:
     def __init__(self, ai_on_ball: bool = True, keeper_agent: bool = False,
-                 fetch_first_touch: bool = False):
+                 fetch_first_touch: bool = False, no_dribble: bool = False):
         self.ai_on_ball, self.keeper_agent = ai_on_ball, keeper_agent
+        self.no_dribble = no_dribble
+        self.last_owner = -1   # our last player on the ball (no_dribble's between-touches check)
         # Attack drills: until one of ours first has the ball, our outfield player nearest it
         # is walked straight to it (the ball starts ~1 m from the starter, and a near-random
         # policy walks away from it; the game's AI would sometimes one-touch it away). Those
@@ -154,6 +163,7 @@ class Adapter:
     def reset(self):
         self.kicks = {}
         self.touched = False
+        self.last_owner = -1
         self.executed = {head: np.zeros(N, bool) for head in (*HEADS, "power")}
 
     def commands(self, raw_list, actions: dict[str, np.ndarray], mask: dict[str, np.ndarray],
@@ -168,6 +178,9 @@ class Adapter:
         raw = raw_list[0]
         owner = (int(raw["ball_owned_team"]), int(raw["ball_owned_player"]))
         self.touched |= owner[0] == 0
+        if owner[0] != -1:
+            self.last_owner = owner[1] if owner[0] == 0 else -1
+        holder = self._holder(raw, owner) if self.no_dribble else -1
         fetcher, fetch_dir = -1, (0.0, 0.0)
         if self.fetch_first_touch and not self.touched:
             fetcher, fetch_dir = _nearest_to_ball(raw, present, n)
@@ -201,10 +214,23 @@ class Adapter:
             if self.ai_on_ball and owner == (0, i):
                 out[i], overridden[i] = _hand_to_ai(held), True
                 continue
-            out[i], pressed[i] = self._policy(i, held, actions, mask, owner, step, events)
+            out[i], pressed[i] = self._policy(i, held, actions, mask, owner, step, events,
+                                              stand=i == holder)
         return out, overridden, pressed, events
 
-    def _policy(self, i, held, actions, mask, owner, step, events):
+    def _holder(self, raw, owner) -> int:
+        """no_dribble: the player of ours on the ball: the engine's owner, or between touches
+        (owner nobody) our last owner while the ball is within HOLD_M of him; else -1."""
+        if owner[0] == 0:
+            return owner[1]
+        if owner[0] == -1 and self.last_owner >= 0:
+            me = np.asarray(raw["left_team"][self.last_owner][:2], np.float64)
+            d = (np.asarray(raw["ball"][:2], np.float64) - me) * (54.4, 83.6)
+            if math.hypot(*d) < HOLD_M:
+                return self.last_owner
+        return -1
+
+    def _policy(self, i, held, actions, mask, owner, step, events, stand=False):
         def choice(head):
             k = int(actions[head][i])
             return k if 0 <= k < mask[head].shape[1] and mask[head][i, k] else 0
@@ -222,6 +248,9 @@ class Adapter:
             ex["speed"][i] = not any(p in ("sprint", "dribble") for p in left)
             ex["defend"][i] = not any(p in ("pressure", "team_pressure", "keeper_rush") for p in left)
 
+        if stand and not ball:          # no_dribble: on the ball and not kicking: stay put
+            dx, dy = 0.0, 0.0
+            ex["move"][i] = False
         if ball:
             button = BALL[ball]
             self.kicks[i] = Kick(button, power, (dx, dy), had_ball=owner == (0, i))

@@ -18,7 +18,7 @@ Interface (docs/env_wrapper.md):
   actions          {"move","speed","ball","defend": int[11], "power": float[11]}
   instructions     float32[11, 85] or None (None = the built-in sampler, if any)
   rewards          {"score", "goal", "result", "checkpoint", "advance", "progression",
-                   "shot_quality", "turnover", "attack_fail", "chase", "pass", "loose",
+                   "shot_quality", "turnover", "attack_fail", "chase", "pass", "pass_fail", "loose", "hold",
                    "duty": float32[11]} (rewards.py);
                    the trainer weights and fades them
   info             overridden bool[11], executed {head: bool[11]},
@@ -52,7 +52,8 @@ _ENGINE_TICKS: int | None = None  # one engine setting per process (docs/CONTEXT
 
 class OutfieldEnv:
     def __init__(self, scenario: str = "11_vs_11_easy_stochastic", seed: int = 0, *,
-                 ai_on_ball: bool = True, fetch_first_touch: float = 0.0, keeper: str = "builtin",
+                 ai_on_ball: bool = True, fetch_first_touch: float = 0.0, no_dribble: bool = False,
+                 keeper: str = "builtin",
                  sampler: ins.Sampler | None | str = "default", render: bool = False,
                  config: dict | None = None, keeper_check=None):
         global _ENGINE_TICKS
@@ -70,7 +71,7 @@ class OutfieldEnv:
         self.present[:self.n_left] = True
         self.keeper_agent = keeper == "agent"
         self.adapter = act.Adapter(ai_on_ball=ai_on_ball, keeper_agent=self.keeper_agent,
-                                   fetch_first_touch=False)
+                                   fetch_first_touch=False, no_dribble=no_dribble)
         # Share of episodes (drawn per reset) in which our nearest player is walked to the
         # ball until we first have it (actions.Adapter); True = 1.0, False = 0.0.
         self.fetch_p = float(fetch_first_touch)

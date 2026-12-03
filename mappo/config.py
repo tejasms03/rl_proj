@@ -23,6 +23,8 @@ class EnvCfg:
     ai_on_ball: bool = False
     fetch_first_touch: float = 0.0    # attack drills: share of episodes in which our nearest player is
                                       # walked to the ball until we first have it (True = 1, False = 0)
+    no_dribble: bool = False          # drill: our player on the ball stands still unless kicking
+                                      # (actions.Adapter); passing is the only way forward
     keeper: str = "builtin"           # "builtin" (the game's AI) or "agent"
     sampler: bool = False             # the wrapper's random-duty sampler
     difficulty: float = 0.05          # opponent level for ss_* scenes (config key ss_difficulty)
@@ -56,8 +58,13 @@ class PPOCfg:
     lr_decay: bool = False            # linear to 0 over run.updates
     entropy: float = 0.01             # per categorical head
     power_entropy: float = 0.001      # the Beta head's own coefficient (bug A5)
-    entropy_ball: float = 0.0         # extra bonus on the ball head, averaged only over rows where
-                                      # a kick is allowed (elsewhere "none" is its only choice)
+    entropy_ball: float = 0.0         # extra bonus on the ball head's entropy where a kick is allowed
+                                      # (elsewhere "none" is its only choice), normalised like the
+                                      # policy loss: comparable with `entropy`
+    entropy_ball_updates: int = 0     # fade entropy_ball linearly to 0 over this many updates (0 = constant)
+    pass_explore: float = 0.0         # share of on-ball steps that press short pass, mixed into the
+                                      # policy (model.Actor.pass_eps); training only, not evaluation
+    pass_explore_updates: int = 0     # fade pass_explore linearly to 0 over this many updates (0 = constant)
     huber: bool = True
     huber_delta: float = 10.0
     value_clip: bool = True
@@ -109,7 +116,14 @@ class Config:
 SECTIONS = {"env": EnvCfg, "model": ModelCfg, "ppo": PPOCfg, "reward": RewardCfg, "run": RunCfg}
 
 
+_WORDS = {"true": True, "false": False, "none": None, "null": None}
+
+
 def _parse(text: str):
+    """A Python literal (1, 0.5, [0, 0.7], "x"); true / false / none / null in any case (so
+    `ppo.lr_decay=false` is False, not the truthy string "false"); anything else stays text."""
+    if text.strip().lower() in _WORDS:
+        return _WORDS[text.strip().lower()]
     try:
         return ast.literal_eval(text)
     except (ValueError, SyntaxError):

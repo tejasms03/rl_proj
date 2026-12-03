@@ -153,15 +153,9 @@ A 100-update probe (`runs/3v2_attack/probe_chase`) with the fetch fully off show
 
 ---
 
-## Run 3: `3v2_pass` (results pending)
+## Run 3: `runs/3v2_pass/20261202_222231_s1` (collapsed, stopped at update 1249)
 
-> **Status: not run yet.** The rewards and settings below are implemented and tested, and a 4-update smoke run works. Results will be added here when the run finishes.
-
-Command:
-```bash
-caffeinate -ims python -m mappo.run --preset 3v2_pass --seed 1 \
-    --set run.init_from=runs/3v2_attack/20261201_215850_s1/checkpoint.pt
-```
+**Setup:** run 2 plus the `pass` and `loose` rewards and a ball-button exploration bonus (`ppo.entropy_ball = 0.05`). Warm-started from run 2.
 
 **Reward**
 ```
@@ -170,49 +164,195 @@ r = goal + beta(t) * (advance + chase + pass + loose)
 
 | Term | Status | What it pays |
 |---|---|---|
-| `goal` | unchanged | +1 per goal |
-| `advance` | unchanged | Ball progress toward goal, at most 1.0 per episode, while one of ours has the ball |
-| `chase` | unchanged | Potential-based pull toward a loose ball |
-| `pass` | **new** | **+0.3** when a pass (short, high, long or through ball) reaches a different teammate, paid for the first **2** per episode only. **−0.3** if it's intercepted, goes out, or is still in the air when the episode ends. 0 if the passer takes it back or we score. Settled when the pass lands. |
-| `loose` | **new** | **−0.03 × min(t / 4 s, 1)** per step the ball is loose in open play, t = how long it has been loose. Resets when anyone has the ball or play stops. Starts after our first touch. **Paused while one of our passes is in the air**, for at most 2 s. **At most −1 per episode.** |
+| `goal`, `advance`, `chase` | unchanged | As run 2 |
+| `pass` | **new** | **+0.3** when a pass (short, high, long or through ball) reaches a different teammate, first **2** per episode only. **−0.3** if it's intercepted, goes out, or is still in the air when the episode ends. 0 if the passer takes it back or we score. Settled when the pass lands. |
+| `loose` | **new** | **−0.03 × min(t / 4 s, 1)** per step the ball is loose in open play. Resets when anyone has the ball or play stops. Starts after our first touch. **Paused while one of our passes is in the air**, for at most 2 s. **At most −1 per episode.** |
 
 Why these settings:
 - **Pass cap:** without it, two players passing back and forth could earn more than a goal. With it, passes earn at most +0.6.
-- **Equal pass win and loss (±0.3):** passing breaks even at 50% success. The policy hardly ever passes yet, so a larger loss would keep it from trying.
-- **Pause while a pass is in the air:** otherwise the loose penalty would also charge passes, working against the pass reward. The 2 s limit stops a "pass" knocked into space and chased by the passer from dodging the penalty, which is the kick-ahead problem from run 1.
-- **−1 per episode limit on `loose`:** in 40 games with the run-2 policy, one game timed out with the ball sitting loose for 28 s and nobody going for it. Without the limit that game alone cost −7.9, more than seven goals.
-- **No −1 for losing the ball:** opponents can't score in these drills, so losing the ball already costs the rest of the attack. A big loss penalty brings back the stalling trap that `attack_fail` (−0.1) caused in run 214518.
+- **Pause while a pass is in the air:** otherwise `loose` would also charge passes. The 2 s limit stops a "pass" knocked into space and chased by the passer from dodging the penalty.
+- **−1 per episode limit on `loose`:** in 40 games with the run-2 policy, one game timed out with the ball sitting loose for 28 s. Without the limit that game alone cost −7.9.
+- **No −1 for losing the ball:** opponents can't score in these drills, so losing the ball already costs the rest of the attack. A big loss penalty brings back the stalling trap `attack_fail` caused in run 214518.
+
+**Results: the ball buttons became random and goals collapsed.**
+
+| | Run 2 | Run 3, updates 1–100 | Run 3, updates 1100–1249 |
+|---|---|---|---|
+| Goal rate (training) | 21% | 2% | 0.3–0.5% |
+| Ball loose (evaluation) | 45–55% | 83–86% | 81–85% |
+| Time-outs | 3% | 19% | 21–23% |
+| Completed passes per episode | 0 | 0.01 | 0.01 |
+| Ball-button entropy where a kick is allowed | ~0.05 | 1.92 | 2.07 (= ln 8, fully random) |
+
+**Cause: a scaling mistake in the bonus.**
+- It was averaged only over steps where a kick is allowed (~21% of them), while the policy term is averaged over all steps. So 0.05 acted like ~0.24, about 24× the shared 0.01.
+- It made all 8 ball buttons equally likely, so players kicked the ball away 7 times in 8.
+- Fixed afterwards: the bonus is now averaged like the policy term.
+
+---
+
+## Probes after run 3 (100 updates each, warm-started from run 2)
+
+| Probe | Change | Result |
+|---|---|---|
+| `runs/3v2_pass/probe_ballfix` | Fixed bonus at `entropy_ball` 0.02, fading over 500 updates | No effect: ball-button entropy stayed at 0.053, 0 completed passes, goals ~17–21%. **Its learning rate decayed anyway:** `--set ppo.lr_decay=false` was read as the text "false", which counts as true. Fixed in `mappo/config.py`. |
+| `runs/3v2_pass/probe_passexplore` | Bonus off; short pass mixed into 5% of on-ball steps (`ppo.pass_explore`); failed passes not penalised (`pass_fail` split out as its own key) | Forced passes ~9 in 10 failed, many out of play: they went wherever the player was running. The policy's own passing didn't change (0 in evaluation). Goals fell to ~13% in training. |
+| `runs/3v2_nodribble/probe_nodribble` | New drill switch `env.no_dribble`: the player on the ball stands still unless he kicks, and his move choice aims the kick. No forced passes. | **Stalled:** ~65% time-outs, 0 goals. The carrier stood on the ball, and the defenders at difficulty 0.05 mostly left him alone, so holding cost nothing. |
+
+Findings along the way:
+- **Run 2's policy has pushed short passes far down for the player on the ball.** Even a +16 nudge to the short-pass output only reached 2% there, while making players near a loose ball pass 24% of the time. So nudging the starting weights won't work.
+- **`ss_difficulty` does reach the scene builder.** The opponents just behave similarly across levels. Even at 0.5, the stalling policy still timed out in 3 of 6 games.
+
+---
+
+## Run 4: `runs/3v2_nodribble/20261203_002259_s1` (finished: kicks the ball out)
+
+> **Status: finished** 2026-12-03 02:32, all 2000 updates (2 h 10 min). Read results from the run's `metrics.jsonl`: the console log `runs/3v2_nodribble_overnight.log` was overwritten by duplicate launches, which have been stopped and deleted.
+
+Command:
+```bash
+conda activate grf
+nohup caffeinate -ims python -m mappo.run --preset 3v2_nodribble --seed 1 \
+    --set run.init_from=runs/3v2_attack/20261201_215850_s1/checkpoint.pt > runs/3v2_nodribble_overnight.log 2>&1 &
+```
+
+**Reward**
+```
+r = goal + beta(t) * (advance + chase + pass + loose + hold)
+```
+
+| Term | Status | What it pays |
+|---|---|---|
+| `goal`, `advance`, `chase` | unchanged | As run 2 |
+| `pass` | as run 3, no failure penalty | +0.3 per completed pass, first 2 per episode. `pass_fail` (−0.3) is logged but **not** in the reward: while passing is being learned most tries fail, and punishing them teaches "never pass" again. |
+| `loose` | as run 3 | Up to −0.03 per step while nobody has the ball, paused while our pass is in the air, at most −1 per episode |
+| `hold` | **new** | **−0.03 × min((t − 1.5 s) / 2 s, 1)** per step once one of ours has held the ball for t > 1.5 s without kicking. **At most −1 per episode.** Resets on a kick, another player having the ball, or the ball getting more than 0.9 m from him. |
 
 **Changes from run 2**
 
-| Change | Run 2 | Run 3 | Why |
+| Change | Run 2 | Run 4 | Why |
 |---|---|---|---|
-| Rewards | `goal, advance, chase` | + `pass`, `loose` | The policy never passes; the ball is loose about half the time |
-| Ball-button exploration | none (one 0.01 entropy weight for all choices) | `ppo.entropy_ball = 0.05`, only where a kick is allowed | Most steps allow only "none", so the shared bonus barely reached the ball buttons |
-| Initial weights | run 1 | run 2 (actor, critic, value norm) | Keep the dribbling, shooting and chasing |
-| Evaluation | goals, outcomes, touch / loose / chase | + passes per episode, `pass_share` | Track passing during training |
+| Dribbling | allowed | **off** (`env.no_dribble`): the player on the ball stands still unless he kicks; his move choice aims the kick and isn't trained on standing steps | Make passing the way to move the ball forward; keep run 2's dribbling for when the switch is turned off |
+| Rewards | `goal, advance, chase` | + `pass`, `loose`, `hold` | Pay for passes; charge for a loose ball and for standing on it |
+| Difficulty | 0.05 | **0.5** | Defenders that press more |
+| Exploration | entropy 0.01 | unchanged (0.01; no ball-button bonus, no forced passes) | Both extra mechanisms failed in the probes |
+| Initial weights | run 1 | run 2 | Keep chasing and shooting |
 
-Unchanged: entropy 0.01 for the other choices, fetch 0.5, start depth [0, 0.7], difficulty 0.05, gamma 0.99, a fresh learning-rate decay, 2000 updates.
+Unchanged: fetch 0.5, start depth [0, 0.7], gamma 0.99, a fresh learning-rate decay, 2000 updates.
 
-**Smoke run** (4 updates, warm start; 20 evaluation episodes)
-- KL 0.002–0.013, clipping ≤ 0.10, explained variance 0.53–0.69.
-- 0.05 pass attempts per episode, none completed yet. Ball-button entropy where a kick is allowed went from 0.05 to 0.08.
-- The uncapped loose penalty averaged −1.1 to −1.2 per episode in 2 of the 4 updates, which led to the −1 limit.
+**Checks before launch**
+- No dribbling, real engine: the carrier slows over ~4 steps and then stands still; teammates move freely; a pass still goes out in the chosen direction.
+- `hold`, real engine: the stalling policy from `probe_nodribble` paid the full −1 in each timed-out game; games where the ball was lost quickly paid nothing.
+- 80 tests pass.
+- First 28 updates: returns −0.4 to −0.8 (the warm-started policy still stalls and pays `hold`), no goals yet, KL 0.005–0.010.
 
 **What to watch**
-- Pass probability where a kick is allowed should pass about 5% within 200 updates, and `entropy_ball_kickable` should keep rising. If it stays near 0, raise `entropy_ball`.
-- `pass_share` and completed passes per episode should rise without the goal rate dropping below run 2's ~20%.
-- The shot rate shouldn't collapse, since the exploration bonus also covers the shot buttons.
-- Time-outs should stay low. A rise would mean the negative terms are causing stalling.
-- Watch for passing back and forth after the 2 paid passes. The loose penalty is paused in flight, so that would show up as long episodes.
+- Time-outs fall well below the probe's ~65%.
+- `hold` per episode moves from about −1 toward 0.
+- Pass attempts, completions and `pass_share` in evaluation rise.
+- Goals come back.
+- Whether players walk after their own first touch when it rolls more than 0.9 m (a slow way round the no-dribble rule).
 
-**Results:** *pending.*
+**Results** (greedy evaluation, 200 episodes)
+
+| Update | Goals | Ends out of play | Ends lost ball | Time-outs | Episode length | Passes tried / completed | Loose share |
+|---|---|---|---|---|---|---|---|
+| 1 (run 2 weights, training rollouts) | 11% | 22% | 67% | 0% | 8.0 s | – | – |
+| 50 | 0.5% | 48% | 44% | 8% | 7.0 s | 0.63 / 0 | 0.21 |
+| 100 | 0% | 100% | 0% | 0% | 3.5 s | 1.08 / 0.19 | 0.79 |
+| 450–550 (best stretch) | 10–11% | ~64% | ~30% | ~4% | ~5 s | 0.8–1.7 / ≤0.015 | 0.74–0.81 |
+| 1000 | 0% | 62% | 38% | 0% | 4.0 s | 2.03 / 0.005 | 0.69 |
+| 2000 | **0%** | **77%** | 23% | 0% | **3.9 s** | **1.18 / 0.005** | 0.65 |
+
+Training return at the end: +0.09 per episode, made of `advance` +0.11, `chase` +0.01, `loose` −0.02 and `hold` 0. `pass` paid nothing: about 1 completed pass in 200 games.
+
+**Conclusions**
+- **The policy learned to end the episode by kicking the ball away within about 4 s.** It picks up the `advance` reward early, then kicks once (about 1.2 pass-button presses per game, 92% failed), and the ball goes out of play. That end costs nothing: `pass_fail` and `attack_fail` are both out of the reward. Ending early avoids `hold` (which starts at 1.5 s and is now never paid) and most of `loose`.
+- **This is the mirror image of the stalling trap.** Run 4's probe stalled because time-outs were the free ending. With `hold` charging for standing, the free ending became "ball out of play", and the policy took it within 100 updates. Every free way to end an episode becomes the policy if staying in play is charged.
+- **Passing still didn't appear.** Forced to release the ball, the policy kicked it away rather than to a teammate. A completed pass was too rare (under 1%) for +0.3 to show up in the advantage.
+- Goals returned briefly around updates 450–550 (10%) and were then unlearned.
+- **No-dribble didn't work as intended (found after the run).** In GRF a touch knocks the ball about 4–5 m/s away, and a player who stops doesn't trap it. Ball distance traces are identical with no-dribble on and off. So "stand on the ball" really meant about 3 steps to kick before the ball rolled loose; a pass pressed after that never struck the ball. This explains most of the 92% failed passes and the balls rolling out of play. Steering the carrier onto the moving ball keeps it, but that is just dribbling at 5 m/s. A real "hold the ball still" needs an engine change (like the keeper branch's magnet), which is ruled out. With the ball at his feet, a short pass aimed exactly at the nearest teammate completed 7 of 21 times (scripted, difficulty 0.05).
+
+**Next run should change**
+1. Make losing the ball a cost: put `attack_fail` (−0.1 on out of play or a lost ball) back in, or add `pass_fail` at a small value (e.g. −0.1). Leave `hold` in so stalling stays costly. Then both free endings are gone, and only a goal or a completed pass pays.
+2. Make completed passes easy enough to be found at random, e.g. start the receiver open and close by, before raising difficulty.
+3. Consider warm-starting from run 2 at difficulty 0.05 first: difficulty 0.5 and no dribbling arrived together, so we can't tell which one hurt.
+
+---
+
+## Run 5: `runs/3v2_support/20261203_104758_s1` (finished: more goals, still no passes)
+
+> **Status: finished** 2026-12-03 12:42, all 2000 updates. Warm start from run 2 at difficulty 0.05, dribbling allowed.
+
+Command:
+```bash
+conda activate grf
+nohup caffeinate -ims python -m mappo.run --preset 3v2_support --seed 1 \
+    --set run.init_from=runs/3v2_attack/20261201_215850_s1/checkpoint.pt > runs/3v2_support.log 2>&1 &
+```
+
+**Reward**
+```
+r = goal + beta(t) * (advance + chase + pass + loose + pass_fail)
+```
+
+| Term | Status | What it pays |
+|---|---|---|
+| `goal`, `advance`, `chase` | unchanged | As run 2 |
+| `pass` | as run 3 | +0.3 per completed pass, first 2 per episode |
+| `loose` | as run 3 | Up to −0.03 per step while nobody has the ball after our first touch, paused while our pass is in the air, at most −1 per episode. This is the term that charges for dropping the ball with nobody going after it. |
+| `pass_fail` | **new in the reward** | **−0.1** per pass that ends with them on the ball, play stopped or the episode over (weight 1/3 of the logged −0.3) |
+| `hold` | **removed** | It charged for keeping the ball; with dribbling allowed it pushes toward kicking the ball away early (run 4) |
+
+**Changes from run 2**
+
+| Change | Run 2 | Run 5 | Why |
+|---|---|---|---|
+| Rewards | `goal, advance, chase` | + `pass`, `loose`, `pass_fail` | Pay for completed passes; charge for a ball nobody chases and for a pass to nobody |
+| Layout | wide players ~17 m from the ball, slightly behind | **one wide player (random side) ~9.5 m away**, 1.6 m ahead of the ball and wider than the defenders (`ss_support` [0.03, 0.11]) | Make a completed pass likely enough to be found by chance |
+| Dribbling | allowed | allowed | No-dribble doesn't work in this engine (run 4) |
+| Difficulty | 0.05 | 0.05 | 0.05 / 0.5 / 0.95 made no measurable difference to how defenders go for the ball |
+
+Unchanged: entropy 0.01, fetch 0.5, start depth [0, 0.7], gamma 0.99, a fresh learning-rate decay, 2000 updates.
+
+**Checks before launch**
+- Placement, real engine: exactly one wide player is brought in, either side at random, wider than the defenders (test).
+- 2-update smoke run from run 2's weights: all six terms active, goals 23–31% on the new layout.
+- 82 tests pass.
+
+**What to watch**
+- `pass_share` and completed passes per game in evaluation rise from ~0.
+- Out-of-play endings stay low (3% in the smoke run from run 2's weights), with no run-4-style kick-away.
+- Goals at or above run 2's ~20%.
+
+**Results** (greedy evaluation, 200 episodes; update 50 stands in for run 2's policy on the new layout)
+
+| Update | Goals | Lost ball | Out of play | Passes tried / completed per game | Ball loose |
+|---|---|---|---|---|---|
+| 50 | 17% | 69% | 12% | 0 / 0 | 0.49 |
+| 500 | 22.5% | 66% | 12% | 0 / 0 | 0.31 |
+| 1000 | 23% | 60% | 17% | 0 / 0 | 0.30 |
+| 1500 | 34% | 47% | 17% | 0 / 0 | 0.34 |
+| 1750 (best) | 36.5% | 38% | 24% | 0 / 0 | 0.33 |
+| 2000 | **31%** | 47% | 21% | **0 / 0** | 0.28 |
+
+Sampled-action evaluation tracked it (27.5–34.5% over the last 500 updates). Training stayed stable (KL ≤ 0.012, explained variance 0.4–0.6).
+
+**Conclusions**
+- **Goals up from ~17–20% to ~31–36%, lost balls down from ~70% to ~45%,** with no passing at all. The gain comes from dribbling better, together with `loose` (the ball is loose 28% of the time, against 49% at the start). This is the first clean run with `loose` and it helped.
+- **Passing never started: 0–0.03 pass presses per game for the whole run.** The close receiver can't help if the button is never pressed. Where a kick is allowed, the ball head's entropy is 0.02–0.06 nats (uniform would be 2.08), so run 2's "never pass" choice is effectively fixed and entropy 0.01 doesn't loosen it. `pass_fail` hardly fired (−0.01 at most), so it wasn't what held passing back.
+- Out-of-play endings rose from 12% to ~21%, likely more shots going wide as the policy shoots more. Not checked.
+- The warm start from run 2 carries its no-pass habit into every run: runs 3, 4 and 5 all started there and none learned to pass.
+
+**Next options**
+1. **Re-initialise only the ball head's output layer** (keep everything else from run 5), so on-ball pass/shoot/none start near uniform with the same rewards and layout. This is the cheapest test of whether the inherited habit is the blocker.
+2. **Train from scratch** with run 5's rewards and layout. Slower (run 1 + run 2 took ~4 h to reach 20%), but nothing is inherited.
 
 ---
 
 ## Possible improvements
 
-*(Item 2, rewarding passing, is being tested in run 3.)*
+*(Item 2, rewarding passing, was tried in run 3 and run 4; neither produced passing.)*
 
 1. **Continue from run 2 with a fresh learning-rate schedule** (`--set run.init_from=runs/3v2_attack/20261201_215850_s1/checkpoint.pt`). This is the cheapest way to tell whether the ~20% plateau is real or caused by the learning-rate decay. A constant or slower-decaying learning rate would avoid the dead last stretch.
 2. **Reward passing.** Put `progression` back in, which pays ball progress only after a completed pass and was fixed against punting. Alternatively, add a small bonus for a completed pass. Currently nothing rewards the third attacker for drawing a defender, which fits the ~70% lost-ball rate.

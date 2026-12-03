@@ -47,16 +47,56 @@ def attack_3v2() -> Config:
 
 
 def pass_3v2() -> Config:
-    """3v2_attack plus passing. Its run 2 checkpoint never passed (0 attempts in 50 games; 97%
-    "none" where a kick was allowed), so: pass (+0.3 per completed pass, first two per
-    episode; -0.3 per failed one) and loose (up to -0.03 a step while nobody has the ball,
-    paused while one of our passes is in flight; at most -1 per episode), with an exploration bonus on the ball head
-    where a kick is allowed (entropy_ball). Everything else as 3v2_attack. Warm start:
+    """3v2_attack plus passing rewards. Its run 2 checkpoint never passed (0 attempts in 50
+    games; on the ball, short pass had ~0% probability):
+    - pass: +0.3 per completed pass (first two per episode); no pass_fail penalty yet (while
+      passing is being learned most tries fail, and punishing them teaches "never pass" again)
+    - loose: up to -0.03 a step while nobody has the ball, paused while one of our passes is in
+      flight, at most -1 per episode
+    Exploration tried and dropped (kept in code, off here): an entropy bonus on the ball head
+    (0.02 did nothing; a mis-normalised 0.05 made every kick random, goals 20% -> 1%) and mixing
+    a short pass into 5% of on-ball steps (~9 in 10 failed: aimed wherever he was running).
+    Everything else as 3v2_attack. Warm start:
     --set run.init_from=runs/3v2_attack/20261201_215850_s1/checkpoint.pt"""
     cfg = attack_3v2()
     cfg.preset = "3v2_pass"
-    cfg.ppo.entropy_ball = 0.05
     cfg.reward.keys = ["goal", "advance", "chase", "pass", "loose"]
+    return cfg
+
+
+def nodribble_3v2() -> Config:
+    """3v2_pass with no dribbling: our player on the ball stands still unless he kicks, so
+    passing (or shooting) is the only way forward and his move choice only aims the kick. His
+    move choice isn't trained on those steps, so a warm start keeps run 2's dribbling for when
+    the drill is switched off.
+    The first probe (no hold term, difficulty 0.05) stalled: ~65% time-outs, 0 goals, the
+    carrier standing on the ball while the easy defenders left him alone. So: + hold (up to
+    -0.03 a step after 1.5 s on the ball without kicking, at most -1 per episode) and
+    difficulty 0.5 (defenders that press). Warm start as 3v2_pass."""
+    cfg = pass_3v2()
+    cfg.preset = "3v2_nodribble"
+    cfg.env.no_dribble = True
+    cfg.env.difficulty = 0.5
+    cfg.reward.keys = cfg.reward.keys + ["hold"]
+    return cfg
+
+
+def support_3v2() -> Config:
+    """3v2_pass (dribbling allowed) with a close, open receiver and a small failed-pass cost.
+    Why not 3v2_nodribble: in GRF a touch knocks the ball ~5 m on and a stopped player doesn't
+    trap it, so "stand on the ball" was really ~3 steps to kick, then a loose ball; run 4
+    learned to kick it away (77% out of play, 0 goals). Here:
+    - ss_support [0.03, 0.11]: one wide attacker (random side) starts ~9.5 m from the ball,
+      1.6 m ahead of it and wider than the defenders (vs ~17 m and slightly behind)
+    - pass_fail at -0.1 (weight 1/3 of the logged -0.3): a pass to nobody now costs something,
+      so kicking the ball away is no longer a free way to end the episode
+    - pass +0.3 (first two), loose as 3v2_pass; no hold (it charges for keeping the ball)
+    Difficulty 0.05. Warm start as 3v2_pass (run 2)."""
+    cfg = pass_3v2()
+    cfg.preset = "3v2_support"
+    cfg.env.config["ss_support"] = [0.03, 0.11]
+    cfg.reward.keys = cfg.reward.keys + ["pass_fail"]
+    cfg.reward.weights = {"pass_fail": 1 / 3}
     return cfg
 
 
@@ -78,7 +118,7 @@ def full_11v11() -> Config:
         run=RunCfg(updates=5000, eval_every=100, eval_episodes=20))
 
 
-PRESETS = {"mock": mock, "3v2_attack": attack_3v2, "3v2_pass": pass_3v2, "3v3_attack": attack_3v3, "4v4_match": match_4v4, "11v11": full_11v11}
+PRESETS = {"mock": mock, "3v2_attack": attack_3v2, "3v2_pass": pass_3v2, "3v2_nodribble": nodribble_3v2, "3v2_support": support_3v2, "3v3_attack": attack_3v3, "4v4_match": match_4v4, "11v11": full_11v11}
 
 
 def get(name: str) -> Config:

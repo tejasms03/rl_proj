@@ -116,6 +116,27 @@ def test_attack_start_depth_and_ai_until_first_touch():
         env.close()
 
 
+def test_attack_support_player_starts_close_and_open():
+    M = np.array([54.4, 83.6])
+    env = OutfieldEnv("ss_3v2_attack", seed=1, ai_on_ball=False,
+                      config={"ss_start_x": [0.0, 0.7], "ss_support": [0.03, 0.11]})
+    try:
+        sides = set()
+        for seed in range(1, 9):
+            env.reset(seed=seed)
+            raw = env.raw_list[0]
+            ball, us = raw["ball"][:2], raw["left_team"][:, :2]
+            near = [i for i in (2, 3) if np.hypot(*((us[i] - ball) * M)) < 10.5]
+            assert len(near) == 1, "exactly one wide player is brought in"
+            s = near[0]
+            assert us[s, 0] == pytest.approx(ball[0] + 0.03, abs=0.01) and abs(us[s, 1]) == pytest.approx(0.11, abs=0.01)
+            assert abs(us[s, 1]) > np.abs(raw["right_team"][1:, 1]).max(), "wider than the defenders"
+            sides.add(s)
+        assert sides == {2, 3}, "either wide player, at random"
+    finally:
+        env.close()
+
+
 def test_fetch_share_and_ball_stats():
     for p, expect in ((0.0, (0, 6)), (1.0, (6, 0))):
         env = OutfieldEnv("ss_3v2_attack", seed=1, ai_on_ball=False, fetch_first_touch=p)

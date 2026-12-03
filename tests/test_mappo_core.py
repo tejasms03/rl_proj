@@ -309,6 +309,18 @@ def test_entropy_ball_only_acts_where_a_kick_is_allowed():
     torch.testing.assert_close(flat(run(0.0, [])[0]), flat(run(0.5, [])[0]))
 
 
+def test_entropy_ball_fades_to_zero():
+    """The coefficient fades linearly with the runner's fraction and never goes negative."""
+    cfg = C.PPOCfg(epochs=1, minibatches=1, entropy_ball=0.3, entropy_ball_updates=10)
+    m = C.ModelCfg(own_hidden=32, set_hidden=16, trunk=32, critic_hidden=32)
+    torch.manual_seed(0)
+    ppo = PPO(Actor(m), Critic(m), ValueNorm(), cfg, torch.device("cpu"))
+    ppo.set_entropy_ball_fraction(0.5)
+    assert ppo.entropy_ball == pytest.approx(0.15)
+    ppo.set_entropy_ball_fraction(-1.0)
+    assert ppo.entropy_ball == 0.0
+
+
 # --- rewards mix, config ------------------------------------------------------------------------
 
 def test_reward_stages_fade_and_nan_guard():
@@ -440,6 +452,61 @@ def test_3v2_attack_preset():
 def test_3v2_pass_preset():
     cfg = presets.get("3v2_pass")
     base = presets.get("3v2_attack")
-    assert cfg.preset == "3v2_pass" and cfg.ppo.entropy_ball == 0.05 and base.ppo.entropy_ball == 0.0
+    assert cfg.preset == "3v2_pass" and cfg.ppo.entropy_ball == 0.0 and cfg.ppo.entropy == base.ppo.entropy
+    assert cfg.ppo.pass_explore == 0.0 and not cfg.env.no_dribble
+    nd = presets.get("3v2_nodribble")
+    assert nd.env.no_dribble and nd.reward.keys == cfg.reward.keys + ["hold"] and nd.ppo == cfg.ppo
+    assert nd.env.difficulty == 0.5
     assert RewardMixer(cfg.reward, cfg.env.scenario).keys == ("goal", "advance", "chase", "pass", "loose")
     assert cfg.env == base.env and cfg.ppo.entropy == base.ppo.entropy and cfg.run == base.run
+
+
+def test_3v2_support_preset():
+    cfg, base = presets.get("3v2_support"), presets.get("3v2_pass")
+    assert not cfg.env.no_dribble and cfg.env.difficulty == 0.05
+    assert cfg.env.config["ss_support"] == [0.03, 0.11] and "ss_support" not in base.env.config
+    mix = RewardMixer(cfg.reward, cfg.env.scenario)
+    assert mix.keys == ("goal", "advance", "chase", "pass", "loose", "pass_fail")
+    assert mix.weights["pass_fail"] * rw.PASS_FAILED == pytest.approx(-0.1)
+    assert cfg.ppo == base.ppo and cfg.run == base.run
+
+
+def test_set_parses_true_false_in_any_case():
+    cfg = C.apply_overrides(presets.get("3v2_attack"),
+                            ["ppo.lr_decay=false", "ppo.value_norm=False", "run.tensorboard=TRUE",
+                             "env.config.ss_start_x=[0.0,0.5]", "run.name=probe"])
+    assert cfg.ppo.lr_decay is False and cfg.ppo.value_norm is False and cfg.run.tensorboard is True
+    assert cfg.env.config["ss_start_x"] == [0.0, 0.5] and cfg.run.name == "probe"
+
+
+def test_pass_explore_mixes_short_pass_in_for_the_player_on_the_ball_only():
+    from mappo.model import SELF_HAS_BALL, SHORT_PASS
+    m = C.ModelCfg(own_hidden=32, set_hidden=16, trunk=32, critic_hidden=32)
+    torch.manual_seed(0)
+    actor = Actor(m)
+    x = torch.from_numpy(_rows(4, B=6, seed=1)).reshape(-1, ROW)
+    x[:, SELF_HAS_BALL] = 0.0
+    x[::2, SELF_HAS_BALL] = 1.0                          # every other row is on the ball
+    with torch.no_grad():
+        before = torch.softmax(actor(x)[0]["ball"], -1)
+        actor.pass_eps = 0.2
+        logits, _, _ = actor(x)
+        after = torch.softmax(logits["ball"], -1)
+    on = x[:, SELF_HAS_BALL] > 0.5
+    torch.testing.assert_close(after[~on], before[~on])
+    torch.testing.assert_close(after[on, SHORT_PASS], 0.8 * before[on, SHORT_PASS] + 0.2)
+    torch.testing.assert_close(after[on].sum(-1), torch.ones(int(on.sum())))
+    # Gradients still reach the policy through the mixed rows.
+    actor.pass_eps = 0.2
+    actor(x)[0]["ball"][on].logsumexp(-1).sum().backward()
+    assert actor.heads["ball"].weight.grad is not None
+
+
+def test_runner_fades_pass_explore():
+    cfg = C.apply_overrides(presets.get("mock"), ["ppo.pass_explore=0.1", "ppo.pass_explore_updates=10"])
+    r = Runner(cfg)
+    assert r.pass_eps() == pytest.approx(0.1)
+    r.update_i = 5
+    assert r.pass_eps() == pytest.approx(0.05)
+    r.update_i = 20
+    assert r.pass_eps() == 0.0

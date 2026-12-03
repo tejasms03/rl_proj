@@ -39,6 +39,8 @@ MATES, OPPS = ob.ACTOR_LAYOUT["teammates"], ob.ACTOR_LAYOUT["opponents"]
 MATE_ACTIVE = ob.MATE["active"].start
 OPP_ACTIVE = ob.OPP["active"].start
 SELF_ACTIVE = ob.ACTOR_LAYOUT["self"].start + ob.SELF["active"].start
+SELF_HAS_BALL = ob.ACTOR_LAYOUT["self"].start + ob.SELF["has_ball"].start
+SHORT_PASS = 1                                        # actions.BALL.index("short_pass")
 STATE_LAYOUT, STATE_SIZE = ob.state_layout(ins.SIZE)
 GLOBAL_SIZE = ob.STATE_GLOBAL_SIZE
 PLAYER_SIZE = ob.STATE_PLAYER_SIZE
@@ -116,6 +118,10 @@ class Actor(nn.Module):
         self.heads = nn.ModuleDict({h: init_layer(nn.Linear(cfg.trunk, n), 0.01)
                                     for h, n in (("move", 17), ("speed", 3), ("ball", 8), ("defend", 5))})
         self.power = init_layer(nn.Linear(cfg.trunk, 2), 0.01)
+        # Pass exploration (ppo.pass_explore; the runner sets and fades it, 0 = off): for the
+        # player on the ball, the ball head becomes (1 - eps) x policy + eps x short pass. It is
+        # part of the network's output, so sampling and PPO's log-probabilities agree.
+        self.pass_eps = 0.0
 
     def forward(self, x: torch.Tensor):
         own, mates, mate_mask, opps, opp_mask = split_actor(x, self.k)
@@ -123,6 +129,12 @@ class Actor(nn.Module):
         z = torch.cat([e, self.mates(mates, mate_mask, e), self.opps(opps, opp_mask, e)], dim=-1)
         h = self.trunk(z)
         logits = {name: head(h) for name, head in self.heads.items()}
+        if self.pass_eps > 0:
+            on_ball = x[..., (self.k - 1) * ROW + SELF_HAS_BALL] > 0.5
+            probs = torch.softmax(logits["ball"], dim=-1) * (1.0 - self.pass_eps)
+            probs[..., SHORT_PASS] = probs[..., SHORT_PASS] + self.pass_eps
+            mixed = torch.log(probs.clamp(min=1e-30))
+            logits["ball"] = torch.where(on_ball.unsqueeze(-1), mixed, logits["ball"])
         ab = 1.0 + nn.functional.softplus(self.power(h))
         return logits, ab[..., 0], ab[..., 1]
 

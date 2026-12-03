@@ -41,6 +41,10 @@ class PPO:
         self.actor, self.critic, self.vn, self.cfg, self.device = actor, critic, value_norm, cfg, device
         self.opt_actor = torch.optim.Adam(actor.parameters(), lr=cfg.lr_actor, eps=cfg.adam_eps)
         self.opt_critic = torch.optim.Adam(critic.parameters(), lr=cfg.lr_critic, eps=cfg.adam_eps)
+        self.entropy_ball = cfg.entropy_ball   # current coefficient (the runner fades it)
+
+    def set_entropy_ball_fraction(self, frac: float) -> None:
+        self.entropy_ball = self.cfg.entropy_ball * max(0.0, frac)
 
     def set_lr_fraction(self, frac: float) -> None:
         for opt, lr in ((self.opt_actor, self.cfg.lr_actor), (self.opt_critic, self.cfg.lr_critic)):
@@ -109,10 +113,13 @@ class PPO:
                 ent_cat = (H[..., :4].sum(-1) * m).sum() / denom
                 ent_pow = (H[..., 4] * m).sum() / denom
                 actor_loss = pg - cfg.entropy * ent_cat - cfg.power_entropy * ent_pow
+                # Ball-head bonus where a kick is allowed. Summed over those rows but divided by
+                # all rows (like pg): dividing by the kick rows alone made 0.05 act like ~0.24
+                # (they are ~20% of rows) and drove the ball head to uniform (run 20261202_222231).
                 kick_ok = (b["masks"]["ball"].sum(-1) > 1).float() * m
-                ent_kick = (H[..., 2] * kick_ok).sum() / kick_ok.sum().clamp(min=1.0)
-                if cfg.entropy_ball:
-                    actor_loss = actor_loss - cfg.entropy_ball * ent_kick
+                ent_kick = (H[..., 2] * kick_ok).sum() / kick_ok.sum().clamp(min=1.0)  # logged
+                if self.entropy_ball:
+                    actor_loss = actor_loss - self.entropy_ball * (H[..., 2] * kick_ok).sum() / denom
                 if am.any():
                     self.opt_actor.zero_grad(set_to_none=True)
                     actor_loss.backward()
@@ -155,6 +162,7 @@ class PPO:
         out = {k: float(np.mean(v)) if v else float("nan") for k, v in stats.items()}
         out.update({f"entropy_{h}": float(np.mean(v)) if v else float("nan") for h, v in ent.items()})
         out["entropy_ball_kickable"] = float(np.mean(ent_kicks)) if ent_kicks else float("nan")
+        out["entropy_ball_coef"] = float(self.entropy_ball)
         out.update(first or {})
         out["explained_variance"] = explained_variance(pred, returns[rows])
         mean, var = self.vn.mean_var() if hasattr(self.vn, "mean_var") else (torch.zeros(()), torch.ones(()))
