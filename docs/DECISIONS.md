@@ -68,6 +68,9 @@ Open questions waiting on a person are at the bottom.
 | 2026-12-03 | Defender / keeper positions don't clearly improve xG; keep the simple table | keeper + defenders log loss 0.602 vs table 0.606 (within noise) | `value/xg_context_check.py` |
 | 2026-12-03 | Consequence: xG doesn't explain why low block beats its shot count; that comes from conversion (low block concedes 28% of shots faced vs 34-41% for most others), not shot position. Weight real goals in the manager reward more, xG only to cut noise | λ: propose 1.0 instead of 0.5 (your call) | `runs/style_matrix` conversion by tactic |
 | 2026-12-03 | Next: make the six tactics play genuinely differently, then rerun the style table; then train the manager | | your call (options 1 then 2) |
+| 2026-12-03 | The rule-based team was built wrong for tactics: zones were the kick-off spots (strikers on the centre spot, everyone else in our half, drift ≤ 10 m) and the dials did nothing except the back line in two presets. Earlier tactic tables measured a team whose tactics were nearly one tactic | | code reading (`manager/scripted_team.py`, wrapper formation = kick-off positions) |
+| 2026-12-03 | Fix: `ScriptedTeam(dials=True)`: role shape around a back line at the line height, +15 m with the ball; width spreads wide players; press trigger sets the closing-down distance. Off by default so old runs reproduce; shared files untouched | low block outfield mean x −12.7 m vs high press +7.6 m (one seed, smoke) | `runs/tactic_shape` (pass mark: every preset pair differs on a shape stat > 2 SE) |
+| 2026-12-03 | Style table rerun with the new team, pre-registered: main test = split-half cross-validated gain of a counter table over the best fixed tactic > 2 SE | old team by the same function: +0.09 ± 0.14 | `runs/style_matrix_dials/PREREGISTERED.md` |
 ## Open (waiting on a person)
 
 - Readability pass mark for scouting: ≥ 80% from 30 s of play (proposed). (you)

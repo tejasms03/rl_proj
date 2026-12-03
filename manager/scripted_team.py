@@ -40,6 +40,20 @@ CF = 9                  # GRF role: centre forward
 COVER_M = 6.0           # the coverer stands this far goal-side of their carrier
 ZONE_SHIFT = 0.3       # no duty applies: formation spot moved this share toward the ball
 _TO_M = np.array([54.4, -83.6])
+# Team shape from the tactic's dials (dials=True, 2026-12-03). Without it, zones were the kick-off
+# spots (strikers on the centre spot, everyone else in our half) and the dials did nothing, so the
+# six tactics played almost alike (runs/style_confirm).
+# role -> (metres ahead of the back line, side: +1 left / -1 right / 0 centre / None = by kick-off y,
+#          y at width 0, extra y per unit width) ; attacking: (ahead, y0, y per width)
+GRF_ROLES = ("GK", "CB", "LB", "RB", "DM", "CM", "LM", "RM", "AM", "CF")
+SHAPE_DEF = {"CB": (0, None, 4, 3), "LB": (0, 1, 12, 6), "RB": (0, -1, 12, 6), "DM": (7, 0, 0, 0),
+             "CM": (15, None, 6, 6), "LM": (18, 1, 12, 8), "RM": (18, -1, 12, 8), "AM": (22, 0, 0, 0),
+             "CF": (30, 0, 0, 0)}
+SHAPE_ATT = {"CB": (0, None, 6, 6), "LB": (10, 1, 14, 16), "RB": (10, -1, 14, 16), "DM": (8, 0, 0, 0),
+             "CM": (18, None, 7, 8), "LM": (26, 1, 14, 18), "RM": (26, -1, 14, 18), "AM": (28, 0, 0, 0),
+             "CF": (36, 0, 0, 0)}
+LINE_NEAR_M, LINE_SPAN_M = 12.0, 40.0   # as the wrapper's D7: height 0 -> 12 m from our goal, 1 -> 52 m
+PUSH_M = 15.0                            # the back line steps up this far while we have the ball
 _OUR_GOAL_M = np.array([-54.4, 0.0])
 
 
@@ -114,8 +128,13 @@ class ScriptedTeam:
     """
 
     def __init__(self, slots=range(1, N), engage: bool = True, cover: bool = True,
-                 get_open: bool = True):
+                 get_open: bool = True, dials: bool = False):
+        """dials: shape the team from the tactic's dials (line height, width, press trigger):
+        every zonal player's spot comes from a role shape around the back line, which sits at
+        the line height and steps up PUSH_M while we have the ball; width spreads the wide
+        players; the press trigger sets how far away a zonal player closes down their carrier."""
         self.slots = list(slots)
+        self.dials = dials
         self.engage, self.cover, self.get_open = engage, cover, get_open
         self.support = {i: ForwardSupport(i) for i in self.slots}
         self.shape_spot: dict[int, np.ndarray | None] = {i: None for i in self.slots}
@@ -124,7 +143,30 @@ class ScriptedTeam:
         self.support = {i: ForwardSupport(i) for i in self.slots}
         self.shape_spot = {i: None for i in self.slots}
 
-    def defenders(self, raw, active) -> tuple[int | None, int | None]:
+    @staticmethod
+    def plan_dials(env) -> dict:
+        plan = getattr(getattr(env, "sampler", None), "plan", None)
+        return dict(plan.dials) if plan is not None else {}
+
+    def block_spot(self, env, raw, i, attacking: bool) -> np.ndarray | None:
+        role = GRF_ROLES[int(raw["left_team_roles"][i])]
+        table = SHAPE_ATT if attacking else SHAPE_DEF
+        if role not in table:
+            return None
+        d = self.plan_dials(env)
+        h, w = d.get("line_height", 0.5), d.get("width", 0.5)
+        line = -54.4 + LINE_NEAR_M + LINE_SPAN_M * float(np.clip(h, 0, 1)) + (PUSH_M if attacking else 0.0)
+        ahead, side, y0, yw = table[role]
+        if side is None:
+            side = 1.0 if env.formation[i][1] >= 0 else -1.0
+        home = np.array([line + ahead, side * (y0 + yw * w)])
+        home[0] = np.clip(home[0], -50.0, 48.0)
+        ball = to_m(raw["ball"])
+        shift = (ball - home) * ZONE_SHIFT
+        size = float(np.linalg.norm(shift))
+        return home + (shift if size <= 10.0 else shift * 10.0 / size)
+
+    def defenders(self, raw, active, press_trigger: float | None = None) -> tuple[int | None, int | None]:
         """(engager, coverer) while they have the ball."""
         if int(raw["ball_owned_team"]) != 1:
             return None, None
@@ -138,6 +180,8 @@ class ScriptedTeam:
         else:
             pool = [i for i in self.slots if active[i] in (CODE["D1"], CODE["D7"])]
             reach = ENGAGE_OWN_HALF_M if ball[0] < 0 else ENGAGE_M
+            if press_trigger is not None:  # dials: 0.2 -> barely in their half, 0.9 -> 14 m
+                reach = (8.0 + 6.0 * press_trigger) if ball[0] < 0 else 16.0 * press_trigger
         engager = None
         if pool:
             i = min(pool, key=d.get)
@@ -190,13 +234,23 @@ class ScriptedTeam:
         active = info["duty_active"] if info is not None else np.full(N, -1)
         ball = to_m(raw["ball"])
         first = chaser(raw, self.slots)
-        engager, coverer = self.defenders(raw, active) if self.engage else (None, None)
+        pt = self.plan_dials(env).get("press_trigger") if self.dials else None
+        engager, coverer = self.defenders(raw, active, pt) if self.engage else (None, None)
+        attacking = env.possession.owner[0] == 0
         decoded = None
         for i in self.slots:
             if not obs["present"][i]:
                 continue
             me = to_m(raw["left_team"][i])
             press = False
+            if self.dials and active[i] in (CODE["D1"], CODE["A1"], -1):  # zonal or no duty
+                b = self.block_spot(env, raw, i, attacking)
+                if b is not None:
+                    target = target.copy()
+                    target[i] = b
+                    if active[i] == -1:
+                        active = active.copy()
+                        active[i] = CODE["A1"] if attacking else CODE["D1"]
             if i == first:
                 spot = ball_spot(raw, me)
             elif i == engager:

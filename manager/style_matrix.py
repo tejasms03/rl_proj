@@ -31,7 +31,7 @@ import numpy as np
 TACTICS = ("high_press", "low_block", "possession", "counter", "wing_play", "false_nine")
 
 
-def play(ours: str, theirs: str, seed: int, scenario: str) -> dict:
+def play(ours: str, theirs: str, seed: int, scenario: str, dials: bool = False) -> dict:
     from grf_tools.matchstats import _is_shot
     from manager.scripted_team import FixedPlan, ScriptedTeam
     from outfield.env.two_team import TwoTeamEnv
@@ -39,7 +39,7 @@ def play(ours: str, theirs: str, seed: int, scenario: str) -> dict:
     env = TwoTeamEnv(scenario, seed=seed, config={"ball_magnet": True},
                      left=dict(sampler=FixedPlan(ours)), right=dict(sampler=FixedPlan(theirs)))
     obs = env.reset(seed=seed)
-    teams, info = (ScriptedTeam(), ScriptedTeam()), (None, None)
+    teams, info = (ScriptedTeam(dials=dials), ScriptedTeam(dials=dials)), (None, None)
     t0 = time.time()
     owned = [0, 0]
     shots = []  # [side, x, y] in raw units of the shooter's own frame
@@ -133,6 +133,30 @@ def summarize(rows) -> str:
     return "\n".join(out)
 
 
+def crossval(rows) -> str:
+    """Split-half check: pick the counter per style and the best fixed tactic on odd seeds, score
+    on even seeds, and the other way round; each seed is scored once (by the half it wasn't
+    picked on). d = mean over styles of GD(counter) - GD(best fixed), paired by seed."""
+    gd = {(r["ours"], r["theirs"], r["seed"]): r["goals_for"] - r["goals_against"] for r in rows}
+    seeds = sorted({r["seed"] for r in rows})
+    styles = sorted({r["theirs"] for r in rows})
+    ours = sorted({r["ours"] for r in rows})
+    d = []
+    for pick in (0, 1):
+        A = [s for s in seeds if s % 2 == pick]
+        B = [s for s in seeds if s % 2 != pick]
+        mean = lambda a, b, S: np.mean([gd[a, b, s] for s in S if (a, b, s) in gd])  # noqa: E731
+        counter = {b: max(ours, key=lambda a: mean(a, b, A)) for b in styles}
+        fixed = max(ours, key=lambda a: np.mean([mean(a, b, A) for b in styles]))
+        for s in B:
+            if all((counter[b], b, s) in gd and (fixed, b, s) in gd for b in styles):
+                d.append(np.mean([gd[counter[b], b, s] - gd[fixed, b, s] for b in styles]))
+    m, se = _ms(d)
+    return (f"Cross-validated gain of a counter-per-style table over the best fixed tactic: "
+            f"{m:+.3f} ± {se:.3f} goals per match ({m / se:.1f} SE, {len(d)} seeds) "
+            f"{'🟢' if m > 2 * se else '🔴'}")
+
+
 def main():
     p = argparse.ArgumentParser()
     p.add_argument("--seeds", type=int, nargs="+", default=list(range(1, 17)))
@@ -142,10 +166,12 @@ def main():
     p.add_argument("--jobs", type=int, default=8)
     p.add_argument("--out", default="runs/style_matrix")
     p.add_argument("--summary", default=None, help="only print the summary of an existing run")
+    p.add_argument("--dials", action="store_true", help="dial-shaped rule-based team (2026-12-03)")
     args = p.parse_args()
     if args.summary:
         rows = [json.loads(line) for line in open(Path(args.summary) / "matches.jsonl")]
         print(summarize(rows))
+        print(crossval(rows))
         return
     out = Path(args.out)
     out.mkdir(parents=True, exist_ok=True)
@@ -153,7 +179,7 @@ def main():
     if (out / "matches.jsonl").exists():
         done = {(r["ours"], r["theirs"], r["seed"]) for r in
                 (json.loads(line) for line in open(out / "matches.jsonl"))}
-    jobs = [(a, b, s, args.scenario) for s in args.seeds for a in args.ours for b in args.theirs
+    jobs = [(a, b, s, args.scenario, args.dials) for s in args.seeds for a in args.ours for b in args.theirs
             if (a, b, s) not in done]
     ctx = multiprocessing.get_context("spawn")
     with concurrent.futures.ProcessPoolExecutor(args.jobs, mp_context=ctx) as pool:
@@ -162,7 +188,7 @@ def main():
             with open(out / "matches.jsonl", "a") as f:
                 f.write(json.dumps(r) + "\n")
     rows = [json.loads(line) for line in open(out / "matches.jsonl")]
-    table = summarize(rows)
+    table = summarize(rows) + "\n\n" + crossval(rows)
     (out / "summary.md").write_text(table + "\n")
     print(table)
 
