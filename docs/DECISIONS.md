@@ -63,11 +63,15 @@ Open questions waiting on a person are at the bottom.
 | 2026-12-03 | Read with care: cross-validated, a per-style counter table gains only +0.05 ± 0.13 per match over the best fixed tactic; only 'low block vs attacking styles, not vs possession styles' repeats in both halves of the seeds | best fixed: high press / low block +0.14 averaged over styles | split-half check on `runs/style_matrix` |
 | 2026-12-03 | Confirmation pre-registered on that one pattern, fresh seeds 17-48 | low block vs counter / wing play, high press vs possession / low block; gain over the better fixed of the two > 2 SE | `runs/style_confirm/PREREGISTERED.md` (queued after the xG recording) |
 | 2026-12-03 | Style confirmation: pre-registered FAIL. Switching tactic by opponent style does not beat the best fixed tactic for this team | rule − high press (best fixed) +0.08 ± 0.11 per match (0.7 SE); rule +0.27, high press +0.20, low block +0.06; direction matches, size too small to detect at 32 seeds | `runs/style_confirm`, seeds 17-48, 256 matches |
+| 2026-12-03 | xG table fitted in our game (distance × angle bins, shrunk to the overall rate); used for the manager reward | test log loss 0.606 vs 0.627 flat rate (gain 0.021 ± 0.008 per shot, 2.8 SE); Rodrigo's angle formula 0.961 (it predicts 6% per shot, real rate 32%) | `value/xg.py`, `runs/xg/table.json`; 2,990 shots, 600 matches, train 0-499 / test 500-599; 95% of goals follow a detected shot |
+| 2026-12-03 | In this game xG is close to 0.35 × shots: almost every shot is from 12-22 m, central, and goes in about 35% of the time | xG diff vs goal diff r = 0.71, shot diff r = 0.70 (100 test matches) | `runs/xg/result.json` |
+| 2026-12-03 | Defender / keeper positions don't clearly improve xG; keep the simple table | keeper + defenders log loss 0.602 vs table 0.606 (within noise) | `value/xg_context_check.py` |
+| 2026-12-03 | Consequence: xG doesn't explain why low block beats its shot count; that comes from conversion (low block concedes 28% of shots faced vs 34-41% for most others), not shot position. Weight real goals in the manager reward more, xG only to cut noise | λ: propose 1.0 instead of 0.5 (your call) | `runs/style_matrix` conversion by tactic |
+| 2026-12-03 | Next: make the six tactics play genuinely differently, then rerun the style table; then train the manager | | your call (options 1 then 2) |
 ## Open (waiting on a person)
 
-- After the style FAIL: what the manager is for at v1 (options in chat). (you)
 - Readability pass mark for scouting: ≥ 80% from 30 s of play (proposed). (you)
-- Manager reward λ (weight on real goals next to xG): 0.5 proposed. And the bar for "xG predicts results": r ≥ 0.5 proposed. (you)
+- Manager reward λ (weight on real goals next to xG): now 1.0 proposed (xG ≈ shots here). The r ≥ 0.5 bar is met (0.71). (you)
 - Merge the El Clasico default to `master` (Rodrigo runs `master`; needs `./build.sh` after pulling).
 - "Hold zone" duty check counts standing 5 m from a carrier who never moves as success; should a zonal duty include engaging? (duty owner)
 - Two preset pairs play almost identically (possession / wing play, counter / false nine): make them genuinely different? (duty owner)
