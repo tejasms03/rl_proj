@@ -156,9 +156,14 @@ class FootballEnv(gym.Env):
       if not player.can_play_right():
         for x in range(player.num_controlled_right_players()):
           index = x + player.num_controlled_left_players()
-          if isinstance(a[index], (tuple, list)):  # rl_project: (action, power)
+          if isinstance(a[index], (tuple, list)):  # rl_project: (action, power[, dx, dy[, sx, sy]])
+            # Rotating the pitch 180 degrees negates the analog direction and the switch
+            # flick too (2026-12-02: keeping only (action, power) froze the right team).
+            rest = [float(v) for v in a[index][1:]]
+            for k in range(1, len(rest)):
+              rest[k] = -rest[k]
             a[index] = (observation_rotation.flip_single_action(
-                a[index][0], self._config), a[index][1])
+                a[index][0], self._config), *rest)
           else:
             a[index] = observation_rotation.flip_single_action(
                 a[index], self._config)

@@ -40,8 +40,24 @@ Open questions waiting on a person are at the bottom.
 | 2026-12-02 | Fix: the first decision of a match no longer pays the switch cost | | smoke test: a 0-0 match returned −0.05 |
 | 2026-12-02 | Manager v1 training settings (starting values, not tuned) | γ = 0.999 per env step (0.905 per decision), 32 decisions per game per update, lr 3e-4 annealed, entropy 0.01, net 64×64 | `manager/train.py`; evaluation vs possession / rule / random paired by seed: `manager/eval.py` |
 
+| 2026-12-02 | Reward redesign direction: goals ±1 and result ±1 are the only objective; all hints potential-based (reward = change in a value, Ng et al. 1999), so they can't be farmed or change the best strategy | | current O2 reward: duty bonus ≈ 4.5-5 per player per match at the scripted team's 75-86% duty-met rate, vs ±1 per goal; pass and long-ball terms farmable (by reading the code, not measured) |
+| 2026-12-02 | The value used: P(we score next) − P(they score next), fitted from our own game's matches; first an xT grid (ball position only), then a network on the full situation, kept only if it predicts goals better than the grid on held-out matches | reward per step = change in value, not the value itself | holding the ball in a good spot must pay 0 per step |
+| 2026-12-02 | Built as a separate module (`value/`) next to O2's `rewards.py`, not editing it | | O2's module, O2's call to adopt |
+| 2026-12-02 | Recording for the value fit: half AI team, half rule-based team on a random preset; opponent level drawn from easy / normal / hard; fresh seeds from 5000 | 600 matches planned (≈ 1,000+ goals, estimate) | `value/record.py` (written, not run yet: machine busy); now used first for the xG table |
+| 2026-12-02 | No neural-network reward before manager v3; the full-situation value network is post-v3 | | your call |
+| 2026-12-02 | Shot counts are not a usable manager reward in this game | tactics differ on shot difference (4 of 15 pairs > 2 SE) but low block has the worst shot diff (−2.31) and the best goal diff (+0.19) | `runs/tactic_check_v4_32`, 32 seeds |
+| 2026-12-02 | Manager reward direction: xG difference per window from an xG lookup table fitted in our game (distance × angle), + λ × goal difference, − switch cost, + result; judged on real goals only | λ proposed 0.5 (your call) | the shot-count finding above |
+| 2026-12-02 | Against the easy AI, tactics clearly change results | wing play +1.22 ± 0.22, counter +1.00 ± 0.16 vs high press +0.06 ± 0.06, low block +0.09 ± 0.07 per match; best vs 4 of 5 others > 2 SE | `runs/tactic_easy`, 32 seeds |
+| 2026-12-02 | Phase B pass mark (easy vs normal): technically PASS, read with care | best is wing play (easy) and low block (normal), but at normal wing play is only 0.12 ± 0.28 behind: a fixed wing play is near-best at both, so switching by opponent isn't shown to pay yet | `manager.tactic_matrix`; hard level still running |
+| 2026-12-02 | Hard AI: all tactics lose, no tactic clearly best | high press −0.72 ± 0.17 best; gaps to the others 0.22-0.44, none > 2 SE; the AI team 0.00 ± 0.24 | `runs/tactic_hard`, 32 seeds |
+| 2026-12-02 | Phase B verdict: pass mark technically PASS (best differs: wing play / low block / high press), but a fixed wing play is within 0.13 (normal) and 0.22 (hard) of the best, both n.s.: switching by opponent is not shown to pay | wing play − high press: +1.16 ± 0.23 (easy) vs −0.22 ± 0.29 (hard), interaction 3.7 SE: the ranking does change, the gain from switching doesn't reach 2 SE | `manager.tactic_matrix` over the three runs |
+| 2026-12-02 | Manager's job redefined: read the opponent's style from play and pick the counter for that style and the score; opponents = our rule-based team on the other side, switching preset mid-match at random times | | your call (option 1); a fixed-style opponent always has one best tactic (`runs/tactic_*`) |
+| 2026-12-02 | The manager gets scouting statistics only, never the opponent's style label; readability check before training | proposed: a simple classifier names the style ≥ 80% of the time from 30 s of play (chance 17%) | if the statistics can't tell styles apart, the manager can't |
+| 2026-12-02 | Two-team env uses GRF's own right-side support (observation and actions mirrored for right agents) | | `football_env._convert_observations` / `flip_single_action` |
 ## Open (waiting on a person)
 
+- Readability pass mark for scouting: ≥ 80% from 30 s of play (proposed). (you)
+- Manager reward λ (weight on real goals next to xG): 0.5 proposed. And the bar for "xG predicts results": r ≥ 0.5 proposed. (you)
 - Merge the El Clasico default to `master` (Rodrigo runs `master`; needs `./build.sh` after pulling).
 - "Hold zone" duty check counts standing 5 m from a carrier who never moves as success; should a zonal duty include engaging? (duty owner)
 - Two preset pairs play almost identically (possession / wing play, counter / false nine): make them genuinely different? (duty owner)
