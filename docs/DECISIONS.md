@@ -79,6 +79,9 @@ Open questions waiting on a person are at the bottom.
 | 2026-12-03 | Fixed dials table: mirror checks pass (within 2 SE: +0.21 ± 0.12, +0.16 ± 0.11, both positive: a small left lean may remain); main pre-registered test PASS by a hair: cross-validated counter-table gain +0.25 ± 0.12 (2.1 SE). Old team on the same test: +0.09 ± 0.14 | e.g. possession vs counter +1.38, low block vs wing play +0.38; best fixed wing play +0.29 | `runs/style_matrix_dials2`, 576 matches |
 | 2026-12-03 | Confirmation before training: frozen counter table vs fixed wing play on fresh seeds 17-48 | pass: gain > 2 SE, paired by seed | `runs/style_confirm2/PREREGISTERED.md` |
 | 2026-12-03 | Handed to the second manager developer: scouting statistics + readability test (self-checking, runs on their machine). Kept here: switching-opponent training env, rule-based team fixes, xG reward in the manager env | | `docs/handoff/scouting/`; their branch `scouting` |
+| 2026-12-03 | Counter-table confirmation: pre-registered FAIL. The +0.25 (2.1 SE) from the dials table was luck | frozen table − fixed wing play −0.12 ± 0.11 per match (−1.0 SE); its high-press picks lost to wing play vs high press (−0.84 ± 0.32) and vs possession (−0.97 ± 0.23) | `runs/style_confirm2`, seeds 17-48, 352 matches |
+| 2026-12-03 | One pattern repeats across both dials runs: against a low block, press high (+0.56 in the table; +0.69 ± 0.27 over wing play on fresh seeds) | one pattern, not a counter table | `runs/style_matrix_dials2`, `runs/style_confirm2` |
+| 2026-12-03 | Consequence: with this rule-based team, reading the opponent's style is not shown to pay. Manager v1 is trained anyway (your 'then option 2'), judged against fixed wing play; the scouting test still tells whether styles can be read | | your call (1 then 2) |
 ## Open (waiting on a person)
 
 - Readability pass marks for the scouting hand-off: 6-class ≥ 80%, else 5-class ≥ 80%, shuffled ≈ 17% (proposed; fix before they run `fit`). (you)
