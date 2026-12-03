@@ -92,8 +92,15 @@ class _Side(OutfieldEnv):
 
 class TwoTeamEnv:
     def __init__(self, scenario: str = "11_vs_11_stochastic", seed: int = 0, *,
-                 left: dict | None = None, right: dict | None = None, config: dict | None = None):
+                 left: dict | None = None, right: dict | None = None, config: dict | None = None,
+                 ai_difficulty: float = 0.6):
+        """ai_difficulty: strength of the game's AI for the parts each side hands to it (keeper,
+        carrier), the same for both sides. GRF's default is 1.0 for the left team and the
+        scenario's value (0.6 at normal) for the right, which gave the left side about +0.9 goals
+        per match in the first two-team run (2026-12-02)."""
         self.scenario, self.seed = scenario, seed
+        config = {**(config or {}), "left_team_difficulty": ai_difficulty,
+                  "right_team_difficulty": ai_difficulty}
         n_l, n_r = counts(scenario)
         self.sides = (_Side(scenario, seed, n_l, config=config, **(left or {})),
                       _Side(scenario, seed, n_r, config=config, **(right or {})))
