@@ -1,12 +1,12 @@
 # Plan: scouting statistics + readability test
 
-Details for every step: `scouting_brief.md` (section numbers in brackets).
+Details for every step: `brief.md` (section numbers in brackets).
 
 ## Phase 1 — set up (blocker: nothing else is worth running until step 9 passes)
 
 1. `git clone https://github.com/tejasms03/rl_proj.git && cd rl_proj` (skip if already cloned)
 2. `git fetch origin && git checkout -b scouting origin/ppo`
-   - `git log --oneline -1` shows a commit at or after the one that added `docs/handoff/`.
+   - `git log --oneline -1` shows a commit at or after the one that added `docs/handoff/scouting/`.
 3. `conda env create -f environment.yml` (skip if the `grf` env exists)
 4. Linux only: `conda install -n grf -c conda-forge cxx-compiler make` (README "Linux / training machines"; untested on Linux, or use `docker/`)
 5. `conda run -n grf ./build.sh --clean`
@@ -50,8 +50,8 @@ Details for every step: `scouting_brief.md` (section numbers in brackets).
 
 ## Phase 5 — hand back
 
-24. Write decision rows in `docs/handoff/DECISIONS_scouting.md` [2.5].
-25. `git add manager/scouting.py manager/readability.py tests/test_scouting.py docs/handoff/DECISIONS_scouting.md`
+24. Write decision rows in `docs/handoff/scouting/DECISIONS.md` [2.5].
+25. `git add manager/scouting.py manager/readability.py tests/test_scouting.py docs/handoff/scouting/DECISIONS.md`
 26. `git add -f runs/readability/REPORT.md runs/readability/PREREGISTERED.md`
 27. `git commit -m "Scouting statistics and readability test"` (no AI attribution lines) [3.13]
 28. `git push -u origin scouting`

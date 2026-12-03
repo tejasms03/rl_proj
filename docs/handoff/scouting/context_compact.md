@@ -1,8 +1,8 @@
 # Compact context: scouting + readability job (paste into a fresh chat first)
 
 Repo `github.com/tejasms03/rl_proj`, branch `ppo` → make branch `scouting`. Full brief:
-`docs/handoff/scouting_brief.md` (read it; this page is the summary). Steps:
-`docs/handoff/scouting_plan.md`.
+`docs/handoff/scouting/brief.md` (read it; this page is the summary). Steps:
+`docs/handoff/scouting/plan.md`.
 
 **Project.** Patched Google Research Football, 11 v 11, 0.1 s per step, 3,000 steps per match. A
 manager picks one of six tactics (high_press, low_block, possession, counter, wing_play,
@@ -38,7 +38,7 @@ dicts. (4) `runs/readability/REPORT.md` + `PREREGISTERED.md`.
 10. Don't tune on the test set; say if you did.
 11. Expect possession vs wing_play confusion (same shape measured).
 12. Don't edit scripted_team.py, style_matrix.py, env.py, outfield/, upstream/, ppo/, grf_tools/,
-    docs/DECISIONS.md. Decisions go in `docs/handoff/DECISIONS_scouting.md`.
+    docs/DECISIONS.md. Decisions go in `docs/handoff/scouting/DECISIONS.md`.
 13. No AI attribution lines in commits. Push only to `scouting`.
 
 Units: metres = raw x × 54.4, y × 83.6; `ball_direction` × 10 = per second. numpy only (no

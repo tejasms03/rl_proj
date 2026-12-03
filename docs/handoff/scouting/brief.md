@@ -6,8 +6,8 @@ Read this whole file before writing any code. Everything here was measured or de
 says so.
 
 Companion files in this folder:
-- `scouting_context_compact.md`: the same context in one page, to paste into a fresh chat.
-- `scouting_plan.md`: the numbered steps only.
+- `context_compact.md`: the same context in one page, to paste into a fresh chat.
+- `plan.md`: the numbered steps only.
 
 ---
 
@@ -213,7 +213,7 @@ Unit tests that need no game engine (build fake `raw` dicts with numpy):
 ### 2.5 Decision rows
 
 Don't edit `docs/DECISIONS.md` on your branch (it changes on the other machine every few hours
-and would conflict). Write your rows in `docs/handoff/DECISIONS_scouting.md` in the same table
+and would conflict). Write your rows in `docs/handoff/scouting/DECISIONS.md` in the same table
 format (`| Date | Decision | Value | Evidence |`); they get merged into the main log.
 
 ---
@@ -348,7 +348,7 @@ Outcome meanings:
 5. accuracy by window index, and windows dropped by the open-play rule;
 6. anything you changed from this brief and why.
 Commit `manager/scouting.py`, `manager/readability.py`, `tests/test_scouting.py`,
-`docs/handoff/DECISIONS_scouting.md`, and `runs/readability/REPORT.md` +
+`docs/handoff/scouting/DECISIONS.md`, and `runs/readability/REPORT.md` +
 `PREREGISTERED.md` (force-add those two: `runs/` is git-ignored; don't commit the data).
 
 ---

@@ -78,9 +78,10 @@ Open questions waiting on a person are at the bottom.
 | 2026-12-03 | Rerun the full dials table with the fix, same pre-registration; not read if the mirror check fails again | | `runs/style_matrix_dials2` |
 | 2026-12-03 | Fixed dials table: mirror checks pass (within 2 SE: +0.21 ± 0.12, +0.16 ± 0.11, both positive: a small left lean may remain); main pre-registered test PASS by a hair: cross-validated counter-table gain +0.25 ± 0.12 (2.1 SE). Old team on the same test: +0.09 ± 0.14 | e.g. possession vs counter +1.38, low block vs wing play +0.38; best fixed wing play +0.29 | `runs/style_matrix_dials2`, 576 matches |
 | 2026-12-03 | Confirmation before training: frozen counter table vs fixed wing play on fresh seeds 17-48 | pass: gain > 2 SE, paired by seed | `runs/style_confirm2/PREREGISTERED.md` |
+| 2026-12-03 | Handed to the second manager developer: scouting statistics + readability test (self-checking, runs on their machine). Kept here: switching-opponent training env, rule-based team fixes, xG reward in the manager env | | `docs/handoff/scouting/`; their branch `scouting` |
 ## Open (waiting on a person)
 
-- Readability pass mark for scouting: ≥ 80% from 30 s of play (proposed). (you)
+- Readability pass marks for the scouting hand-off: 6-class ≥ 80%, else 5-class ≥ 80%, shuffled ≈ 17% (proposed; fix before they run `fit`). (you)
 - Manager reward λ (weight on real goals next to xG): now 1.0 proposed (xG ≈ shots here). The r ≥ 0.5 bar is met (0.71). (you)
 - Merge the El Clasico default to `master` (Rodrigo runs `master`; needs `./build.sh` after pulling).
 - "Hold zone" duty check counts standing 5 m from a carrier who never moves as success; should a zonal duty include engaging? (duty owner)
