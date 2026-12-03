@@ -62,8 +62,10 @@ Open questions waiting on a person are at the bottom.
 | 2026-12-03 | Style table result: pre-registered PASS (7 of 30 best-counter pairs > 2 SE; best counter differs by style); mirror check passes (−0.01 ± 0.12; +0.02 ± 0.11) | e.g. vs wing play: low block +0.81, wing play −0.25 (mirror); vs possession: low block −0.56 | `runs/style_matrix`, 16 seeds × 36 cells |
 | 2026-12-03 | Read with care: cross-validated, a per-style counter table gains only +0.05 ± 0.13 per match over the best fixed tactic; only 'low block vs attacking styles, not vs possession styles' repeats in both halves of the seeds | best fixed: high press / low block +0.14 averaged over styles | split-half check on `runs/style_matrix` |
 | 2026-12-03 | Confirmation pre-registered on that one pattern, fresh seeds 17-48 | low block vs counter / wing play, high press vs possession / low block; gain over the better fixed of the two > 2 SE | `runs/style_confirm/PREREGISTERED.md` (queued after the xG recording) |
+| 2026-12-03 | Style confirmation: pre-registered FAIL. Switching tactic by opponent style does not beat the best fixed tactic for this team | rule − high press (best fixed) +0.08 ± 0.11 per match (0.7 SE); rule +0.27, high press +0.20, low block +0.06; direction matches, size too small to detect at 32 seeds | `runs/style_confirm`, seeds 17-48, 256 matches |
 ## Open (waiting on a person)
 
+- After the style FAIL: what the manager is for at v1 (options in chat). (you)
 - Readability pass mark for scouting: ≥ 80% from 30 s of play (proposed). (you)
 - Manager reward λ (weight on real goals next to xG): 0.5 proposed. And the bar for "xG predicts results": r ≥ 0.5 proposed. (you)
 - Merge the El Clasico default to `master` (Rodrigo runs `master`; needs `./build.sh` after pulling).
