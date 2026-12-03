@@ -11,8 +11,8 @@
 | MAPPO outfield trainer | Done and unit-tested; no real learning runs yet |
 | Keeper network | Keeper group: v1 → v3 (v3 matches the game's keeper on shots; concedes more from through balls and crosses). Manager-group trials from v3 explored the full-match gap (exploratory, see 05) |
 | Outfield network trained | Not started |
-| Manager environment / training | Not started (design written) |
-| Rule-based team, varied opponents | Not started |
+| Manager environment / training | Not started on purpose: go/no-go check first (tactics change shape, not results, so far) |
+| Rule-based team | Built and measured (4 rounds); about level with the game's AI, AI team still +1.0 per match better. Varied opponents not started |
 | Cloud compute | Not set up yet; all work so far on laptops |
 
 ## Open problems

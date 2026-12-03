@@ -12,7 +12,7 @@ Focus: the coach AI and its tactic/duty definitions; also, this week, the shared
   - v3: swap player archetypes (substitutions) and pick set-piece routines.
 - **Reward:** goal difference after each decision + a small expected-goals term + the result − a small cost per change (to stop constant switching).
 - Trained with the players frozen. Can start on a **rule-based team** (duty-lab scripts off the ball + the game's AI on the ball) before player training is finished; that team is also a baseline and an opponent with switchable styles.
-- Status: design and reward-shaping notes written; **manager environment and rule-based team not implemented yet**.
+- Status: design written; **rule-based team built and tested (2026-12-02, below)**; manager environment not built yet, on purpose: a go/no-go check came first.
 
 ## Done this week
 
@@ -61,13 +61,39 @@ Turning the other six engine changes off one at a time changed nothing; the magn
 
 Variant with the game's AI on the ball and our network only moving off-ball players, goal reward only: 8% → 16% → 3%, does not learn (goal-only reward is too sparse for off-ball movement). Supports using shaping rewards (and H3).
 
-### 3. Engine and tooling
+### 3. Rule-based team and the tactic check (H1 go/no-go, 2026-12-02)
+
+**Why first:** if switching tactic doesn't change how the team plays, or what results it gets, a manager has nothing to learn. This needs no training, so it was checked before building the manager.
+
+**Rule-based team** (`manager/scripted_team.py`): off the ball each outfield player runs to the spot his duty check names (the wrapper's own checks), sprints when far, presses when his duty is "press"; whoever reaches a loose ball first chases it; the game's AI plays the player on the ball. Built up over four measured rounds:
+
+| Round | Change | Why (measured) |
+|---|---|---|
+| 1 | Duty targets only | Three tactics (low block, counter, false nine) had 5-11% possession |
+| 2 | Nearest zonal defender closes down a carrier within 8 m | Diagnosis: the game's AI stood still on the ball for ~210 s in front of a passive zone; nobody engaged |
+| 3 | Engage from 12 m in our half / 20 m in our third, a covering player goal-side, support players to open spots | Most goals conceded came against a set defence (6-10 of ours goal-side, 11-14 s build-up); our nearest player stood 3.5-4.8 m off their carrier vs 2.6 m for the AI team; 4-5 open team-mates near our carrier vs 6.2 |
+| 4 | Support never > 3 m behind the carrier in our half; striker on the last line | Ball losses in our half had risen to 13-18 per match (AI team: 9) |
+
+Effect: goals against fell from 1.2-1.7 to 0.6-0.9 per match; goal difference from about −1.0 to about 0 per tactic. The AI team (all ten outfield players on the game's AI) is still better: +1.0 per match.
+
+**Tactic check** (`manager/tactic_check.py`; each of the six preset tactics fixed for a whole 11v11 match vs the game's AI, 32 seeds each; pass marks set before the first run):
+
+- **Tactics change shape: yes.** Back line 21.8 m from our goal (low block) vs 41.6 m (high press); width in possession 26-31 m vs 55-56 m (possession, wing play); duty checks met 75-86% of the time.
+- **Tactics change results: no.** All six within −0.19 to +0.19 goal difference per match; 0 of 15 tactic pairs differ by more than 2 standard errors. Gaps seen at 16 matches (up to 0.88 goals) shrank at 32: they were noise.
+- Pre-set pass marks: high press defends higher than low block **PASS** (+8.5 m); high press wins the ball ≥ 10 m higher **FAIL** (+7.2 m); wing play wider than possession **FAIL** (the two presets both send full-backs wide).
+- Two pairs of presets (possession / wing play, counter / false nine) play almost identically.
+
+**Conclusion so far:** with this team and this opponent, a manager picking among the six tactics would have nothing to gain. Next check (running at the time of writing): whether the best tactic depends on the score (behind / level / ahead). If it doesn't either, the presets need to be made genuinely different, or the manager waits for a learned team.
+
+**Side findings:** (1) the "hold zone" duty check counts standing 5 m from a carrier who never moves as success; a real zonal duty includes engaging. (2) A learned team could exploit the same stalemate against the game's AI; outfield training should watch for it.
+
+### 4. Engine and tooling
 
 - `skill_stats` engine switch and its measurements; match statistics tool (see 03).
 - Keeper training tooling: save % / claims tracking, evaluation script, fresh seed per game (reset bug fix), opt-in extra reward terms, and exploratory trial runs on the keeper (05; not keeper versions).
 
 ## Not done yet
 
-- Manager environment, rule-based team, style-switching opponents.
+- Manager environment (waiting on the go/no-go checks above); style-switching opponents.
 - Manager v1 training; H2 evaluation.
 - Cloud machine setup and a steps-per-second measurement there.

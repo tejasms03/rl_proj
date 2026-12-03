@@ -36,10 +36,9 @@
 
 ## Phase D — let the PPO core take a manager action
 
-15. Check whether `ppo/` accepts a head other than move/speed/ball/defend: `grep -n "HEADS" ppo/*.py`.
-    - Today `ppo/policy.py` fixes `HEADS = ("move","speed","ball","defend")`. **Unverified** whether a single 6-way head works without changes.
-16. If it doesn't: make `HEADS` a parameter of `ActionDist` / `MLPActorCritic` (default unchanged) and rerun `py -m pytest tests/test_ppo_core.py`.
-    - See: the 14 existing tests still pass, plus one new test for a single 6-way head.
+15. ~~Check whether `ppo/` accepts a head other than move/speed/ball/defend.~~ **Checked 2026-12-02: it does, no change needed.** `MLPActorCritic(obs_dim, head_sizes={"tactic": 6}, power=False)`; `ActionDist`, `RolloutBuffer` and `Runner` take the heads from `head_sizes` / `obs["masks"]`; `kick_mask` only applies when a `"ball"` head exists. `ppo/envs.py` `ToyUneven` (one head, uneven gaps via `info["dt"]`) already passes the sanity check (100% vs 0% control).
+16. `ManagerEnv` follows `ToyUneven`'s interface: `obs = {"actor": float32[1, D], "present": [True], "masks": {"tactic": bool[1, 6]}}`, `info["dt"]` per decision.
+    - See: `py -m ppo.examples.sanity uneven` still passes (run after the current matches finish).
 
 ## Phase E — baselines, then train manager v1
 

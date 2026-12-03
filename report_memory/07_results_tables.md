@@ -97,3 +97,17 @@ Note: K0 evaluations ran before the 2026-12-01 seed fix (each `reset()` replayed
 Trials D and E (approach reward, weights 0.1 and 0.5): balls won stayed ~5-13 per 50 updates (no effect).
 
 **Observation, not a result of record:** in these trials the drill numbers reached the game's keeper while full matches still conceded ~3.5× as many (0.78 vs 0.22 per match; 9-match samples, so noisy); the likely cause is not claiming crosses and loose balls. The keeper of record for the report is the keeper group's v3 (table K0).
+
+## M1. Tactic check: rule-based team, six tactics fixed per match vs the game's AI (32 matches each, 2026-12-02)
+
+| Team | Goal diff | Goals for | Goals against | Shots for–against | Possession | Balls won back | Defend at (m from our goal) | Back line (m) | Width in possession (m) | Duty met |
+|---|---|---|---|---|---|---|---|---|---|---|
+| AI team (reference) | +1.03 ± 0.22 | 1.4 | 0.3 | 4.4–1.4 | 65% | 25.0 | 50.9 | 44.8 | 38.8 | — |
+| high press | −0.16 ± 0.22 | 0.6 | 0.8 | 1.4–2.7 | 66% | 21.8 | 43.6 | 41.6 | 26.0 | 79% |
+| low block | +0.19 ± 0.21 | 0.8 | 0.6 | 1.5–3.8 | 66% | 23.6 | 35.5 | 21.8 | 26.5 | 86% |
+| possession | +0.03 ± 0.16 | 0.9 | 0.9 | 1.7–3.2 | 64% | 23.5 | 41.0 | 33.1 | 55.9 | 75% |
+| counter | −0.19 ± 0.24 | 0.7 | 0.9 | 2.3–2.8 | 63% | 20.7 | 41.6 | 32.5 | 30.1 | 83% |
+| wing play | +0.06 ± 0.18 | 0.7 | 0.7 | 1.8–2.9 | 63% | 24.9 | 41.7 | 33.9 | 55.1 | 84% |
+| false nine | +0.00 ± 0.25 | 0.8 | 0.8 | 1.6–3.4 | 67% | 23.0 | 40.7 | 31.5 | 30.7 | 86% |
+
+0 of 15 tactic pairs differ in goal difference by > 2 SE. Shape differs clearly (back line, width); results don't.
