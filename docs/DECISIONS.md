@@ -73,6 +73,9 @@ Open questions waiting on a person are at the bottom.
 | 2026-12-03 | Style table rerun with the new team, pre-registered: main test = split-half cross-validated gain of a counter table over the best fixed tactic > 2 SE | old team by the same function: +0.09 ± 0.14 | `runs/style_matrix_dials/PREREGISTERED.md` |
 | 2026-12-03 | Tactic shape check: pre-registered FAIL (possession / wing play still not distinguishable with dials on). And the old team already passed this mark (0 of 15 pairs alike), so the mark was too weak to show 'the old tactics were one tactic'; my earlier claim was overstated | dials on spread team height more: defending −20.4 to −5.4 m (old −19.0 to −9.8), attacking −4.2 to +8.1 m (old −8.0 to +2.2); width barely moved (8.3-12.0 m, old 7.9-12.7) | `runs/tactic_shape`, 8 seeds × 6 tactics × 2 |
 | 2026-12-03 | Style table with dials keeps running despite the shape FAIL: one identical pair means five tactics, not none; its own pre-registered test decides | | `runs/style_matrix_dials` |
+| 2026-12-03 | Style table with dials (first run) not read: mirror check FAILED, left side favoured (same preset +0.25 ± 0.11; GD(a,b)+GD(b,a) +0.49 ± 0.11). Its cross-validated gain was −0.26 ± 0.16 anyway | | `runs/style_matrix_dials` |
+| 2026-12-03 | Cause found: the team that doesn't kick off starts its striker on the wing (−18.4 m); the 'wait onside' rule kept his kick-off width, so the right side attacked with a winger-striker. Fix: with dials, striker width from the role shape | striker mean distance from the centre line left 4 / right 9 m before, ~5 / ~5 m after (8 mirror matches) | `manager/scripted_team.py`; processing order ruled out (reversing it didn't move the bias) |
+| 2026-12-03 | Rerun the full dials table with the fix, same pre-registration; not read if the mirror check fails again | | `runs/style_matrix_dials2` |
 ## Open (waiting on a person)
 
 - Readability pass mark for scouting: ≥ 80% from 30 s of play (proposed). (you)

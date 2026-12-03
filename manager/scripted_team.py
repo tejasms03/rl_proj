@@ -262,7 +262,11 @@ class ScriptedTeam:
             elif (self.get_open and active[i] == CODE["A1"] and int(raw["left_team_roles"][i]) == CF
                   and lab.our_carrier(view) is not None and to_m(lab.our_carrier(view))[0] > 0):
                 line = lab.offside_line(view) * 54.4
-                spot = np.array([line - ONSIDE_M, env.formation[i][1]])
+                # dials: his width from the role shape, not his kick-off spot (the team that
+                # doesn't kick off starts its striker on the wing: left/right mirror failed,
+                # +0.49 +- 0.11, runs/style_matrix_dials, 2026-12-03)
+                b = self.block_spot(env, raw, i, True) if self.dials else None
+                spot = np.array([line - ONSIDE_M, env.formation[i][1] if b is None else b[1]])
             elif self.get_open and active[i] == CODE["A1"] and not np.isnan(target[i]).any():
                 if decoded is None:
                     decoded = [ins.decode(obs["actor"][j, -ins.SIZE:]) for j in range(N)]
