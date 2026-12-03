@@ -54,6 +54,36 @@ BALL_PACES = {'game': 0, 'realistic': 1}
 NAMED_SWITCHES = {'pitch_condition': PITCH_CONDITIONS, 'ball_pace': BALL_PACES}
 
 
+# rl_project: El Clasico look by default on every entry point (display only:
+# names, kits, faces; no effect on play). Any option given explicitly wins;
+# `clasico_defaults: False` turns all of it off.
+CLASICO_SWITCHES = {
+    'left_team_name': 'FC Barcelona', 'left_team_short_name': 'FCB',
+    'left_team_kit': 'barca_home',
+    'right_team_name': 'Real Madrid', 'right_team_short_name': 'RMA',
+    'right_team_kit': 'madrid_home',
+}
+# 'Name:skin:hair_style:hair_color', in 11-a-side slot order (keeper first).
+CLASICO_SQUADS = {
+    'left': ('Joan Garcia:1:short01:darkblonde,Yamal:3:short02:black,'
+             'Lewandowski:1:short01:darkblonde,Balde:4:short02:black,'
+             'Cubarsi:1:short01:darkblonde,Araujo:2:short01:black,'
+             'Kounde:4:short02:black,Pedri:2:short01:black,'
+             'De Jong:1:medium01:darkblonde,Gavi:2:short01:black,'
+             'Raphinha:3:short02:black'),
+    'right': ('Courtois:1:short01:darkblonde,Mbappe:4:bald:black,'
+              'Rodrygo:3:short02:black,Carreras:1:short01:darkblonde,'
+              'Huijsen:1:short01:darkblonde,Rudiger:4:short02:black,'
+              'Alexander-Arnold:3:short02:black,Bellingham:3:short02:black,'
+              'Tchouameni:4:short02:black,Valverde:2:short01:darkblonde,'
+              'Vinicius:4:short02:black'),
+}
+
+
+def _ClasicoDefaultsOn(config):
+  return not ('clasico_defaults' in config and not config['clasico_defaults'])
+
+
 HAIR_STYLES = ('bald', 'short01', 'short02', 'medium01', 'medium02', 'long01', 'long02')
 HAIR_COLORS = ('black', 'brown', 'darkblonde', 'blonde', 'red')
 
@@ -128,6 +158,7 @@ class Scenario(object):
     self._FakePlayersForEmptyTeam(self._scenario_cfg.left_team)
     self.SetTeam(libgame.e_Team.e_Right)
     self._FakePlayersForEmptyTeam(self._scenario_cfg.right_team)
+    self._ApplyClasicoSquads()
     self._ApplyPlayerOverrides()
     self._ApplyPatchSwitches()
     self._KeepMatchLength()
@@ -142,7 +173,30 @@ class Scenario(object):
       self._scenario_cfg.game_duration = int(
           round(self._scenario_cfg.game_duration * 10 / ticks))
 
+  def _ApplyClasicoSquads(self):
+    """Default player names/looks on any 11-player side (explicit
+    player_overrides, applied after this, win slot by slot)."""
+    if not _ClasicoDefaultsOn(self._config):
+      return
+    teams = {'left': self._scenario_cfg.left_team,
+             'right': self._scenario_cfg.right_team}
+    for side, text in CLASICO_SQUADS.items():
+      team = teams[side]
+      squad = text.split(',')
+      if len(team) != len(squad):
+        continue
+      for i, item in enumerate(squad):
+        name, skin, hair_style, hair_color = item.split(':')
+        entry = team[i]
+        _SetPlayerAttributes(entry, name=name, skin=int(skin),
+                             hair_style=hair_style, hair_color=hair_color)
+        team[i] = entry
+
   def _ApplyPatchSwitches(self):
+    if _ClasicoDefaultsOn(self._config):
+      for name, value in CLASICO_SWITCHES.items():
+        if name not in self._config:
+          setattr(self._scenario_cfg, name, value)
     for name in PATCH_SWITCHES:
       if name in self._config:
         value = self._config[name]

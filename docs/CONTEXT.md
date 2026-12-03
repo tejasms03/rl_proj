@@ -60,6 +60,8 @@
 
 **Setup:** conda env `grf` (Python 3.10). Build with `./build.sh`. Run tests with the `grf` env's `pytest`.
 
+**El Clasico look is the default** (2026-12-02): every game the engine runs shows FC Barcelona (FCB, home kit) vs Real Madrid (RMA, home kit), with player names and looks on any 11-player side. Display only (same seed gives identical positions with it on or off). Options given explicitly win; `clasico_defaults: False` in the env config turns it all off. After pulling, run `./build.sh` so the installed engine picks it up.
+
 **Useful commands:**
 
 ```bash
