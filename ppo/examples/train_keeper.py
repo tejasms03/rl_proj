@@ -21,6 +21,7 @@ or play a frozen outfield brain with --outfield-checkpoint.
 from __future__ import annotations
 
 import argparse
+import json
 from functools import partial
 
 import torch
@@ -52,6 +53,8 @@ def main():
     p.add_argument("--outfield-checkpoint", default=None,
                    help="frozen outfield brain (MLPActorCritic state dict) instead of random buttons")
     p.add_argument("--seed", type=int, default=0)
+    p.add_argument("--config", default="{}",
+                   help='engine switches as JSON, e.g. \'{"ball_magnet": true}\'')
     args = p.parse_args()
 
     from grf_tools.keeper import KeeperNet, check_shot_position
@@ -61,7 +64,7 @@ def main():
         scenario = args.scenario[k % len(args.scenario)]
         hooks = [KeeperRewardHook()] + ([CrossLaunchHook()] if needs_launch(scenario) else [])
         return partial(make_outfield, scenario, seed=args.seed * 1000 + k, keeper="agent",
-                       keeper_check=check_shot_position, hooks=hooks)
+                       keeper_check=check_shot_position, hooks=hooks, config=json.loads(args.config))
 
     games = [make_game(k) for k in range(args.envs)]
     print("games:", [args.scenario[k % len(args.scenario)] for k in range(args.envs)], flush=True)

@@ -12,6 +12,7 @@ keeper only ever picks allowed buttons, and the reward numbers look sensible.
 from __future__ import annotations
 
 import argparse
+import json
 import time
 
 import numpy as np
@@ -47,6 +48,9 @@ def main() -> None:
     p.add_argument("--steps", type=int, default=100)
     p.add_argument("--scenario", default="11_vs_11_easy_stochastic")
     p.add_argument("--watch", action="store_true", help="show the game window")
+    p.add_argument("--config", default="{}",
+                   help='engine switches as JSON, e.g. \'{"ball_magnet": true}\'')
+    p.add_argument("--deterministic", action="store_true", help="keeper takes his top choice (for demo clips)")
     p.add_argument("--others", choices=["random", "idle"], default="random",
                    help="our other players: random allowed buttons, or stand still")
     p.add_argument("--seed", type=int, default=1, help="game engine seed (the drill plays differently per seed)")
@@ -59,7 +63,7 @@ def main() -> None:
     if args.checkpoint:
         net.load_state_dict(torch.load(args.checkpoint, map_location="cpu"))
     env = OutfieldEnv(args.scenario, seed=args.seed, keeper="agent", render=args.watch,
-                      keeper_check=check_shot_position)  # B4 feeds duty_ok while his duty is D0
+                      keeper_check=check_shot_position, config=json.loads(args.config))  # B4 feeds duty_ok while his duty is D0
     blocked_picks = 0
     total = 0.0
     try:
@@ -72,7 +76,7 @@ def main() -> None:
             if args.others == "idle":  # our other players stand still
                 for head in actions:
                     actions[head][1:] = 0
-            choice, value = keeper_choice(net, obs)
+            choice, value = keeper_choice(net, obs, args.deterministic)
             for name in HEADS:  # check the mask really held, then overwrite slot 0
                 blocked_picks += not obs["masks"][name][0, choice[name]]
                 actions[name][0] = choice[name]
