@@ -30,6 +30,19 @@ same number for every present player and are never scaled by team size.
                         CHASE_GAMMA x phi' - phi each step (phi' = 0 on a terminal step).
                         Closing 10 m pays ~0.05, drifting away costs the same; any loop
                         nets zero, so it can't be farmed (Ng et al. 1999).
+    pass          team  per pass of ours (short / high / long / through ball) leaving the foot,
+                        settled when it lands: +0.3 when a different one of ours is next on
+                        the ball (raw owner), paid for the first PASS_PAID_MAX completed passes
+                        of an episode only (no farming by passing back and forth); -0.3 when
+                        they are next on it, it goes out of play or the episode ends with it
+                        in flight. Neutral if the passer takes it back himself or we score.
+    loose         team  -0.03 x min(t / 4 s, 1) per step the ball is loose in open play (raw
+                        owner nobody), t = how long it has been loose. The clock resets
+                        whenever anyone has the ball or play stops, starts only after our
+                        first touch, and is paused while one of our passes is in flight (for
+                        up to PASS_FLIGHT_S, so a "pass" knocked into space doesn't dodge it).
+                        At most LOOSE_EPISODE_MAX (-1, a goal's worth) per episode: one long
+                        dead-ball time-out would otherwise outweigh several goals.
     attack_fail   team  -0.1 on the last step of an episode that a drill ends because
                         we lost the ball or it went out of play (terminated, outcome
                         lost_ball / out_of_play: attack scenes). Never fires in matches.
@@ -49,7 +62,7 @@ import numpy as np
 
 N = 11
 KEYS = ("goal", "result", "checkpoint", "advance", "progression", "shot_quality", "turnover", "attack_fail",
-        "chase", "duty")
+        "chase", "pass", "loose", "duty")
 
 CHECKPOINTS, CHECKPOINT_REWARD = 10, 0.1
 ADVANCE_TOTAL = 1.0                  # = the goal's value; the term can't pay more
@@ -62,6 +75,14 @@ TURNOVER_PENALTY, OUR_THIRD_X_M = -0.03, -18.3
 ATTACK_FAIL_PENALTY = -0.1
 CHASE_PER_M = 0.005
 CHASE_GAMMA = 0.99   # = the trainer's ppo.gamma, which keeps the shaping policy-invariant
+PASS_BUTTONS = ("short_pass", "high_pass", "long_pass", "through_ball")
+PASS_COMPLETED, PASS_FAILED = 0.3, -0.3
+PASS_PAID_MAX = 2        # completed passes paid per episode: their total (0.6) stays below a goal
+PASS_FLIGHT_S = 2.0      # the loose clock is paused at most this long per pass
+LOOSE_MAX = -0.03        # per step, reached after LOOSE_RAMP_S
+LOOSE_RAMP_S = 4.0
+LOOSE_EPISODE_MAX = -1.0  # the most the term takes in one episode
+STEP_S = 0.1             # one env step (outfield/config.py)
 DUTY_BONUS = 0.002
 X_M = 54.4
 Y_M = 83.6
@@ -111,6 +132,12 @@ class RewardTerms:
         self.prev_ball_x = None
         self.pending = 0.0   # progression metres made while the ball was loose, not yet paid
         self.phi = 0.0 if raw is None else chase_potential(raw)  # chase potential of the last state
+        self.touched = raw is not None and int(raw["ball_owned_team"]) == 0  # loose clock armed
+        self.loose_steps = 0        # how long the ball has been loose (clock steps)
+        self.loose_paid = 0.0       # loose penalty taken this episode (<= 0)
+        self.pass_from = None       # slot whose pass is in flight
+        self.pass_steps = 0         # steps that pass has been in flight
+        self.passes = {"attempted": 0, "completed": 0, "failed": 0}
 
     def __call__(self, raw, memory_team: int, present: np.ndarray, delta: int, whistle: bool,
                  kicks: list[dict], duty_ok: np.ndarray,
@@ -177,9 +204,49 @@ class RewardTerms:
         for e in kicks:
             if e["event"] == "left_foot" and e["button"] in SHOT_BUTTONS:
                 team["shot_quality"] += SHOT_SCALE * xg(ball_x, -float(raw["ball"][1]) * Y_M)
+            if e["event"] == "left_foot" and e["button"] in PASS_BUTTONS:
+                if self.pass_from is not None:   # a second pass before the first landed
+                    self._settle_pass(team, None)
+                self.pass_from, self.pass_steps = int(e["slot"]), 0
+                self.passes["attempted"] += 1
+
+        owner = (int(raw["ball_owned_team"]), int(raw.get("ball_owned_player", -1)))
+        if self.pass_from is not None:
+            self.pass_steps += 1
+            if delta > 0 or owner == (0, self.pass_from):
+                self.pass_from = None            # we scored, or he took it back: neutral
+            elif owner[0] == 0:
+                self._settle_pass(team, True)
+            elif owner[0] == 1 or not open_play or terminal:
+                self._settle_pass(team, False)
+
+        # Loose: a penalty rising with how long nobody has had the ball.
+        self.touched |= owner[0] == 0
+        in_flight = self.pass_from is not None and self.pass_steps * STEP_S <= PASS_FLIGHT_S
+        if owner[0] != -1 or not open_play:
+            self.loose_steps = 0
+        elif self.touched and not in_flight:
+            self.loose_steps += 1
+            pen = LOOSE_MAX * min(1.0, self.loose_steps * STEP_S / LOOSE_RAMP_S)
+            pen = max(pen, LOOSE_EPISODE_MAX - self.loose_paid)
+            team["loose"] = pen
+            self.loose_paid += pen
 
         p = present.astype(np.float32)
         out = {k: (v * p).astype(np.float32) for k, v in team.items()}
         duty = np.asarray(duty_ok, np.float32)
         out["duty"] = np.where((duty == 1.0) & present, DUTY_BONUS, 0.0).astype(np.float32)
         return out
+
+    def _settle_pass(self, team: dict, completed: bool | None) -> None:
+        """completed: True reached a teammate, False they got it / it went out / the
+        episode ended, None superseded by another pass (counted as failed, no penalty)."""
+        if completed:
+            self.passes["completed"] += 1
+            if self.passes["completed"] <= PASS_PAID_MAX:
+                team["pass"] += PASS_COMPLETED
+        else:
+            self.passes["failed"] += 1
+            if completed is False:
+                team["pass"] += PASS_FAILED
+        self.pass_from = None

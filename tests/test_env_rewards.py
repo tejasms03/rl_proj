@@ -8,8 +8,9 @@ from outfield.env import rewards as rw
 N = 11
 
 
-def raw(ball=(0.0, 0.0), owner=0, mode=0, score=(0, 0), ours=((-1.0, 0.0), (0.0, 0.0))):
-    return {"ball": np.array([*ball, 0.1]), "ball_owned_team": owner, "game_mode": mode,
+def raw(ball=(0.0, 0.0), owner=0, mode=0, score=(0, 0), ours=((-1.0, 0.0), (0.0, 0.0)), player=1):
+    return {"ball": np.array([*ball, 0.1]), "ball_owned_team": owner, "ball_owned_player": player,
+            "game_mode": mode,
             "score": list(score), "left_team": np.array(ours, float)}
 
 
@@ -172,3 +173,78 @@ def test_chase_is_potential_based_toward_a_loose_ball():
     t.reset(raw((0.2, 0.0), owner=-1, ours=(gk, (0.0, 0.0))))
     end = call(raw((0.5, 0.0), owner=-1, ours=(gk, (0.0, 0.0))), terminal=True)
     assert end == pytest.approx(rw.CHASE_PER_M * 0.2 * rw.X_M), "terminal: phi' = 0"
+
+
+# --- pass and loose ---------------------------------------------------------------------------
+
+PASS = [{"slot": 1, "button": "short_pass", "event": "left_foot"}]
+
+
+def _pass_then(t, landing, flight=3, terminal=False, delta=0):
+    """Slot 1 passes; the ball is loose for `flight` steps, then `landing` (a raw view)."""
+    p = present(4)
+    parts = [t(raw(owner=-1, player=-1), -1, p, 0, False, PASS, NAN)]
+    parts += [t(raw(owner=-1, player=-1), -1, p, 0, False, [], NAN) for _ in range(flight - 1)]
+    parts.append(t(landing, 0, p, delta, False, [], NAN, terminal=terminal))
+    return parts
+
+
+def test_pass_completed_failed_neutral_and_capped():
+    t = rw.RewardTerms(); t.reset(raw(player=1))
+    done = _pass_then(t, raw(owner=0, player=2))
+    assert done[-1]["pass"][1] == pytest.approx(rw.PASS_COMPLETED)
+    assert sum(r["pass"][1] for r in done[:-1]) == 0.0           # nothing until it lands
+    assert t.passes == {"attempted": 1, "completed": 1, "failed": 0}
+    for want in (rw.PASS_COMPLETED, 0.0):                         # the 2nd pays, the 3rd doesn't
+        assert _pass_then(t, raw(owner=0, player=3))[-1]["pass"][1] == pytest.approx(want)
+    assert t.passes["completed"] == 3
+    # Failed: intercepted, out of play, or still in flight when the episode ends.
+    for landing, terminal in ((raw(owner=1, player=1), True), (raw(owner=-1, player=-1, mode=4), True),
+                              (raw(owner=-1, player=-1), True)):
+        t = rw.RewardTerms(); t.reset(raw(player=1))
+        assert _pass_then(t, landing, terminal=terminal)[-1]["pass"][1] == pytest.approx(rw.PASS_FAILED)
+        assert t.passes["failed"] == 1
+    # Neutral: the passer takes it back, or the pass ends in a goal.
+    for landing, delta in ((raw(owner=0, player=1), 0), (raw(owner=-1, player=-1, score=(1, 0)), 1)):
+        t = rw.RewardTerms(); t.reset(raw(player=1))
+        assert _pass_then(t, landing, delta=delta, terminal=bool(delta))[-1]["pass"][1] == 0.0
+        assert t.passes["completed"] == t.passes["failed"] == 0
+
+
+def test_loose_ramps_to_its_cap_and_resets_on_possession_and_stoppages():
+    p = present(4)
+    t = rw.RewardTerms(); t.reset(raw(player=1))
+    ramp = int(round(rw.LOOSE_RAMP_S / rw.STEP_S))
+    pens = [t(raw(owner=-1, player=-1), -1, p, 0, False, [], NAN)["loose"][1] for _ in range(ramp + 5)]
+    assert pens[0] == pytest.approx(rw.LOOSE_MAX / ramp)
+    assert pens[ramp // 2 - 1] == pytest.approx(rw.LOOSE_MAX / 2)
+    assert all(x == pytest.approx(rw.LOOSE_MAX) for x in pens[ramp - 1:])
+    assert all(a > b for a, b in zip(pens[:ramp - 1], pens[1:ramp]))  # strictly more each step
+    assert t(raw(owner=0, player=2), 0, p, 0, False, [], NAN)["loose"][1] == 0.0
+    assert t(raw(owner=-1, player=-1), 0, p, 0, False, [], NAN)["loose"][1] == pytest.approx(pens[0])
+    assert t(raw(owner=-1, player=-1, mode=3), 0, p, 0, False, [], NAN)["loose"][1] == 0.0
+    assert t(raw(owner=-1, player=-1), 0, p, 0, False, [], NAN)["loose"][1] == pytest.approx(pens[0])
+
+
+def test_loose_waits_for_our_first_touch_and_pauses_for_a_pass_in_flight():
+    p = present(4)
+    t = rw.RewardTerms(); t.reset(raw(owner=-1, player=-1))   # drill start: nobody has it
+    assert all(t(raw(owner=-1, player=-1), -1, p, 0, False, [], NAN)["loose"][1] == 0.0 for _ in range(10))
+    t(raw(owner=0, player=1), 0, p, 0, False, [], NAN)
+    assert t(raw(owner=-1, player=-1), 0, p, 0, False, [], NAN)["loose"][1] < 0.0
+    # A pass in flight is free for up to PASS_FLIGHT_S; after that the clock runs from zero.
+    t = rw.RewardTerms(); t.reset(raw(player=1))
+    flight = int(round(rw.PASS_FLIGHT_S / rw.STEP_S))
+    parts = _pass_then(t, raw(owner=-1, player=-1), flight=flight + 3)
+    assert all(r["loose"][1] == 0.0 for r in parts[:flight])
+    assert parts[flight]["loose"][1] == pytest.approx(rw.LOOSE_MAX / (rw.LOOSE_RAMP_S / rw.STEP_S))
+
+
+def test_loose_stops_at_a_goals_worth_per_episode():
+    p = present(4)
+    t = rw.RewardTerms(); t.reset(raw(player=1))
+    pens = [t(raw(owner=-1, player=-1), -1, p, 0, False, [], NAN)["loose"][1] for _ in range(300)]
+    assert sum(pens) == pytest.approx(rw.LOOSE_EPISODE_MAX)
+    assert pens[-1] == 0.0 and min(pens) >= rw.LOOSE_MAX - 1e-9
+    t.reset(raw(player=1))                                      # a new episode starts fresh
+    assert t(raw(owner=-1, player=-1), -1, p, 0, False, [], NAN)["loose"][1] < 0.0

@@ -46,6 +46,20 @@ def attack_3v2() -> Config:
         run=RunCfg(updates=2000, eval_every=50, eval_episodes=200))
 
 
+def pass_3v2() -> Config:
+    """3v2_attack plus passing. Its run 2 checkpoint never passed (0 attempts in 50 games; 97%
+    "none" where a kick was allowed), so: pass (+0.3 per completed pass, first two per
+    episode; -0.3 per failed one) and loose (up to -0.03 a step while nobody has the ball,
+    paused while one of our passes is in flight; at most -1 per episode), with an exploration bonus on the ball head
+    where a kick is allowed (entropy_ball). Everything else as 3v2_attack. Warm start:
+    --set run.init_from=runs/3v2_attack/20261201_215850_s1/checkpoint.pt"""
+    cfg = attack_3v2()
+    cfg.preset = "3v2_pass"
+    cfg.ppo.entropy_ball = 0.05
+    cfg.reward.keys = ["goal", "advance", "chase", "pass", "loose"]
+    return cfg
+
+
 def match_4v4() -> Config:
     return Config(
         preset="4v4_match",
@@ -64,7 +78,7 @@ def full_11v11() -> Config:
         run=RunCfg(updates=5000, eval_every=100, eval_episodes=20))
 
 
-PRESETS = {"mock": mock, "3v2_attack": attack_3v2, "3v3_attack": attack_3v3, "4v4_match": match_4v4, "11v11": full_11v11}
+PRESETS = {"mock": mock, "3v2_attack": attack_3v2, "3v2_pass": pass_3v2, "3v3_attack": attack_3v3, "4v4_match": match_4v4, "11v11": full_11v11}
 
 
 def get(name: str) -> Config:

@@ -17,8 +17,9 @@ Interface (docs/env_wrapper.md):
   obs["masks"]     {head: bool[11, n]} for move (17), speed (3), ball (8), defend (5)
   actions          {"move","speed","ball","defend": int[11], "power": float[11]}
   instructions     float32[11, 85] or None (None = the built-in sampler, if any)
-  rewards          {"score", "goal", "result", "checkpoint", "progression",
-                   "shot_quality", "turnover", "duty": float32[11]} (rewards.py);
+  rewards          {"score", "goal", "result", "checkpoint", "advance", "progression",
+                   "shot_quality", "turnover", "attack_fail", "chase", "pass", "loose",
+                   "duty": float32[11]} (rewards.py);
                    the trainer weights and fades them
   info             overridden bool[11], executed {head: bool[11]},
                    duty_ok / duty_strict float32[11] (1 met,
@@ -170,11 +171,13 @@ class OutfieldEnv:
     def _ball_stats(self, raw) -> dict:
         """Behaviour numbers for evaluation (raw observations stay in VecEnv workers):
         touched = one of ours has had the ball this episode; loose = nobody has it in open
-        play; heading = our nearest outfield player's heading vs the ball while loose."""
+        play; heading = our nearest outfield player's heading vs the ball while loose;
+        passes = this episode's passes so far {attempted, completed, failed} (rewards.py)."""
         self.touched |= int(raw["ball_owned_team"]) == 0
         loose = int(raw["ball_owned_team"]) == -1 and int(raw["game_mode"]) == 0
         return {"touched": bool(self.touched), "loose": bool(loose),
-                "heading": _heading_to_ball(raw) if loose else float("nan")}
+                "heading": _heading_to_ball(raw) if loose else float("nan"),
+                "passes": dict(self.reward_terms.passes)}
 
     def _observe(self, pressed, instructions) -> dict:
         raw = self.raw_list[0]

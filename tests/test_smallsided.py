@@ -127,7 +127,7 @@ def test_fetch_share_and_ball_stats():
                 obs, rewards, term, trunc, info = env.step(random_actions(obs["masks"], rng))
                 fetched += int(info["overridden"][1:].any())
                 bs = info["ball_stats"]
-                assert set(bs) == {"touched", "loose", "heading"} and "chase" in rewards
+                assert set(bs) == {"touched", "loose", "heading", "passes"} and {"chase", "pass", "loose"} <= set(rewards)
             assert (fetched, 6 - fetched) == expect
         finally:
             env.close()

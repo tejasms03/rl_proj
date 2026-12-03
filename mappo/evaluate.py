@@ -81,7 +81,8 @@ def evaluate(policy, cfg, envs, episodes: int, greedy: bool = False) -> dict:
                         headings.append(bs["heading"])
             if term[k] or trunc[k]:
                 done_eps.append({"outcome": info.get("outcome"), "parts": acc[k],
-                                 "touched": bool(bs and bs["touched"]), "after": tuple(after[k])})
+                                 "touched": bool(bs and bs["touched"]), "after": tuple(after[k]),
+                                 "passes": dict((bs or {}).get("passes", {}))})
                 acc[k] = {}
                 after[k] = [0, 0]
         stack.push(nxt["actor"], term | trunc)
@@ -106,6 +107,11 @@ def evaluate(policy, cfg, envs, episodes: int, greedy: bool = False) -> dict:
         "loose_share": float(sum(e.get("after", (0, 0))[1] for e in eps)
                              / max(1, sum(e.get("after", (0, 0))[0] for e in eps))),
         "chase_heading": float(np.mean(headings)) if headings else float("nan"),
+        # Passes (pass buttons leaving the foot): per episode, and the share of episodes
+        # with at least one that reached a teammate.
+        "passes": {k: float(np.mean([e["passes"].get(k, 0) for e in eps]))
+                   for k in ("attempted", "completed", "failed")},
+        "pass_share": float(np.mean([e["passes"].get("completed", 0) > 0 for e in eps])),
     }
 
 

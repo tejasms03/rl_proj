@@ -10,6 +10,7 @@ From the repo root, in the `grf` env:
 python -m mappo.run --preset mock                          # PPO core check, no engine: learns in ~1 min
 python -m mappo.run --preset 3v3_attack --set run.updates=1 # M0: one real update end to end
 python -m mappo.run --preset 3v2_attack --seed 1            # attacking init: 3 v 2, goal + advance + chase, entropy 0.01
+python -m mappo.run --preset 3v2_pass --seed 1 --set run.init_from=runs/3v2_attack/20261201_215850_s1/checkpoint.pt  # + pass and loose rewards, ball-button exploration
 python -m mappo.run --preset 3v3_attack --set run.init_from=runs/3v2_attack/<run>/checkpoint.pt  # warm start
 python -m mappo.run --preset 3v3_attack --seed 1            # M3: first real learning
 python -m mappo.run --preset 4v4_match --set env.n_envs=32 env.sampler=True reward.stage=C

@@ -84,6 +84,7 @@ class PPO:
         stats = {k: [] for k in ("actor_loss", "critic_loss", "approx_kl", "clip_frac",
                                  "grad_actor", "grad_critic")}
         ent = {h: [] for h in HEAD_NAMES}
+        ent_kicks: list[float] = []   # ball head where a kick is allowed (entropy_ball's term)
         first = None
         for epoch in range(cfg.epochs):
             perm = np.random.permutation(n)
@@ -108,6 +109,10 @@ class PPO:
                 ent_cat = (H[..., :4].sum(-1) * m).sum() / denom
                 ent_pow = (H[..., 4] * m).sum() / denom
                 actor_loss = pg - cfg.entropy * ent_cat - cfg.power_entropy * ent_pow
+                kick_ok = (b["masks"]["ball"].sum(-1) > 1).float() * m
+                ent_kick = (H[..., 2] * kick_ok).sum() / kick_ok.sum().clamp(min=1.0)
+                if cfg.entropy_ball:
+                    actor_loss = actor_loss - cfg.entropy_ball * ent_kick
                 if am.any():
                     self.opt_actor.zero_grad(set_to_none=True)
                     actor_loss.backward()
@@ -137,6 +142,8 @@ class PPO:
                                  "first_kl": kl}
                     for k_, h in enumerate(HEAD_NAMES):
                         ent[h].append(float((dist.head_entropies()[..., k_] * m).sum() / denom))
+                    if kick_ok.any():
+                        ent_kicks.append(float(ent_kick))
                 stats["actor_loss"].append(float(actor_loss.detach()))
                 stats["critic_loss"].append(float(critic_loss.detach()))
                 stats["approx_kl"].append(kl)
@@ -147,6 +154,7 @@ class PPO:
             pred = self.vn.denormalize(V_old).cpu().numpy()
         out = {k: float(np.mean(v)) if v else float("nan") for k, v in stats.items()}
         out.update({f"entropy_{h}": float(np.mean(v)) if v else float("nan") for h, v in ent.items()})
+        out["entropy_ball_kickable"] = float(np.mean(ent_kicks)) if ent_kicks else float("nan")
         out.update(first or {})
         out["explained_variance"] = explained_variance(pred, returns[rows])
         mean, var = self.vn.mean_var() if hasattr(self.vn, "mean_var") else (torch.zeros(()), torch.ones(()))

@@ -287,6 +287,28 @@ def test_actor_loss_ignores_overridden_and_absent_rows_and_critic_keeps_overridd
     assert diff > 0
 
 
+def test_entropy_ball_only_acts_where_a_kick_is_allowed():
+    def run(coef, kick_rows):
+        buf = _filled_buffer()
+        buf.masks["ball"][:] = False
+        buf.masks["ball"][..., 0] = True                    # "none" only...
+        buf.masks["ball"][:, :, kick_rows, :] = True        # ...except these slots
+        buf.actions["ball"][:] = 0
+        cfg = C.PPOCfg(epochs=1, minibatches=1, entropy_ball=coef)
+        torch.manual_seed(0); np.random.seed(0)
+        m = C.ModelCfg(own_hidden=32, set_hidden=16, trunk=32, critic_hidden=32)
+        actor, critic = Actor(m), Critic(m)
+        adv, ret = buf.gae(0.99, 0.95)
+        out = PPO(actor, critic, ValueNorm(), cfg, torch.device("cpu")).update(buf, adv, ret)
+        return actor, out
+    flat = lambda a: torch.cat([q.detach().flatten() for q in a.parameters()])
+    base, out = run(0.0, [1])
+    assert out["entropy_ball_kickable"] > 1.0                # ~log 8 at init, on slot 1 only
+    assert not torch.equal(flat(base), flat(run(0.5, [1])[0]))
+    # No row may kick: the bonus has nothing to act on.
+    torch.testing.assert_close(flat(run(0.0, [])[0]), flat(run(0.5, [])[0]))
+
+
 # --- rewards mix, config ------------------------------------------------------------------------
 
 def test_reward_stages_fade_and_nan_guard():
@@ -413,3 +435,11 @@ def test_3v2_attack_preset():
     mix = RewardMixer(cfg.reward, cfg.env.scenario)
     assert mix.keys == ("goal", "advance", "chase")
     assert cfg.ppo.gamma == rw.CHASE_GAMMA, "chase is policy-invariant only at the trainer's gamma"
+
+
+def test_3v2_pass_preset():
+    cfg = presets.get("3v2_pass")
+    base = presets.get("3v2_attack")
+    assert cfg.preset == "3v2_pass" and cfg.ppo.entropy_ball == 0.05 and base.ppo.entropy_ball == 0.0
+    assert RewardMixer(cfg.reward, cfg.env.scenario).keys == ("goal", "advance", "chase", "pass", "loose")
+    assert cfg.env == base.env and cfg.ppo.entropy == base.ppo.entropy and cfg.run == base.run

@@ -56,6 +56,8 @@ class PPOCfg:
     lr_decay: bool = False            # linear to 0 over run.updates
     entropy: float = 0.01             # per categorical head
     power_entropy: float = 0.001      # the Beta head's own coefficient (bug A5)
+    entropy_ball: float = 0.0         # extra bonus on the ball head, averaged only over rows where
+                                      # a kick is allowed (elsewhere "none" is its only choice)
     huber: bool = True
     huber_delta: float = 10.0
     value_clip: bool = True
