@@ -100,7 +100,7 @@ class ManagerEnv:
     def reset(self, seed: int | None = None) -> dict:
         self.obs = self.env.reset(seed=seed)
         self.info = None
-        self.tactic = 0
+        self.tactic = -1  # none chosen yet: the first choice is not a switch
         self.plan.name, self.plan.plan = ins.PRESETS[0], None
         self.match_shots = [0, 0]
         self.owner = self.last_team = None
@@ -113,7 +113,7 @@ class ManagerEnv:
 
     def step(self, actions: dict) -> tuple:
         new = int(np.asarray(actions["tactic"]).ravel()[0])
-        changed = new != self.tactic
+        changed = self.tactic >= 0 and new != self.tactic
         self.tactic = new
         self.plan.set(ins.PRESETS[new])
         self.chosen[new] += 1
@@ -182,7 +182,7 @@ class ManagerEnv:
         raw, w = self.raw, self.win
         s = raw["score"]
         total = 3000.0
-        one_hot = np.eye(N_TACTICS)[self.tactic]
+        one_hot = np.eye(N_TACTICS)[self.tactic] if self.tactic >= 0 else np.zeros(N_TACTICS)
         mean = lambda xs, d=0.0: float(np.mean(xs)) if xs else d
         x = np.concatenate([
             [np.clip((s[0] - s[1]) / 3.0, -1, 1), raw["steps_left"] / total], one_hot,

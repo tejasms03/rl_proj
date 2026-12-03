@@ -34,10 +34,13 @@ Open questions waiting on a person are at the bottom.
 | 2026-12-02 | El Clasico look by default on every entry point; `clasico_defaults: False` turns it off; explicit options win | FCB vs RMA, home kits, squads on 11-player sides | same seed, 300 steps, on vs off: identical positions; attribute/determinism/equivalence tests pass. On `ppo` only |
 | 2026-12-02 | Manager env sets the tactic through a sampler object on `OutfieldEnv`, not by passing the instruction block | | same encoded block either way; preset targets recomputed at each switch |
 | 2026-12-02 | Manager env built (plan steps 7-14): decide every 100 steps, or at a restart ≥ 20 steps after the last decision; obs 20 numbers | 39.8 s per match, 31 decisions, dt 69-100 (1 process) | `tests/test_manager_env.py` 5/5 pass; `py -m manager.env --bench` |
+| 2026-12-02 | Took path (b): one more pre-registered test on the manager's real question, whole matches | rule (low block while ahead, else possession) vs fixed possession, paired by seed, PASS if > 2 SE; seeds 97-224 | `runs/rule_check/PREREGISTERED.md` |
+| 2026-12-02 | Rule check result: **FAIL**, and the rule is worse, not better | rule − possession −0.117 ± 0.066 goals per match = −1.77 SE; results differ on 26 of 128 seeds | `runs/rule_check/summary.md` |
+| 2026-12-02 | Per the pre-registration: do not train manager v1 on the current presets; go to Phase B (other opponent levels) | | `runs/rule_check/PREREGISTERED.md` |
+| 2026-12-02 | Fix: the first decision of a match no longer pays the switch cost | | smoke test: a 0-0 match returned −0.05 |
+| 2026-12-02 | Manager v1 training settings (starting values, not tuned) | γ = 0.999 per env step (0.905 per decision), 32 decisions per game per update, lr 3e-4 annealed, entropy 0.01, net 64×64 | `manager/train.py`; evaluation vs possession / rule / random paired by seed: `manager/eval.py` |
 
 ## Open (waiting on a person)
-
-- Score-state result FAIL at 1.73 SE, but both directions repeat on fresh seeds: stop per plan, or run a whole-match test of the switching rule ("possession unless ahead, then low block") vs fixed possession on new seeds? (you)
 
 - Merge the El Clasico default to `master` (Rodrigo runs `master`; needs `./build.sh` after pulling).
 - "Hold zone" duty check counts standing 5 m from a carrier who never moves as success; should a zonal duty include engaging? (duty owner)
