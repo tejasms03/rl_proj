@@ -17,8 +17,8 @@ Interface (docs/env_wrapper.md):
   obs["masks"]     {head: bool[11, n]} for move (17), speed (3), ball (8), defend (5)
   actions          {"move","speed","ball","defend": int[11], "power": float[11]}
   instructions     float32[11, 85] or None (None = the built-in sampler, if any)
-  rewards          {"score": float32[11]}: placeholder (goal for +1, against -1);
-                   the real reward terms are planned separately
+  rewards          {term: float32[11]} from rewards.py (score, result, progression,
+                   opp_progression, shot, own_third_loss, duty, pass); rewards.total() sums them
   info             overridden bool[11], duty_ok / duty_strict float32[11] (1 met,
                    0 not, NaN doesn't apply), duty_active int[11], duty_target
                    float32[11, 2] (duties.py), kicks (events), outcome, plan, raw
@@ -35,6 +35,7 @@ from outfield.env import actions as act
 from outfield.env import duties as du
 from outfield.env import instructions as ins
 from outfield.env import observation as ob
+from outfield.env import rewards as rw
 from outfield.env.possession import Possession
 from outfield.env.scenarios import counts, is_full_match
 
@@ -50,7 +51,8 @@ class OutfieldEnv:
     def __init__(self, scenario: str = "11_vs_11_easy_stochastic", seed: int = 0, *,
                  ai_on_ball: bool = True, keeper: str = "builtin",
                  sampler: ins.Sampler | None | str = "default", render: bool = False,
-                 config: dict | None = None, keeper_check=None):
+                 config: dict | None = None, keeper_check=None,
+                 rewards: rw.Rewards | None = None):
         global _ENGINE_TICKS
         assert keeper in ("builtin", "agent")
         self.scenario, self.seed, self.render = scenario, seed, render
@@ -71,6 +73,7 @@ class OutfieldEnv:
         self.possession = Possession()
         self.memory = ins.Memory()
         self.duties = du.DutyChecker(keeper_check)
+        self.rewards = rewards or rw.Rewards()
         self._env = None
         self._env_seed = None
 
@@ -102,6 +105,7 @@ class OutfieldEnv:
         self.memory.reset()
         self.adapter.reset()
         self.duties.reset()
+        self.rewards.reset()
         if self.sampler is not None:
             self.sampler.reset(None if seed is None else seed)
         us = np.zeros((N, 2), np.float32)
@@ -121,6 +125,7 @@ class OutfieldEnv:
     def step(self, actions: dict[str, np.ndarray], instructions: np.ndarray | None = None):
         commands, overridden, pressed, kicks = self.adapter.commands(
             self.raw_list, actions, self.masks, self.present, self.steps)
+        prev_raw, owner_prev = self.raw_list[0], self.possession.team
         raw_list, _, done, _ = self._env.step(commands)
         self.raw_list = raw_list
         self.steps += 1
@@ -131,7 +136,6 @@ class OutfieldEnv:
         score = tuple(raw["score"])
         delta = (score[0] - self.score[0]) - (score[1] - self.score[1])
         self.score = score
-        rewards = {"score": np.where(self.present, float(delta), 0.0).astype(np.float32)}
 
         timed_out = raw["steps_left"] <= 0
         terminated = bool(done and (not timed_out or is_full_match(self.scenario)))
@@ -140,6 +144,12 @@ class OutfieldEnv:
                     ball_owned_player=self.possession.owner[1])
         duty_ok, duty_strict, duty_active, duty_target = self.duties(
             view, self.manager_part, self.present, self.formation)
+        # A shot counts once the ball has left the shooter's foot, not when the button is pressed.
+        shots = [k["slot"] for k in kicks
+                 if k["event"] == "left_foot" and act.KICK_CLASS.get(k["button"]) == "shot"]
+        final = bool(done and timed_out and is_full_match(self.scenario))
+        rewards = self.rewards(prev_raw, raw, owner_prev, self.possession.team, self.present,
+                               duty_ok, shots, final)
         info = {"overridden": overridden, "duty_ok": duty_ok, "duty_strict": duty_strict,
                 "duty_active": duty_active, "duty_target": duty_target, "kicks": kicks,
                 "outcome": _outcome(raw, delta, self.possession.team) if done else None,

@@ -20,14 +20,20 @@ One row per decision: a design choice, a threshold or setting, a pass mark set b
 | 2026-12-02 | Fixed: `rewards_video.py` never counted shots | Read the script's kick log length before `script.actions()`, not after | First run gave shot = 0 on an attack that scored; after the fix shot = 0.002 and 0.006 |
 | 2026-12-02 | Result: reward totals on 3 recorded scripted 3v3 attacks | Seed 1: 0.020 (no goal). Seed 2: 1.136 (goal; progression 0.134, shot 0.002). Seed 3: 0.142 (no goal; progression 0.137, shot 0.006) | `rewards_video.py --seeds 1 2 3` on Ro's machine, rendered runs. Rendered runs don't replay headless ones |
 | 2026-12-02 | Result: at weight 0.05 the shot term is negligible next to progression | 0.002 to 0.006 per attack vs about 0.13 | Same run as the row above |
+| 2026-12-02 | Shot weight raised | 0.05 → 0.3 | Ro's call. At 0.05 the term paid 0.002 to 0.006 per attack against about 0.13 for progression (`rewards_video.py` run). Effect over a full match is an estimate, not measured |
+| 2026-12-02 | Added `opp_progression`: the ball progression of the opponent counts against us | 0.002 per m, same formula as `progression`, while they keep the ball in open play | Ro's call. Reason: `progression` alone pays for having the ball whoever is on top (estimated 2 to 3 per match, not measured). Checked on made-up states only; not yet seen in a game, because the 3v3 scene ends when they win the ball |
+| 2026-12-02 | Added `pass`: a pass of ours reaches a teammate, at a low weight | 0.002 per pass (first proposal 0.01 dropped) | Ro's call. 0.01 times an estimated 100 to 300 passes per match (estimate, not measured) could outweigh goals; forward passes are already paid by `progression`. Checked on a made-up sequence: pays on a pass, not on the same player's touches or on a regain |
+| 2026-12-02 | Result: totals with the new weights on the same 3 recorded scripted 3v3 attacks | Seed 1: 0.020 (no shot, no pass). Seed 2: 1.153 (goal; progression 0.134, shot 0.013, pass 0.006). Seed 3: 0.176 (no goal; progression 0.137, shot 0.034, pass 0.006). `opp_progression` 0 in all three | `rewards_video.py --seeds 1 2 3` on Ro's machine, rendered runs. Shot is now 10% to 25% of progression (was 1% to 4%); 3 passes per attack add about 4% |
+| 2026-12-02 | Reward module connected to the env wrapper | `OutfieldEnv.step` returns every term of `rewards.py` (keys: score, result, progression, opp_progression, shot, own_third_loss, duty, pass) in place of the `score` placeholder; `OutfieldEnv(rewards=Rewards(...))` sets weights and `duty_scale` | Ro's call. `docs/env_wrapper.md` §6 planned new terms as new keys. Code compiles; **not yet run on the engine** when this row was written |
+| 2026-12-02 | In the wrapper a shot is paid when the ball leaves the shooter's foot, not when the button is pressed | Kick event `left_foot` with a shot button | Judgment call: a press that never reaches the ball would otherwise be paid |
+| 2026-12-02 | `test_full_match_runs_and_replays` no longer pins the reward keys to `{"score"}` | Checks that `score` is present and every term is `float32[11]` | The old line asserted the placeholder and would fail with the real terms |
 
 ## Open (waiting on a person)
 
-- Raise the shot weight from 0.05 (proposed: 0.3)? **Ro**, then the team.
-- Add a completed-pass term (proposed: 0.01 per pass, team-shared)? **Ro**, then the team.
-- Which reward terms and weights does the team sign off? `docs/env_wrapper.md` says rewards need a team discussion first. **Team**.
+- Which reward terms and weights does the team sign off? `docs/env_wrapper.md` says rewards need a team discussion first. Current proposal (Ro): score 1, result 1, progression 0.002, opp_progression 0.002, shot 0.3, own_third_loss −0.03, duty 0.002, pass 0.002. **Team**.
 - Duty bonus size: the keeper reward pays 0.005 per step, the plan says 0.002 for outfield players. One scale or two? **Ro and Bernard**.
 - `test_equivalence` fails on Linux: record reference files per platform, or keep the test Mac-only? **Tejas**.
 - Add the OpenGL conda packages to `environment.yml` and `docker/Dockerfile`? **Tejas**.
 - The 3 wrapper tests that depend on how a random match unfolds: rewrite them to force the situation? **Rolando**.
 - GitHub collaborator invite: `docs/CONTEXT.md` says `crc9983` was not found; Ro's handle shows as `crc9983-cell`. **Tejas**.
+- Shots taken by the game's AI while it plays the ball for us (`ai_on_ball`) are not seen by the wrapper's kick log, so the `shot` term stays 0 in that phase. Detect them, or accept it? **Ro and Rolando**.

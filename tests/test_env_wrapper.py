@@ -34,7 +34,7 @@ def test_full_match_runs_and_replays():
         obs = env.reset()
         for _ in range(3100):  # 3000 steps of play; the whistle comes on the step after
             obs, rewards, term, trunc, info = env.step(random_actions(obs["masks"], rng))
-            assert set(rewards) == {"score"} and rewards["score"].shape == (11,)
+            assert "score" in rewards and all(v.shape == (11,) for v in rewards.values())
             if term or trunc:
                 break
         assert term and not trunc, "the final whistle of a full match is terminal"
