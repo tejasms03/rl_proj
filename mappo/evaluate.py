@@ -318,7 +318,7 @@ def ai_baseline(seeds: list[int]) -> dict:
             "outcomes": {o: outcomes.count(o) / len(results) for o in sorted(set(outcomes))}}
 
 
-def main() -> None:
+def main(argv=None) -> None:
     from mappo import config as C
     from mappo import presets
     from mappo.runner import Policy, Runner, make_eval_envs
@@ -329,8 +329,11 @@ def main() -> None:
     p.add_argument("--episodes", type=int, default=None)
     p.add_argument("--greedy", action="store_true")
     p.add_argument("--scene", help="evaluate this one scene (instead of the run's scene or scenario_mix)")
+    p.add_argument("--gate", action="store_true",
+                   help="the stage's gate check: run.gate_episodes games unless --episodes is given, and "
+                        "exit code 3 if the gate fails (so chained jobs stop)")
     p.add_argument("--set", nargs="*", default=[])
-    a = p.parse_args()
+    a = p.parse_args(argv)
     if a.checkpoint:
         import torch
         cfg = C.from_dict(torch.load(a.checkpoint, map_location="cpu", weights_only=False)["config"])
@@ -339,7 +342,7 @@ def main() -> None:
     cfg = C.apply_overrides(cfg, a.set)
     if a.scene:
         cfg.env.scenario, cfg.env.scenario_mix = a.scene, {}
-    episodes = a.episodes or cfg.run.eval_episodes
+    episodes = a.episodes or (cfg.run.gate_episodes if a.gate else cfg.run.eval_episodes)
     if a.baseline == "ai":
         print(json.dumps(ai_baseline([cfg.run.eval_seed + k for k in range(episodes)]), indent=2))
         return
@@ -356,9 +359,11 @@ def main() -> None:
         print(json.dumps(result, indent=2))
         gate = check_gate(cfg, by_scene(result))
         if gate is not None:
-            print(gate[1])
+            print(gate[1], flush=True)
     finally:
         envs.close()
+    if a.gate and gate is not None and not gate[0]:
+        raise SystemExit(3)
 
 
 if __name__ == "__main__":

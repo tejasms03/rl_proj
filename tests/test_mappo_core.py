@@ -871,3 +871,15 @@ def test_learner_threads_default_and_override(tmp_path, monkeypatch):
         assert rows[0]["threads"]["learner"] == 3 and "scenes" not in rows[0]
     finally:
         torch.set_num_threads(before)
+
+
+def test_evaluate_gate_mode_exits_3_when_the_gate_fails(capsys):
+    from mappo import evaluate as E
+    base = ["--preset", "mock", "--greedy", "--gate", "--episodes", "4", "--set", "run.eval_envs=2"]
+    E.main(base)                                              # the mock preset has no gate: plain evaluation
+    assert "GATE" not in capsys.readouterr().out
+    with pytest.raises(SystemExit) as stop:                   # the mock env scores no goals
+        E.main(base + ["run.gate=[{'metric': 'goal_rate', 'min': 0.5}]"])
+    assert stop.value.code == 3 and "GATE FAIL mock (greedy, 4 episodes; the gate needs 500): goals 0.0% >= 50% NO" in capsys.readouterr().out
+    E.main(base + ["run.gate=[{'metric': 'conceded_share', 'max': 0.4}]", "run.gate_episodes=4"])
+    assert "GATE PASS mock (greedy, 4 episodes): conceded 0.0% <= 40% ok" in capsys.readouterr().out
