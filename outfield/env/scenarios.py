@@ -2,7 +2,7 @@
 
 Importing this module registers our own scenes next to the game's built-in
 ones: the duty lab's `lab_*` scenes, `outfield_3v3` and the small-sided
-`ss_{n}v{m}_{attack|match}` scenes (smallsided.py).
+`ss_{n}v{m}_{attack|match|defend}` scenes (smallsided.py).
 """
 
 from __future__ import annotations
@@ -29,3 +29,9 @@ def is_full_match(name: str) -> bool:
         return True
     parsed = smallsided.parse(name)
     return parsed is not None and parsed[2] == "match"
+
+
+def is_defend_drill(name: str) -> bool:
+    """A small-sided `ss_*_defend` scene: one of their attacks per episode."""
+    parsed = smallsided.parse(name)
+    return parsed is not None and parsed[2] == "defend"

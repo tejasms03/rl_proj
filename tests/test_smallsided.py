@@ -7,7 +7,8 @@ import numpy as np
 import pytest
 
 from outfield.env import OutfieldEnv, random_actions, smallsided
-from outfield.env.scenarios import counts, is_full_match
+from outfield.env.env import _defend_outcome
+from outfield.env.scenarios import counts, is_defend_drill, is_full_match
 
 
 def test_every_name_registers_with_its_counts():
@@ -21,6 +22,9 @@ def test_every_name_registers_with_its_counts():
     assert smallsided.parse("ss_6v2_match") is None and smallsided.parse("outfield_3v3") is None
     assert smallsided.parse("ss_1v0_attack") == (1, 0, "attack")
     assert smallsided.parse("ss_1v0_match") is None and smallsided.parse("ss_2v1_match") is None
+    assert smallsided.parse("ss_1v1_defend") == (1, 1, "defend") and smallsided.parse("ss_2v0_defend") is None
+    assert is_defend_drill("ss_2v2_defend") and not is_defend_drill("ss_2v2_attack")
+    assert not is_defend_drill("academy_pass_and_shoot_with_keeper")
 
 
 def _play(env, seed, steps, rng_seed=0):
@@ -182,5 +186,159 @@ def test_fetch_share_and_ball_stats():
             env.reset(seed=None if k else 7)
             draws.append(env.adapter.fetch_first_touch)
         assert 0 < sum(draws) < 20, "p = 0.5 mixes fetched and free episodes"
+    finally:
+        env.close()
+
+
+M = np.array([54.4, 83.6])
+
+
+def test_attack_2v1_layout_over_the_whole_half():
+    env = OutfieldEnv("ss_2v1_attack", seed=1, ai_on_ball=False,
+                      config={"ss_start_x": [0.0, 0.85], "ss_start_y": [-0.3, 0.3]})
+    try:
+        xs = []
+        for seed in range(1, 9):
+            obs = env.reset(seed=seed)
+            raw = env.raw_list[0]
+            ball, us, them = raw["ball"][:2], raw["left_team"][:, :2], raw["right_team"][:, :2]
+            assert obs["present"].sum() == 3 and len(us) == 3 and len(them) == 2
+            assert 0.0 <= ball[0] <= 0.85 and -0.3 <= ball[1] <= 0.3
+            assert 0.5 < np.hypot(*((us[1] - ball) * M)) < 1.6 and us[1, 0] < ball[0], "starter ~1 m behind the ball"
+            assert us[2, 0] <= ball[0] + 0.03 and abs(us[2, 1]) <= 0.42, "second attacker behind the ball, on the pitch"
+            assert np.hypot(*((us[2] - ball) * M)) > 5.0, "and not on top of the starter"
+            assert ball[0] < them[1, 0] < 1.0 and abs(them[1, 1]) < 0.15, "defender goal-side and central"
+            xs.append(ball[0])
+        assert np.ptp(xs) > 0.2, "the start depth varies per episode"
+    finally:
+        env.close()
+
+
+@pytest.mark.parametrize("scene", ["ss_1v1_defend", "ss_2v2_defend", "ss_3v2_defend"])
+def test_defend_layout(scene):
+    n, m, _ = smallsided.parse(scene)
+    assert counts(scene) == (n + 1, m + 1)
+    env = OutfieldEnv(scene, seed=1, ai_on_ball=False)
+    try:
+        depths = []
+        for seed in range(1, 9):
+            obs = env.reset(seed=seed)
+            raw = env.raw_list[0]
+            ball, us, them = raw["ball"][:2], raw["left_team"][:, :2], raw["right_team"][:, :2]
+            assert obs["present"].sum() == n + 1 and obs["present"][:n + 1].all()
+            assert len(us) == n + 1 and len(them) == m + 1
+            d_goal = (ball[0] + 1.0) * 54.4
+            assert 15.0 <= d_goal <= 35.0, "the ball starts 15-35 m from our goal line"
+            assert them[0, 0] > 0.9 and us[0, 0] < -0.9, "keepers in their goals"
+            gap = (them[1] - ball) * M
+            assert 0.5 < np.hypot(*gap) < 1.6 and gap[0] > 0, "their first attacker on the ball, on the far side from our goal"
+            assert (them[1:, 0] < 0).all(), "every attacker in our half"
+            assert (them[2:, 0] >= ball[0] - 0.03).all(), "the others level with or behind the ball"
+            assert (us[1:, 0] < ball[0] - 0.03).all() and (us[1:, 0] > -1.0).all(), "our defenders goal-side"
+            depths.append(d_goal)
+        assert np.ptp(depths) > 4.0, "the start depth varies per episode"
+    finally:
+        env.close()
+    with pytest.raises(ValueError):
+        OutfieldEnv(scene, seed=1, config={"ss_start_x": 0.3}).reset(seed=1)
+
+
+def _defend_policy(kind):
+    """idle: our defenders stand still; slide: they sprint at the ball and slide when close."""
+    from outfield.env import actions as act
+
+    def policy(raw, obs, rng):
+        a = random_actions(obs["masks"], rng)
+        ball = np.asarray(raw["ball"][:2]) * act.METRES
+        for i in range(1, len(raw["left_team"])):
+            d = ball - np.asarray(raw["left_team"][i][:2]) * act.METRES
+            a["ball"][i] = a["defend"][i] = a["move"][i] = 0
+            if kind == "slide":
+                a["move"][i], a["speed"][i] = act.direction_index(d[0], d[1]), 1
+                a["defend"][i] = 3 if obs["masks"]["defend"][i, 3] and np.hypot(*d) < 3.0 else 0
+        return a
+    return policy
+
+
+def test_defend_endings_outcomes_and_flags():
+    """Every ending of a defend drill, each with its outcome and terminated / truncated."""
+    seen = {}
+    for kind in ("idle", "slide"):
+        env = OutfieldEnv("ss_1v1_defend", seed=1, ai_on_ball=False)
+        policy, rng = _defend_policy(kind), np.random.default_rng(0)
+        try:
+            for seed in range(1, 41):
+                obs = env.reset(seed=seed)
+                for step in range(1, 400):
+                    obs, rewards, term, trunc, info = env.step(policy(env.raw_list[0], obs, rng))
+                    if term or trunc:
+                        break
+                raw, outcome = info["raw"][0], info["outcome"]
+                assert term != trunc and step <= 301
+                assert outcome in ("goal_against", "won_ball", "foul", "out_of_play", "time"), outcome
+                assert trunc == (outcome == "time"), "only the 30 s limit truncates"
+                assert not rewards["attack_fail"].any(), "attack_fail is for attack drills"
+                if outcome == "goal_against":
+                    assert rewards["goal"][1] == -1.0 and not rewards["goal"][2:].any()
+                elif outcome == "won_ball":
+                    assert raw["ball_owned_team"] == 0 and raw["game_mode"] == 0
+                elif outcome == "foul":
+                    assert raw["game_mode"] in (3, 6)
+                elif outcome == "out_of_play":
+                    assert raw["game_mode"] != 0
+                else:
+                    assert raw["steps_left"] <= 0 and step == 301
+                seen[outcome] = seen.get(outcome, 0) + 1
+                done_kind = {"idle": {"goal_against", "out_of_play", "time"}, "slide": {"won_ball", "foul"}}[kind]
+                if done_kind <= set(seen):
+                    break
+        finally:
+            env.close()
+    assert set(seen) == {"goal_against", "won_ball", "foul", "out_of_play", "time"}, seen
+
+
+def test_defend_outcome_rules():
+    def raw(mode=0, owner=-1, left=100):
+        return {"game_mode": mode, "ball_owned_team": owner, "steps_left": left}
+    assert _defend_outcome(raw(), -1, 1, 1) == "goal_against"
+    assert _defend_outcome(raw(left=0), 0, 1, 1) == "time"
+    assert _defend_outcome(raw(owner=0), 0, 0, 1) == "won_ball"
+    assert _defend_outcome(raw(mode=3), 0, 1, 1) == "foul" and _defend_outcome(raw(mode=6), 0, -1, 1) == "foul"
+    assert _defend_outcome(raw(mode=3), 0, 0, 0) == "out_of_play", "a free kick to us is just a stoppage"
+    for mode in (2, 4, 5):
+        assert _defend_outcome(raw(mode=mode), 0, 1, 1) == "out_of_play"
+
+
+def test_defend_replays_the_same_seed():
+    env = OutfieldEnv("ss_2v2_defend", seed=1, ai_on_ball=False)
+    try:
+        a, b = _play(env, 5, 120), _play(env, 5, 120)
+        assert a[0] == b[0] and a[-1] == b[-1], "same seed, same game"
+        assert _play(env, 6, 120)[-1] != a[-1]
+    finally:
+        env.close()
+
+
+@pytest.mark.parametrize("scene", ["academy_pass_and_shoot_with_keeper", "academy_run_pass_and_shoot_with_keeper"])
+def test_academy_pass_and_shoot_scenes_run_through_the_wrapper(scene):
+    assert counts(scene) == (3, 2) and not is_full_match(scene) and not is_defend_drill(scene)
+    env = OutfieldEnv(scene, seed=1, ai_on_ball=False)
+    try:
+        outcomes = set()
+        for seed in (1, 2, 3, 4):
+            obs = env.reset(seed=seed)
+            raw = env.raw_list[0]
+            assert obs["present"].sum() == 3 and obs["present"][:3].all() and obs["actor"].shape == (11, 960)
+            assert len(raw["left_team"]) == 3 and len(raw["right_team"]) == 2
+            assert raw["ball"][0] == pytest.approx(0.7, abs=0.01), "the ball starts by our wide player"
+            assert not obs["masks"]["move"][3:, 1:].any(), "absent slots can only idle"
+            steps, term, trunc, info, rewards, _ = _play(env, seed, 450, rng_seed=seed)
+            assert (term or trunc) and steps <= 401
+            assert info["overridden"][0], "our keeper is left to the game's AI"
+            assert info["outcome"] in ("goal_for", "goal_against", "lost_ball", "won_ball", "out_of_play", "time")
+            assert trunc == (info["outcome"] == "time"), "the 40 s limit is a truncation"
+            assert not rewards["goal"][3:].any(), "absent slots get nothing"
+            outcomes.add(info["outcome"])
+        assert _play(env, 9, 80)[-1] == _play(env, 9, 80)[-1], "same seed replays"
     finally:
         env.close()

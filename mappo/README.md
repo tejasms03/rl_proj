@@ -44,7 +44,7 @@ Each run writes `runs/<preset>/<date>_s<seed>/`: `config.json`, `metrics.jsonl` 
 | `mock_env.py` | a fast stand-in for `VecEnv` with a learnable task, for tests | §8 M1 |
 | `ablate.py` | runs a grid of settings and writes a results table | §8 M6 |
 
-Wrapper additions (allowed by the plan's ground rules, documented in `docs/env_wrapper.md`): `outfield/env/rewards.py` (reward keys), `outfield/env/smallsided.py` (`ss_{n}v{m}_{attack|match}` scenes), `info["executed"]` in `outfield/env/actions.py`, and `scenarios.is_full_match` for `ss_*_match`.
+Wrapper additions (allowed by the plan's ground rules, documented in `docs/env_wrapper.md`): `outfield/env/rewards.py` (reward keys), `outfield/env/smallsided.py` (`ss_{n}v{m}_{attack|match|defend}` scenes), `info["executed"]` in `outfield/env/actions.py`, and `scenarios.is_full_match` for `ss_*_match`.
 
 ## Things to know
 

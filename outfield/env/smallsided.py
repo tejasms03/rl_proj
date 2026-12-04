@@ -1,6 +1,7 @@
 """Small-sided scenes plus keepers (docs/mappo_plan.md §3): attack mode takes 1 to 5 of
 our outfield players against 0 to 5 of theirs (ss_1v0_attack = one attacker v their
-keeper); match mode 2 to 5 a side.
+keeper); match mode 2 to 5 a side; defend mode 1 to 5 of our defenders against 1 to 5 of
+their attackers.
 
 Names: ss_{n}v{m}_{mode}. n = our outfield players, m = theirs, mode:
     attack   one attack per episode, as outfield_3v3: ball at our midfielder;
@@ -11,6 +12,12 @@ Names: ss_{n}v{m}_{mode}. n = our outfield players, m = theirs, mode:
              restarts after goals and outs; the time limit (120 s) is a real
              final whistle (terminated, see scenarios.is_full_match). Offside on
              from 4 a side.
+    defend   one of THEIR attacks per episode (n = our defenders, m = their attackers):
+             their first attacker starts on the ball in our half, 15-35 m from our goal;
+             our defenders start goal-side, between the ball and our goal; their other
+             attackers spread level with or behind the ball for passes. The game's AI
+             attacks. Ends when they score, we win the ball, the ball goes out or play
+             stops for a foul (terminated), or after 30 s (truncated). Offside off.
 
 Every combination is registered at import (as sys.modules entries, like the
 duty lab), so the names work in VecEnv workers too. Our team is always the
@@ -24,10 +31,13 @@ left team. Options through the env config (OutfieldEnv(config={...})):
                     layout is squeezed into the space left (attackers behind the ball,
                     defenders between it and their goal); the starter keeps his ~1 m gap
                     to the ball (closer, even the game's AI dithers). Default -0.02, as before.
+                    Defend mode: the ball's x in OUR frame (-1 our goal line, 0 halfway), a
+                    number or [lo, hi]; default [-0.72, -0.36], 15-35 m from our goal line.
     ss_start_y      attack mode: the ball's y in pitch units (|y| < 0.42), a number or [lo, hi]
                     for a uniform draw per episode (drawn after ss_start_x). The starter and
                     the other attackers shift with it (kept within |y| <= 0.40); defenders
-                    stay goal-central. Default 0.0.
+                    stay goal-central. Default 0.0. Defend mode: the same for their attack
+                    (our defenders stay on the line from the ball to our goal).
     ss_support      attack mode: [dx, dy] in pitch units, or None (default, off). One of our
                     wide players, picked at random, starts close and open instead: dx ahead
                     of the ball and dy to his own side of it (not squeezed, no jitter), wider
@@ -48,7 +58,8 @@ from gfootball.scenarios import (Team, e_PlayerRole_CB, e_PlayerRole_CF, e_Playe
 
 SIZES = range(2, 6)                         # match mode, both sides
 ATTACK_OURS, ATTACK_THEIRS = range(1, 6), range(0, 6)
-MODES = ("attack", "match")
+DEFEND_OURS, DEFEND_THEIRS = range(1, 6), range(1, 6)
+MODES = ("attack", "match", "defend")
 ATTACK_STEPS = 300
 MATCH_STEPS = 1200
 DEFAULT_DIFFICULTY = 0.05
@@ -84,6 +95,13 @@ MATCH = {
         ("CF", -0.15, 0.05)],
 }
 KICKOFF_SPOT = (0.0, 0.02)
+# defend mode, our frame. Their attackers: (role, dx from the ball, dy from the ball); the first
+# starts on the ball (his ~1 m gap on the far side from our goal), the rest spread for passes.
+RAIDERS = [("CF", 0.02, 0.0), ("RM", 0.04, 0.18), ("LM", 0.04, -0.18), ("CM", 0.14, 0.0), ("CM", 0.12, 0.30)]
+# Our defenders: (role, f, dy): f of the way from the ball to our goal's centre, then dy sideways.
+# Jitter (<= 0.02) never takes the nearest (f = 0.30 of >= 15 m) past the ball.
+GUARDS = [("CB", 0.40, 0.0), ("CB", 0.50, 0.10), ("CB", 0.50, -0.10), ("CM", 0.30, 0.16), ("CM", 0.30, -0.16)]
+DEFEND_START_X = (-0.72, -0.36)   # the ball 15-35 m from our goal line (x = -1 + d / 54.4)
 
 
 def name(n: int, m: int, mode: str) -> str:
@@ -92,7 +110,7 @@ def name(n: int, m: int, mode: str) -> str:
 
 def sizes(mode: str) -> tuple[range, range]:
     """(our outfield counts, theirs) the mode supports."""
-    return (ATTACK_OURS, ATTACK_THEIRS) if mode == "attack" else (SIZES, SIZES)
+    return {"attack": (ATTACK_OURS, ATTACK_THEIRS), "defend": (DEFEND_OURS, DEFEND_THEIRS)}.get(mode, (SIZES, SIZES))
 
 
 def parse(scene: str) -> tuple[int, int, str] | None:
@@ -142,6 +160,46 @@ def _squeeze(start: float):
     return lambda x: start + (x - BALL_X) * k
 
 
+def _draw(value, rng) -> float:
+    """A number, or [lo, hi] for a uniform draw."""
+    if isinstance(value, (list, tuple)):
+        return rng.uniform(float(value[0]), float(value[1]))
+    return float(value)
+
+
+def _build_defend(builder, n: int, m: int, rng, jitter: float) -> None:
+    """One of their attacks on our goal. Right-team spots go in that team's own frame, which
+    is ours turned half a circle: (x, y) -> (-x, -y)."""
+    config = builder.config()
+    config.game_duration = ATTACK_STEPS
+    config.offsides = bool(_option(builder, "ss_offsides", False))
+    config.end_episode_on_score = True
+    config.end_episode_on_out_of_play = True
+    config.end_episode_on_possession_change = True
+    bx = _draw(_option(builder, "ss_start_x", DEFEND_START_X), rng)
+    by = _draw(_option(builder, "ss_start_y", 0.0), rng)
+    if not -0.95 < bx < 0.0:
+        raise ValueError(f"defend mode: ss_start_x must be in our half (-0.95, 0), got {bx}")
+    if not -Y_EDGE < by < Y_EDGE:
+        raise ValueError(f"ss_start_y must be inside the pitch (|y| < {Y_EDGE}), got {by}")
+    keep = lambda y: max(-Y_KEEP, min(Y_KEEP, y))  # noqa: E731
+    builder.SetBallPosition(bx, by)
+    builder.SetTeam(Team.e_Left)
+    builder.AddPlayer(-1.0, 0.0, e_PlayerRole_GK)
+    for role, f, dy in GUARDS[:n]:
+        x = bx + f * (-1.0 - bx) + rng.uniform(-jitter, jitter)
+        y = by * (1.0 - f) + dy + rng.uniform(-jitter, jitter)
+        builder.AddPlayer(max(-0.98, x), keep(y), ROLE[role])
+    builder.SetTeam(Team.e_Right)
+    builder.AddPlayer(-1.0, 0.0, e_PlayerRole_GK)
+    role, dx, dy = RAIDERS[0]
+    builder.AddPlayer(-(bx + dx), -(by + dy), ROLE[role])  # on the ball: no jitter, same gap
+    for role, dx, dy in RAIDERS[1:m]:
+        x = bx + dx + rng.uniform(-jitter, jitter)
+        y = by + dy + rng.uniform(-jitter, jitter)
+        builder.AddPlayer(-x, -keep(y), ROLE[role])
+
+
 def _build(n: int, m: int, mode: str):
     def build_scenario(builder):
         config = builder.config()
@@ -149,6 +207,9 @@ def _build(n: int, m: int, mode: str):
         jitter = float(_option(builder, "ss_jitter", 0.02))
         config.right_team_difficulty = float(_option(builder, "ss_difficulty", DEFAULT_DIFFICULTY))
         config.deterministic = False
+        if mode == "defend":
+            _build_defend(builder, n, m, rng, jitter)
+            return
         if mode == "attack":
             config.game_duration = ATTACK_STEPS
             config.offsides = bool(_option(builder, "ss_offsides", False))

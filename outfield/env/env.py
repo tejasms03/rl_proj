@@ -24,7 +24,10 @@ Interface (docs/env_wrapper.md):
   info             overridden bool[11], executed {head: bool[11]},
                    duty_ok / duty_strict float32[11] (1 met,
                    0 not, NaN doesn't apply), duty_active int[11], duty_target
-                   float32[11, 2] (duties.py), kicks (events), outcome, plan, raw
+                   float32[11, 2] (duties.py), kicks (events), outcome, plan, raw.
+                   outcome (None until the episode ends): goal_for, goal_against, time,
+                   out_of_play (any stoppage), lost_ball, won_ball; defend drills
+                   (ss_*_defend) also foul: see _defend_outcome
 """
 
 from __future__ import annotations
@@ -40,7 +43,7 @@ from outfield.env import instructions as ins
 from outfield.env import observation as ob
 from outfield.env import rewards as rw
 from outfield.env.possession import Possession
-from outfield.env.scenarios import counts, is_full_match
+from outfield.env.scenarios import counts, is_defend_drill, is_full_match
 
 N = 11
 OBS_SIZE = ob.ACTOR_SIZE + ins.SIZE
@@ -67,6 +70,7 @@ class OutfieldEnv:
                 f"setting ({ticks}) would silently keep the first. Use another process.")
         _ENGINE_TICKS = ticks
         self.n_left, self.n_right = counts(scenario)
+        self.defend_drill = is_defend_drill(scenario)
         self.present = np.zeros(N, bool)
         self.present[:self.n_left] = True
         self.keeper_agent = keeper == "agent"
@@ -142,6 +146,7 @@ class OutfieldEnv:
         self.raw_list = raw_list
         self.steps += 1
         raw = raw_list[0]
+        had_it = self.possession.last  # the last team on the ball before this step
         self.possession(raw)
         obs = self._observe(pressed, instructions)
 
@@ -149,6 +154,10 @@ class OutfieldEnv:
         delta = (score[0] - self.score[0]) - (score[1] - self.score[1])
         self.score = score
         timed_out = raw["steps_left"] <= 0
+        if self.defend_drill and int(raw["ball_owned_team"]) == 0:
+            # We have the ball: their attack is over. The engine ends the episode itself when
+            # the ball changes teams, but not if ours get to it before they ever had it.
+            done = True
         terminated = bool(done and (not timed_out or is_full_match(self.scenario)))
         truncated = bool(done and not terminated)
         view = dict(raw, ball_owned_team=self.possession.owner[0],
@@ -156,8 +165,13 @@ class OutfieldEnv:
         duty_ok, duty_strict, duty_active, duty_target = self.duties(
             view, self.manager_part, self.present, self.formation)
         whistle = bool(done and timed_out and is_full_match(self.scenario))
-        outcome = _outcome(raw, delta, self.possession.team) if done else None
-        attack_failed = terminated and outcome in ("lost_ball", "out_of_play")
+        if not done:
+            outcome = None
+        elif self.defend_drill:
+            outcome = _defend_outcome(raw, delta, self.possession.team, had_it)
+        else:
+            outcome = _outcome(raw, delta, self.possession.team)
+        attack_failed = terminated and not self.defend_drill and outcome in ("lost_ball", "out_of_play")
         rewards = {"score": np.where(self.present, float(delta), 0.0).astype(np.float32),
                    **self.reward_terms(raw, self.possession.team, self.present, delta, whistle,
                                        kicks, duty_ok, attack_failed, terminated)}
@@ -239,4 +253,27 @@ def _outcome(raw, delta, possession_team) -> str:
         return "out_of_play"
     if raw["ball_owned_team"] == 1 or possession_team == 1:
         return "lost_ball"
+    if raw["ball_owned_team"] == 0:
+        return "won_ball"  # they had it first, we took it: the engine ends a drill on any change of team
+    return "other"
+
+
+FREE_KICK_MODES = (3, 6)  # the engine's e_GameMode: free kick, penalty
+
+
+def _defend_outcome(raw, delta, possession_team, had_it) -> str:
+    """Defend drills (ss_*_defend), one of their attacks: goal_against; won_ball (one of ours,
+    keeper included, has it); foul (play stopped for a free kick or penalty while they were
+    the last team on the ball: the raw observation doesn't say who the kick goes to, and the
+    team with the ball is the one fouled); out_of_play (any other stoppage); time."""
+    if delta < 0:
+        return "goal_against"
+    if delta > 0:
+        return "goal_for"
+    if raw["steps_left"] <= 0:
+        return "time"
+    if raw["game_mode"] != 0:
+        return "foul" if int(raw["game_mode"]) in FREE_KICK_MODES and had_it == 1 else "out_of_play"
+    if raw["ball_owned_team"] == 0 or possession_team == 0:
+        return "won_ball"
     return "other"

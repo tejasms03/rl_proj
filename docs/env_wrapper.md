@@ -21,7 +21,22 @@ env.close()
 venv = VecEnv(8, scenario="11_vs_11_easy_stochastic", seeds=range(8))  # one game per process
 ```
 
-**Small-sided scenes** (`outfield/env/smallsided.py`): `ss_{n}v{m}_attack` and `ss_{n}v{m}_match` for n, m = 2…5 outfield players a side, plus keepers. Attack: one attack per episode, as `outfield_3v3` (30 s limit = truncated). Match: kickoff at the centre, play restarts after goals and outs, 120 s = a real final whistle (terminated). Options through `config=`: `ss_difficulty` (the opponent AI's level, default 0.05), `ss_duration` (match steps), `ss_offsides`, `ss_jitter`.
+**Small-sided scenes** (`outfield/env/smallsided.py`): `ss_{n}v{m}_attack` (n = 1…5 of ours v m = 0…5 of theirs) and `ss_{n}v{m}_match` (n, m = 2…5 outfield players a side), plus keepers. Attack: one attack per episode, as `outfield_3v3` (30 s limit = truncated). Match: kickoff at the centre, play restarts after goals and outs, 120 s = a real final whistle (terminated). Options through `config=`: `ss_difficulty` (the opponent AI's level, default 0.05), `ss_duration` (match steps), `ss_offsides`, `ss_jitter`.
+
+**Defend drills** (added 2026-12-03): `ss_{n}v{m}_defend`, n = our defenders (1…5), m = their attackers (1…5), plus keepers. One of *their* attacks per episode: their first attacker starts on the ball in our half, 15–35 m from our goal line (`ss_start_x` in our frame, default `[-0.72, -0.36]`; `ss_start_y` as in attack mode); our defenders start goal-side on the line from the ball to our goal; their other attackers spread level with or behind the ball. The game's AI attacks at `ss_difficulty`; offside off. Endings and `info["outcome"]`: `goal_against`, `won_ball` (one of ours, keeper included, has the ball), `foul` (free kick or penalty while they were the last team on the ball), `out_of_play` (any other stoppage), all terminated; `time` (30 s) truncated. If ours get to the ball before they ever had it, the wrapper ends the episode as `won_ball` (the engine only ends on a change of team).
+
+**Curriculum scene list** (stage table in `outfield/checkpoint_log.md`):
+
+| Scene | Players (ours v theirs, keepers included) | Ends on |
+|---|---|---|
+| `ss_1v0_attack` | 2 v 1 | goal, their keeper has the ball, stoppage (terminated); 30 s (truncated) |
+| `ss_2v1_attack` | 3 v 2 | goal, lost ball, stoppage (terminated); 30 s (truncated) |
+| `academy_pass_and_shoot_with_keeper` | 3 v 2 | as above, 40 s limit. Their defender starts 2.7 m from the ball, beside our wide player; our second player is open in the centre |
+| `academy_run_pass_and_shoot_with_keeper` | 3 v 2 | as above, 40 s limit. Their defender starts ~17 m from the ball, in the centre |
+| `ss_1v1_defend`, `ss_2v2_defend` | 2 v 2, 3 v 3 | goal against, won ball, foul, stoppage (terminated); 30 s (truncated) |
+| `ss_3v3_match` | 4 v 4 | final whistle at 120 s (terminated) |
+
+In the academy scenes (GRF's own) the engine also ends the episode when *we* take the ball off them after they had it first: outcome `won_ball`.
 
 Run from the repo root with the `grf` env and `PYTHONPATH=.`. Tests: `pytest tests/test_env_*.py`. Speed: `python -m outfield.env.bench`.
 
