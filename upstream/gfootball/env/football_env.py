@@ -217,6 +217,10 @@ class FootballEnv(gym.Env):
     """rl_project phase 0: mid-game stat change, side is 'left' or 'right'."""
     self._env.set_player_stats(side == 'left', player, stats)
 
+  def get_last_commands(self, side):
+    """rl_project (2026-12-03): FootballEnvCore.get_last_commands, side 'left' or 'right'."""
+    return self._env.get_last_commands(side == 'left')
+
   def set_team_tactics(self, side, tactics):
     """rl_project (2026-12-03): game AI team tactics mid-game, side 'left' or
     'right' (FootballEnvCore.set_team_tactics; {} clears)."""

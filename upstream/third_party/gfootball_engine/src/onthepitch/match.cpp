@@ -866,6 +866,20 @@ bool Match::SetPlayerStats(int team_id, int index, const std::vector<float> &sta
   return false;
 }
 
+std::vector<float> Match::GetLastCommands(int team_id) {
+  DO_VALIDATION;
+  std::vector<float> out;
+  std::vector<Player *> players;
+  teams[team_id]->GetAllPlayers(players);
+  for (auto player : players) {
+    DO_VALIDATION;
+    if (player->CastHumanoid() == NULL) continue;
+    for (float v : player->CastHumanoid()->lastCommand) out.push_back(v);
+    out.push_back(player->ExternalControllerActive() ? 1.0f : 0.0f);
+  }
+  return out;
+}
+
 bool Match::SetTeamTactic(int team_id, const std::string &name, float value) {
   DO_VALIDATION;
   TeamAIController *c = teams[team_id]->GetController();

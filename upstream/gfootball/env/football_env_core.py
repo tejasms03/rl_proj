@@ -435,6 +435,22 @@ class FootballEnvCore(object):
       if not self._env.set_team_tactic(left_team, name, float(value)):
         raise ValueError('Engine rejected team tactic %r' % (name,))
 
+  # rl_project (2026-12-03): imitation labels. Columns of get_last_commands.
+  COMMAND_COLUMNS = ('function_type', 'use_movement', 'dir_x', 'dir_y',
+                     'velocity', 'n_choices', 'external')
+  FUNCTION_TYPES = ('none', 'movement', 'ball_control', 'trap', 'short_pass',
+                    'long_pass', 'high_pass', 'header', 'shot', 'deflect',
+                    'catch', 'interfere', 'trip', 'sliding', 'special')
+
+  def get_last_commands(self, left_team):
+    """rl_project: per player (observation order) the last command its
+    controller chose: COMMAND_COLUMNS; function_type indexes FUNCTION_TYPES,
+    direction in the engine frame, n_choices counts choices so far (a new
+    choice this step when it went up), external = 1 when an agent / human
+    controller was active (0 = the game's AI chose)."""
+    v = np.asarray(self._env.get_last_commands(left_team), np.float32)
+    return v.reshape(-1, len(self.COMMAND_COLUMNS))
+
   def _convert_players_observation(self, players, name, result):
     """Converts internal players representation to the public one.
 
