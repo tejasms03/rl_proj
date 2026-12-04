@@ -37,7 +37,9 @@ CHECKS = [("deep", "high", "line_height_def_m"), ("narrow", "wide", "width_def_m
           ("narrow", "wide", "width_att_m"), ("press_low", "press_high", "press_dist_m")]
 
 
-def play(style: str, seed: int, out: str) -> dict:
+def play(style: str, seed: int, out: str, extra: dict | None = None) -> dict:
+    if extra:
+        STYLES.update(extra)
     from grf_tools.matchstats import _is_shot
     from outfield.env import OutfieldEnv
 
@@ -106,7 +108,7 @@ def summarize(out: Path) -> str:
     keys = ("gd", "line_height_def_m", "line_height_att_m", "team_length_def_m", "width_def_m",
             "width_att_m", "press_dist_m", "regain_x_m", "possession")
     lines = ["| style | n | " + " | ".join(keys) + " |", "|---|---|" + "---|" * len(keys)]
-    for s in STYLES:
+    for s in sorted({k[0] for k in vals}, key=lambda x: (x not in STYLES, x)):
         if (s, "gd") not in vals:
             continue
         lines.append(f"| {s} | {ms(vals[s, 'gd'])[2]} | " + " | ".join(
@@ -133,13 +135,17 @@ def main():
     p.add_argument("--jobs", type=int, default=6)
     p.add_argument("--out", default="runs/engine_styles")
     p.add_argument("--summary", action="store_true")
+    p.add_argument("--extra", default=None, help="JSON file {name: tactics} added to STYLES")
     a = p.parse_args()
+    if a.extra:
+        STYLES.update(json.loads(Path(a.extra).read_text()))
     out = Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
     if not a.summary:
         done = {(r["style"], r["seed"]) for r in map(json.loads, open(out / "matches.jsonl"))} \
             if (out / "matches.jsonl").exists() else set()
-        jobs = [(s, k, str(out)) for k in a.seeds for s in a.styles if (s, k) not in done]
+        extra = json.loads(Path(a.extra).read_text()) if a.extra else None
+        jobs = [(s, k, str(out), extra) for k in a.seeds for s in a.styles if (s, k) not in done]
         ctx = multiprocessing.get_context("spawn")
         with concurrent.futures.ProcessPoolExecutor(a.jobs, mp_context=ctx) as pool:
             for r in pool.map(_run, jobs):
