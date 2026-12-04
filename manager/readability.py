@@ -72,7 +72,7 @@ def play(theirs: str, seed: int, window: int, scenario: str) -> dict:
             owned[t] += 1
         if steps % window == 0:
             b = scout._rows()
-            w = {"index": steps // window - 1, "valid": scout.valid(),
+            w = {"index": steps // window - 1, "valid": bool(scout.valid()),
                  "open_share": round(float(b[:, 0].mean()), 3)}
             if w["valid"]:
                 w["features"] = [round(float(v), 5) for v in scout.features()]

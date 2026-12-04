@@ -73,7 +73,7 @@ def test_no_opponent_possession_is_finite():
     assert f.shape == (len(FEATURE_NAMES),) and f.dtype == np.float32
     assert np.all(np.isfinite(f))
     assert f[IDX["their_possession"]] == 0.0
-    assert s.valid()
+    assert s.valid() is True  # a plain bool: record writes it to JSON
     short = run([raw(team=0)] * 100)
     assert np.all(np.isfinite(short.features())) and not short.valid()
     restarts = run([raw(team=0, mode=2)] * 300)

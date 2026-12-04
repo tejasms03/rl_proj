@@ -136,7 +136,7 @@ class Scout:
 
     def valid(self) -> bool:
         b = self._rows()
-        return len(b) > 0 and b[:, _OPEN].sum() >= MIN_OPEN * self.window
+        return bool(len(b) > 0 and b[:, _OPEN].sum() >= MIN_OPEN * self.window)
 
     def features(self) -> np.ndarray:
         b = self._rows()
