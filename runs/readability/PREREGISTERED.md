@@ -11,7 +11,7 @@ time are written here before `fit`.
 - Ours (left): `ScriptedTeam(dials=True)` + `FixedPlan(ours)`, `ours` drawn per match with
   `np.random.default_rng(seed)`.
 - 20 matches per style, seeds 1001-1120 (style index × 20 + k + 1001), each seed once.
-- `11_vs_11_stochastic`, `ball_magnet: True`, `ai_difficulty` 0.6 both sides.
+- `11_vs_11_stochastic`, `ball_magnet: True`, `ai_difficulty` 0.6 both sides (TwoTeamEnv default; `record` asserts left == right and saves both values per match).
 - Window 300 steps (30 s), non-overlapping, 10 per match. Valid if ≥ 50% of its steps are
   open play (`game_mode == 0`). Passes count when the new owner is held ≥ 3 steps (0.3 s).
 

@@ -56,6 +56,9 @@ def play(theirs: str, seed: int, window: int, scenario: str) -> dict:
     ours = our_tactic(seed)
     env = TwoTeamEnv(scenario, seed=seed, config={"ball_magnet": True},
                      left=dict(sampler=FixedPlan(ours)), right=dict(sampler=FixedPlan(theirs)))
+    # the difficulty scales every player's stats on that team: both sides must be equal
+    diff = (env.config["left_team_difficulty"], env.config["right_team_difficulty"])
+    assert diff[0] == diff[1], f"unequal team difficulty {diff}"
     obs = env.reset(seed=seed)
     teams, info = (ScriptedTeam(dials=True), ScriptedTeam(dials=True)), (None, None)
     scout = Scout(window)
@@ -81,7 +84,7 @@ def play(theirs: str, seed: int, window: int, scenario: str) -> dict:
             break
     env.close()
     s = raw["score"]
-    return {"theirs": theirs, "ours": ours, "seed": seed, "window": window,
+    return {"theirs": theirs, "ours": ours, "seed": seed, "window": window, "difficulty": list(diff),
             "goals_for": int(s[0]), "goals_against": int(s[1]),
             "possession": round(owned[0] / max(1, sum(owned)), 3), "steps": steps,
             "secs": round(time.time() - t0, 1), "windows": windows}
