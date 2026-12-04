@@ -18,6 +18,10 @@ from dataclasses import dataclass, field
 @dataclass
 class EnvCfg:
     scenario: str = "ss_3v3_attack"
+    scenario_mix: dict = field(default_factory=dict)   # {scene: weight}: train on several scenes at once.
+                                      # Worker k keeps one scene for life (weighted round-robin,
+                                      # outfield.env.vec.assign_scenes); empty = `scenario` alone
+    scene_config: dict = field(default_factory=dict)   # {scene: {options}} on top of `config` for that scene
     n_envs: int = 8
     seed: int = 1                     # training game k uses seed * 1000 + k
     ai_on_ball: bool = False
@@ -86,6 +90,9 @@ class RewardCfg:
     fade_start: int = 0               # env steps before the shaping fade starts
     fade_steps: int = 50_000_000      # env steps for shaping to fall from 1 to 0 (0 = never fade)
     duty_potential: bool = False      # reserved: potential-based duty term (ablation)
+    by_scene: dict = field(default_factory=dict)   # {scene: {key: weight}}: that scene's own reward set
+                                      # in a scenario_mix run (its drill's row of the reward table);
+                                      # scenes not listed use keys / weights above
 
 
 @dataclass
@@ -112,6 +119,8 @@ class RunCfg:
     gate_refs: dict = field(default_factory=dict)  # reference numbers for "ref" conditions, e.g. stage 2's
                                       # goal rate: --set run.gate_refs.stage2_goals=0.64
     gate_episodes: int = 500          # episodes the gate is defined on (fewer: the line says so)
+    torch_threads: int = 0            # the learner's torch threads; 0 = min(8, cores // 6), at least 1
+                                      # (env workers always run single-threaded)
     debug: bool = False               # assert legal sampled actions and finite outputs
     tensorboard: bool = True
 

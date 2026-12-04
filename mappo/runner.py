@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import datetime as dt
 import json
+import os
 import pickle
 import random
 import time
@@ -23,7 +24,7 @@ from mappo.buffer import Buffer
 from mappo.distributions import HEADS, SIZES, ActionDist
 from mappo.model import ROW, SELF_ACTIVE, STATE_SIZE, Actor, Critic, load_actor_state
 from mappo.ppo import PPO
-from mappo.rewards_mix import RewardMixer
+from mappo.rewards_mix import scene_mixers
 from mappo.valuenorm import Identity, ValueNorm
 
 N = 11
@@ -36,17 +37,52 @@ def pick_device(name: str) -> torch.device:
     return torch.device(name)
 
 
-def make_envs(cfg: C.Config, n: int, seeds: list[int]):
+def cpu_cores() -> int:
+    """Cores this process may use (a Slurm job's allocation, where the OS reports it)."""
+    try:
+        return len(os.sched_getaffinity(0))
+    except AttributeError:   # macOS
+        return os.cpu_count() or 1
+
+
+def learner_threads(cfg: C.Config) -> int:
+    """run.torch_threads, or its default min(8, cores // 6), at least 1."""
+    return int(cfg.run.torch_threads) if cfg.run.torch_threads > 0 else max(1, min(8, cpu_cores() // 6))
+
+
+def scene_names(cfg: C.Config) -> list[str]:
+    """The run's scenes: the mix's (positive weights), or the one scenario."""
+    names = [k for k, w in cfg.env.scenario_mix.items() if float(w) > 0]
+    return names or [cfg.env.scenario]
+
+
+def make_envs(cfg: C.Config, n: int, seeds: list[int], scenes: list[str] | None = None):
+    """n games. scenes: each worker's scene; default the run's scenario, or its scenario_mix
+    spread over the workers by weighted round-robin (outfield.env.vec.assign_scenes)."""
     if cfg.env.mock:
         from mappo.mock_env import MockVecEnv
         return MockVecEnv(n, cfg.env.mock_agents, seeds=seeds)
-    from outfield.env.vec import VecEnv
-    engine = {**cfg.env.config}
-    if cfg.env.scenario.startswith("ss_"):
-        engine.setdefault("ss_difficulty", cfg.env.difficulty)
-    return VecEnv(n, scenario=cfg.env.scenario, seeds=seeds, ai_on_ball=cfg.env.ai_on_ball,
+    from outfield.env.vec import VecEnv, assign_scenes
+    if scenes is None:
+        scenes = assign_scenes(cfg.env.scenario_mix, n) if cfg.env.scenario_mix else [cfg.env.scenario] * n
+    per_scene = {}
+    for scene in dict.fromkeys(scenes):
+        options = dict(cfg.env.scene_config.get(scene) or {})
+        if scene.startswith("ss_") and "ss_difficulty" not in cfg.env.config:
+            options.setdefault("ss_difficulty", cfg.env.difficulty)
+        per_scene[scene] = options
+    return VecEnv(n, scenario=scenes, seeds=seeds, ai_on_ball=cfg.env.ai_on_ball,
                   fetch_first_touch=cfg.env.fetch_first_touch, no_dribble=cfg.env.no_dribble,
-                  keeper=cfg.env.keeper, sampler="default" if cfg.env.sampler else None, config=engine)
+                  keeper=cfg.env.keeper, sampler="default" if cfg.env.sampler else None,
+                  config={**cfg.env.config}, scene_config=per_scene)
+
+
+def make_eval_envs(cfg: C.Config):
+    """Evaluation games on the held-out seeds: run.eval_envs of them, and at least one per
+    scene of a mix (scenes in turn, so every scene is evaluated whatever its training weight)."""
+    names = scene_names(cfg)
+    n = max(1, cfg.run.eval_envs, len(names))
+    return make_envs(cfg, n, [cfg.run.eval_seed + k for k in range(n)], scenes=[names[k % len(names)] for k in range(n)])
 
 
 def stack_infos(infos: list[dict], key: str, default) -> np.ndarray:
@@ -201,12 +237,15 @@ class Runner:
         np.random.seed(seed)
         torch.manual_seed(seed)
         self.device = pick_device(cfg.run.device)
+        self.threads = {"learner": learner_threads(cfg), "cores": cpu_cores()}
+        torch.set_num_threads(self.threads["learner"])
         self.actor = Actor(cfg.model).to(self.device)
         self.critic = Critic(cfg.model).to(self.device)
         self.vn = (ValueNorm() if cfg.ppo.value_norm else Identity()).to(self.device)
         self.ppo = PPO(self.actor, self.critic, self.vn, cfg.ppo, self.device)
         self.policy = Policy(self.actor, self.critic, self.vn, self.device, cfg.model.compact, cfg.run.debug)
-        self.mixer = RewardMixer(cfg.reward, cfg.env.scenario)
+        self.mixers = scene_mixers(cfg.reward, scene_names(cfg))   # one reward set per scene
+        self.mixer = next(iter(self.mixers.values()))
         self.init_log: list[str] = []
         if cfg.run.init_from:
             self.init_weights(Path(cfg.run.init_from))
@@ -232,6 +271,18 @@ class Runner:
         cfg = self.cfg
         E = cfg.env.n_envs
         self.envs = make_envs(cfg, E, [cfg.env.seed * 1000 + k for k in range(E)])
+        self.scenes = list(getattr(self.envs, "scenarios", None) or [cfg.env.scenario] * E)   # worker k's scene
+        counts = {scene: self.scenes.count(scene) for scene in scene_names(cfg)}
+        if hasattr(self.envs, "threads"):
+            self.threads["worker"] = self.envs.threads()
+        print(f"threads: learner {self.threads['learner']} torch threads ({self.threads['cores']} cores); "
+              f"each of {E} env workers: {self.threads.get('worker', 'in-process (mock)')}", flush=True)
+        if len(counts) > 1:
+            print("scenes: " + ", ".join(f"{scene} x{c}" for scene, c in counts.items()), flush=True)
+            empty = [scene for scene, c in counts.items() if c == 0]
+            if empty:
+                print(f"WARNING: {E} workers are too few for the mix; no training games in {empty} "
+                      f"(they are still evaluated). Raise env.n_envs.", flush=True)
         self.obs = self.envs.reset()
         self.stack = FrameStack(max(1, cfg.model.stack_frames), self.obs["actor"])
         mask_sizes = {h: SIZES[h] for h in HEADS}
@@ -269,7 +320,7 @@ class Runner:
             alive = alive_of(obs["actor"], present)
             acts, logp, values = self.policy.act(x, obs["state"], obs["masks"], present, alive)
             nxt, rewards, term, trunc, infos = self.envs.step(acts)
-            mixed, parts = self.mixer(rewards, self.env_steps)
+            mixed, parts = self._mix(rewards)
             mixed = mixed * present
             boot = np.zeros((len(infos), N), np.float32)
             for k in np.nonzero(trunc)[0]:
@@ -292,6 +343,22 @@ class Runner:
         buf.last_values = self.policy.value(self.stack.view(), obs["state"], alive)
         return {"rollout_s": time.time() - t0, "steps_per_s": cfg.ppo.rollout * len(term) / (time.time() - t0)}
 
+    def _mix(self, rewards: dict) -> tuple[np.ndarray, dict]:
+        """Each game's reward keys through its scene's mixer: ([E, 11] combined, {key: part})."""
+        if len(self.mixers) == 1:
+            return self.mixer(rewards, self.env_steps)
+        mixed = np.zeros((len(self.scenes), N), np.float32)
+        parts: dict[str, np.ndarray] = {}
+        for scene, mixer in self.mixers.items():
+            idx = [k for k, s in enumerate(self.scenes) if s == scene]
+            if not idx:
+                continue
+            total, part = mixer({key: v[idx] for key, v in rewards.items()}, self.env_steps)
+            mixed[idx] = total
+            for key, v in part.items():
+                parts.setdefault(key, np.zeros((len(self.scenes), N), np.float32))[idx] = v
+        return mixed, parts
+
     def _track(self, mixed, parts, raw, term, trunc, infos, present):
         slot = np.argmax(present & self.trained_slots[None], axis=1)  # a trained player's view of team terms
         for k in range(len(infos)):
@@ -307,7 +374,7 @@ class Runner:
             if term[k] or trunc[k]:
                 self.episodes.append({"return": float(self.ep_return[k]), "length": int(self.ep_len[k]),
                                       "outcome": infos[k].get("outcome"), "parts": dict(p),
-                                      "terminated": bool(term[k]),
+                                      "terminated": bool(term[k]), "scene": self.scenes[k],
                                       "env_return": infos[k].get("episode_return")})
                 self.ep_return[k], self.ep_parts[k], self.ep_len[k] = 0.0, {}, 0
 
@@ -335,10 +402,15 @@ class Runner:
             row = {"update": self.update_i, "env_steps": self.env_steps, **roll,
                    "update_s": time.time() - t0, **stats, **self._episode_summary(),
                    "beta": self.mixer.beta(self.env_steps), "reward_keys": list(self.mixer.keys),
-                   "scenario": cfg.env.scenario, "difficulty": cfg.env.difficulty,
+                   "scenario": "mix" if len(self.mixers) > 1 else cfg.env.scenario, "difficulty": cfg.env.difficulty,
                    "sampler": cfg.env.sampler, "stage": cfg.reward.stage,
                    "pass_explore": float(self.actor.pass_eps),
                    "overridden_share": float(self.buf.overridden[self.buf.present & self.buf.trained].mean())}
+            if len(rows) == 0:   # this process's first update: what it runs on
+                row["threads"] = dict(self.threads)
+                if len(self.mixers) > 1:
+                    row["scene_workers"] = {scene: self.scenes.count(scene) for scene in self.mixers}
+                    row["scene_reward_keys"] = {scene: m.weights for scene, m in self.mixers.items()}
             if self.init_log and self.update_i == 1:
                 row["init"] = list(self.init_log)
                 if self._ball_head_before is not None:
@@ -363,6 +435,13 @@ class Runner:
 
     def _episode_summary(self) -> dict:
         eps, self.episodes = self.episodes, []
+        out = self._summarise(eps)
+        if len(self.mixers) > 1:   # a scenario_mix run: the same numbers per scene
+            out["scenes"] = {scene: self._summarise([e for e in eps if e["scene"] == scene]) for scene in self.mixers}
+        return out
+
+    @staticmethod
+    def _summarise(eps: list[dict]) -> dict:
         if not eps:
             return {"episodes": 0}
         out = {"episodes": len(eps), "episode_return": float(np.mean([e["return"] for e in eps])),
@@ -408,18 +487,17 @@ class Runner:
         return p.pass_explore
 
     def evaluate(self) -> dict:
-        from mappo.evaluate import check_gate, evaluate
+        from mappo.evaluate import by_scene, check_gate, evaluate
         cfg = self.cfg
         if self.eval_envs is None:
-            n = max(1, cfg.run.eval_envs)
-            self.eval_envs = make_envs(cfg, n, [cfg.run.eval_seed + k for k in range(n)])
+            self.eval_envs = make_eval_envs(cfg)
         eps, self.actor.pass_eps = self.actor.pass_eps, 0.0   # evaluate the policy itself
         try:
             out = {"stochastic": evaluate(self.policy, cfg, self.eval_envs, cfg.run.eval_episodes, greedy=False),
                    "greedy": evaluate(self.policy, cfg, self.eval_envs, cfg.run.eval_episodes, greedy=True)}
         finally:
             self.actor.pass_eps = eps
-        gate = check_gate(cfg, {cfg.env.scenario: out["greedy"]})
+        gate = check_gate(cfg, by_scene(out["greedy"]))
         if gate is not None:   # the stage's gate, on the greedy evaluation
             out["gate"] = {"passed": gate[0], "line": gate[1]}
             print(f"update {self.update_i}: {gate[1]}", flush=True)

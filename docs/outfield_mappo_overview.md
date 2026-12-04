@@ -22,7 +22,7 @@ mappo/        ── runner: rollouts → GAE → PPO update → eval / checkpoi
 |---|---|---|
 | `config.py` | Engine switches shared by every game we run: action set `v4`, 0.1 s steps, realistic physics, kick power on, **magnet off**, `keeper_auto_save` on | Scripts, training and evaluation all play the same game. The magnet is off so players go exactly where the network sends them. |
 | `env/env.py` | `OutfieldEnv`: `reset` / `step` around one GRF game. Our team is always the left team. Slot 0 (keeper) goes to the game's AI unless `keeper="agent"`. Returns obs, a dict of reward terms, `info` (kicks, raw state, ball stats) | The single interface every trainer uses (outfield, keeper, manager) |
-| `env/vec.py` | `VecEnv`: many games, one process each | The engine is CPU-only and allows one engine setting per process |
+| `env/vec.py` | `VecEnv`: many games, one process each; each worker single-threaded; `scenario` may be a list (one scene per worker), with `assign_scenes` spreading a `{scene: weight}` mix over the workers | The engine is CPU-only and allows one engine setting per process |
 | `env/observation.py` | The 869 numbers each player sees (self, ball, 10 teammates, 11 opponents, context) plus the critic's global state | Implements `docs/observation_spec.md` exactly. Metres, team frame (+x toward their goal). |
 | `env/instructions.py` | A 91-number "instruction" block per player (role, duties, targets) | Lets the manager agent give orders later. The layout is provisional. |
 | `env/actions.py` | `Adapter`: 5 action heads per player → one engine command. Heads: move 17, speed 3, ball 8 (none, 4 pass types, shot, curl shot, chip), defend 5, plus a kick power in [0, 1]. Also handles: kick wind-up, sticky buttons, scripted first touch (`fetch_first_touch`), the no-dribble drill, and kick events (`pressed` / `left_foot` / `missed` / `expired`) | GRF's raw action set is awkward: sticky toggles, kicks that need several steps, possession flicker. Steps where the policy's choice didn't reach the engine are marked (`executed`, `overridden`) and left out of the loss. |
@@ -80,6 +80,8 @@ mappo/        ── runner: rollouts → GAE → PPO update → eval / checkpoi
   3. Enable it in a new preset (`reward.keys`, optionally `reward.weights`).
   4. Add a row to `docs/env_wrapper.md`.
 - **New drill option:** add it in `env/smallsided.py`, read with `_option(builder, "ss_<name>", default)`. Set it through `env.config` in a preset, and test it in `tests/test_smallsided.py`.
+- **Several scenes in one run:** `env.scenario_mix = {scene: weight}` (each worker keeps one scene; `env.scene_config` for per-scene options; `reward.by_scene` for a scene's own reward set). Training rows and evaluations then carry a `scenes` block with the same numbers per scene; evaluation episodes are split by the mix's weights, with at least one evaluation game per scene. `python -m mappo.evaluate --checkpoint ... --scene <name>` evaluates one scene alone.
+- **Threads:** env workers always run with one thread; the learner uses `run.torch_threads` (0 = min(8, cores // 6), at least 1). Both are printed at the start and logged in the first metrics row.
 - **New run:**
   1. Add a preset.
   2. Run the tests.

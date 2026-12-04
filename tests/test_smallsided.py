@@ -342,3 +342,48 @@ def test_academy_pass_and_shoot_scenes_run_through_the_wrapper(scene):
         assert _play(env, 9, 80)[-1] == _play(env, 9, 80)[-1], "same seed replays"
     finally:
         env.close()
+
+
+def test_mixed_scenes_one_per_worker_single_threaded_and_metrics_per_scene(tmp_path):
+    import os
+
+    from mappo import config as C
+    from mappo import presets
+    from mappo.evaluate import by_scene, check_gate
+    from mappo.runner import Runner
+    scenes = ["ss_1v0_attack", "ss_1v1_defend"]
+    before = {v: os.environ.get(v) for v in ("OMP_NUM_THREADS", "MKL_NUM_THREADS")}
+    cfg = C.apply_overrides(presets.get("D1a_shoot"), [
+        "env.scenario_mix={'ss_1v0_attack': 2, 'ss_1v1_defend': 1}", "env.n_envs=3", "env.config={}",
+        "env.scene_config={'ss_1v0_attack': {'ss_start_x': [0.6, 0.85]}}",
+        "reward.by_scene={'ss_1v1_defend': {'goal': 1.0, 'win_ball': 0.3, 'foul': -0.3}}",
+        "ppo.rollout=200", "ppo.epochs=2", "run.eval_every=2", "run.eval_episodes=6", "run.eval_envs=1",
+        f"run.out_dir='{tmp_path}'", "run.debug=True", "run.tensorboard=False", "run.torch_threads=2"])
+    r = Runner(cfg)
+    try:
+        rows = r.train(2)
+        assert r.scenes == ["ss_1v0_attack", "ss_1v1_defend", "ss_1v0_attack"], "weighted round-robin"
+        assert r.envs.scenarios == r.scenes and r.eval_envs.scenarios == scenes, "evaluation: one env per scene"
+        raw = r.envs.threads()
+        assert raw["OMP_NUM_THREADS"] == raw["MKL_NUM_THREADS"] == "1" and raw["torch"] in (None, 1), "workers: one thread"
+        assert {v: os.environ.get(v) for v in before} == before, "the learner's own environment is untouched"
+    finally:
+        r.close()
+    first, last = rows[0], rows[-1]
+    assert first["threads"]["learner"] == 2 and first["threads"]["worker"]["OMP_NUM_THREADS"] == "1"
+    assert first["scene_workers"] == {"ss_1v0_attack": 2, "ss_1v1_defend": 1}
+    assert set(first["scene_reward_keys"]["ss_1v1_defend"]) == {"goal", "win_ball", "foul"}
+    assert last["scenario"] == "mix" and set(last["scenes"]) == set(scenes)
+    played = sum(row["scenes"][s]["episodes"] for row in rows for s in scenes)
+    assert played == sum(row["episodes"] for row in rows) and played >= 3, "400 steps: every game hit its 30 s limit at least"
+    for mode in ("stochastic", "greedy"):
+        ev = last["eval"][mode]
+        assert set(ev["scenes"]) == set(scenes) and ev["scenario"] == "mix"
+        assert ev["scenes"]["ss_1v0_attack"]["episodes"] == 4 and ev["scenes"]["ss_1v1_defend"]["episodes"] == 2
+        assert ev["episodes"] == 6
+        for s in scenes:
+            assert ev["scenes"][s]["scenario"] == s and {"goal_rate", "shots", "ball_won_share", "outcomes"} <= set(ev["scenes"][s])
+        assert set(ev["scenes"]["ss_1v1_defend"]["outcomes"]) <= {"goal_against", "won_ball", "foul", "out_of_play", "time"}
+    assert set(by_scene(last["eval"]["greedy"])) == set(scenes)
+    assert last["eval"]["gate"]["line"].startswith(("GATE PASS D1a_shoot", "GATE FAIL D1a_shoot"))
+    assert check_gate(cfg, by_scene(last["eval"]["greedy"]))[1] == last["eval"]["gate"]["line"]

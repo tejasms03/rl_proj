@@ -13,6 +13,8 @@ once-per-episode bands run out early there, and kick-offs move the ball for noth
 
 from __future__ import annotations
 
+import copy
+
 import numpy as np
 
 OUTCOME = ("goal", "result", "mock")
@@ -62,3 +64,18 @@ class RewardMixer:
         if not np.isfinite(total).all():  # bug E1
             raise FloatingPointError(f"non-finite reward from {[k for k, v in parts.items() if not np.isfinite(v).all()]}")
         return total.astype(np.float32), parts
+
+
+def scene_mixers(cfg, scenes) -> dict[str, RewardMixer]:
+    """One mixer per scene of a run. A scene named in cfg.by_scene ({scene: {key: weight}})
+    gets that reward set (same fade settings); every other scene gets cfg's own keys."""
+    out = {}
+    for scene in dict.fromkeys(scenes):
+        own = cfg.by_scene.get(scene)
+        if own is None:
+            out[scene] = RewardMixer(cfg, scene)
+        else:
+            c = copy.copy(cfg)
+            c.keys, c.weights = list(own), dict(own)
+            out[scene] = RewardMixer(c, scene)
+    return out

@@ -788,3 +788,86 @@ def test_gate_line_pass_fail_per_stage():
     cfg = presets.get("D4a_match")
     ok, line = check_gate(cfg, {"ss_3v3_match": _eval_result(50, win_rate=0.5)})
     assert ok and "the gate needs 200" in line and "win rate 50.0% >= 50% ok" in line
+
+
+# --- scene mixes and threads (B3) ---------------------------------------------------------------
+
+def test_assign_scenes_follows_the_weights_and_interleaves():
+    from outfield.env.vec import assign_scenes
+    assert assign_scenes({"a": 1, "b": 1, "c": 1}, 9) == ["a", "b", "c"] * 3
+    got = assign_scenes({"d": 3, "a": 1, "b": 1, "c": 1}, 12)
+    assert {s: got.count(s) for s in "dabc"} == {"d": 6, "a": 2, "b": 2, "c": 2}
+    assert got[:2] != ["d", "d"] or got[2] != "d", "interleaved, not in blocks"
+    assert assign_scenes({"a": 1, "b": 0}, 3) == ["a"] * 3 and assign_scenes({"a": 2.5}, 2) == ["a", "a"]
+    for name in ("D2_pass", "D3a_defend", "D3b_defend", "D4a_match"):
+        mix = presets.get(name).env.scenario_mix
+        total = sum(mix.values())
+        assert total == pytest.approx(1.0)
+        for n in (8, 44, 60):
+            got = assign_scenes(mix, n)
+            assert len(got) == n and got == assign_scenes(mix, n), "deterministic"
+            for scene, w in mix.items():      # every prefix within one worker of its share
+                for upto in (n // 2, n):
+                    assert abs(got[:upto].count(scene) - upto * w / total) < 1.0 + 1e-9, (name, n, scene)
+    with pytest.raises(ValueError):
+        assign_scenes({"a": 0}, 4)
+
+
+def test_curriculum_mixes_follow_the_stage_table():
+    a, b, s = presets.STAGE2_SCENES
+    third = pytest.approx(1 / 3)
+    assert presets.get("D2_pass").env.scenario_mix == {a: third, b: third, s: third}
+    assert not presets.get("D1a_shoot").env.scenario_mix and not presets.get("D1b_shoot").env.scenario_mix
+    for name, scene in (("D3a_defend", "ss_1v1_defend"), ("D3b_defend", "ss_2v2_defend")):
+        cfg = presets.get(name)
+        mix = cfg.env.scenario_mix
+        assert mix[scene] == 0.5 and mix[a] == mix[b] == mix[s] == pytest.approx(0.5 / 3)
+        assert set(cfg.reward.by_scene) == {a, b, s}, "stage 2's scenes keep stage 2's rewards"
+        assert all(w == presets.get("D2_pass").reward.weights for w in cfg.reward.by_scene.values())
+    cfg = presets.get("D4a_match")
+    mix = cfg.env.scenario_mix
+    assert mix["ss_3v3_match"] == 0.70 and sum(v for k, v in mix.items() if k != "ss_3v3_match") == pytest.approx(0.30)
+    assert "timeout" in cfg.reward.by_scene[s] and "timeout" not in cfg.reward.keys
+    assert cfg.reward.by_scene["ss_2v2_defend"]["duty_pot"] == 1.0 and "duty_pot" not in cfg.reward.by_scene["ss_1v1_defend"]
+    assert C.from_dict(C.to_dict(cfg)).reward.by_scene == cfg.reward.by_scene
+
+
+def test_each_scene_of_a_mix_gets_its_own_reward_set():
+    from mappo.rewards_mix import scene_mixers
+    from mappo.runner import scene_names
+    cfg = presets.get("D3a_defend")
+    mixers = scene_mixers(cfg.reward, scene_names(cfg))
+    assert list(mixers) == list(cfg.env.scenario_mix)
+    ones = {k: np.ones((2, 11), np.float32) for k in rw.KEYS}
+    defend, _ = mixers["ss_1v1_defend"](ones, 0)
+    attack, _ = mixers["ss_2v1_attack"](ones, 0)
+    assert defend[0, 1] == pytest.approx(1 + 0.3 - 0.3)
+    assert attack[0, 1] == pytest.approx(sum(presets.PASS.values()))
+    assert scene_names(presets.get("D1a_shoot")) == ["ss_1v0_attack"]
+
+
+def test_evaluation_episodes_are_split_by_the_mix():
+    from mappo.evaluate import scene_quotas
+    assert scene_quotas(["x"] * 4, {}, 50) == {"x": 50}
+    assert scene_quotas(["a", "b", "c", "a"], {"a": 1, "b": 1, "c": 1}, 500) == {"a": 167, "b": 167, "c": 166}
+    q = scene_quotas(["m", "a", "d"], {"m": 0.7, "a": 0.05, "d": 0.25}, 200)
+    assert q == {"m": 140, "a": 10, "d": 50}
+    assert scene_quotas(["m", "a"], {"m": 0.99, "a": 0.01}, 10)["a"] == 1, "every scene gets at least one"
+    assert scene_quotas(["a", "b"], {}, 9) == {"a": 5, "b": 4}, "no weights: equal shares"
+
+
+def test_learner_threads_default_and_override(tmp_path, monkeypatch):
+    from mappo import runner as R
+    for cores, want in ((48, 8), (96, 8), (24, 4), (10, 1), (2, 1)):
+        monkeypatch.setattr(R, "cpu_cores", lambda cores=cores: cores)
+        assert R.learner_threads(presets.get("mock")) == want
+    before = torch.get_num_threads()
+    try:
+        cfg = C.apply_overrides(presets.get("mock"), ["run.torch_threads=3", f"run.out_dir='{tmp_path}'"])
+        r = R.Runner(cfg)
+        assert torch.get_num_threads() == 3 and r.threads["learner"] == 3
+        rows = r.train(1, final=False)
+        r.close()
+        assert rows[0]["threads"]["learner"] == 3 and "scenes" not in rows[0]
+    finally:
+        torch.set_num_threads(before)

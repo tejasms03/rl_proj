@@ -10,26 +10,65 @@ per core, and one engine setting per process (docs/CONTEXT.md §7.7). A
 finished game resets by itself; its last observation is in
 infos[k]["final_obs"] and the returned obs is the new game's first.
 `instructions` (optional) is [n, 11, 85]; None leaves each game's sampler on.
+
+Several scenes in one VecEnv: pass `scenario` as a list, one scene per worker (a worker keeps
+its scene for life: one engine per process), and optionally `scene_config={scene: {options}}`
+on top of `config`. All scenes must share physics_steps_per_frame. `assign_scenes` spreads a
+{scene: weight} mix over n workers; `venv.scenarios` lists each worker's scene.
+
+Threads: every worker runs single-threaded (OMP_NUM_THREADS = MKL_NUM_THREADS = 1 in its
+environment from the moment it is spawned, torch threads 1 if torch gets loaded there): the
+engine is one game per core, and n workers each opening a thread pool of their own would
+fight the learner for the same cores. `venv.threads()` reports what a worker sees.
 """
 
 from __future__ import annotations
 
 import multiprocessing as mp
+import os
 import traceback
 
 import numpy as np
 
+WORKER_THREAD_VARS = ("OMP_NUM_THREADS", "MKL_NUM_THREADS")
+
+
+def assign_scenes(mix: dict, n: int) -> list[str]:
+    """Scene of each of n workers for a {scene: weight} mix: smooth weighted round-robin, so
+    every prefix of the list is as close to the weights as whole workers allow and the scenes
+    are interleaved. Deterministic; ties go to the scene listed first."""
+    names = [k for k, w in mix.items() if float(w) > 0]
+    if not names:
+        raise ValueError(f"scenario_mix needs at least one positive weight, got {mix}")
+    weights = [float(mix[k]) for k in names]
+    total, current, out = sum(weights), [0.0] * len(names), []
+    for _ in range(n):
+        current = [c + w for c, w in zip(current, weights)]
+        j = max(range(len(names)), key=lambda i: (current[i], -i))
+        current[j] -= total
+        out.append(names[j])
+    return out
+
 
 def _worker(conn, kwargs):
+    import sys
     import warnings
     warnings.filterwarnings("ignore")
+    for var in WORKER_THREAD_VARS:   # already set by the parent at spawn; kept here for other launchers
+        os.environ[var] = "1"
     from outfield.env.env import OutfieldEnv
+    if "torch" in sys.modules:
+        sys.modules["torch"].set_num_threads(1)
     env = None
     try:
         env = OutfieldEnv(**kwargs)
         while True:
             cmd, data = conn.recv()
-            if cmd == "reset":
+            if cmd == "threads":
+                torch = sys.modules.get("torch")
+                conn.send(("ok", {**{var: os.environ.get(var) for var in WORKER_THREAD_VARS},
+                                  "torch": torch.get_num_threads() if torch is not None else None}))
+            elif cmd == "reset":
                 conn.send(("ok", env.reset(seed=data)))
             elif cmd == "step":
                 actions, instructions = data
@@ -57,20 +96,46 @@ def _stack(items):
 
 
 class VecEnv:
-    def __init__(self, n: int, scenario: str = "11_vs_11_easy_stochastic", seeds=None, **env_kwargs):
+    def __init__(self, n: int, scenario="11_vs_11_easy_stochastic", seeds=None, scene_config: dict | None = None,
+                 **env_kwargs):
+        """scenario: one scene, or a list with each worker's scene. scene_config: {scene:
+        {options}} merged over env_kwargs["config"] for the workers playing that scene."""
         seeds = list(range(n)) if seeds is None else list(seeds)
         assert len(seeds) == n
+        self.scenarios = [scenario] * n if isinstance(scenario, str) else list(scenario)
+        assert len(self.scenarios) == n, f"{n} workers need {n} scenes, got {len(self.scenarios)}"
         ctx = mp.get_context("spawn")
         self.n = n
         self.conns, self.procs = [], []
-        for k in range(n):
-            parent, child = ctx.Pipe()
-            proc = ctx.Process(target=_worker, daemon=True,
-                               args=(child, dict(scenario=scenario, seed=seeds[k], **env_kwargs)))
-            proc.start()
-            child.close()
-            self.conns.append(parent)
-            self.procs.append(proc)
+        base = env_kwargs.pop("config", None) or {}
+        before = {var: os.environ.get(var) for var in WORKER_THREAD_VARS}
+        os.environ.update({var: "1" for var in WORKER_THREAD_VARS})   # a spawned child starts with these
+        try:
+            for k in range(n):
+                scene = self.scenarios[k]
+                config = {**base, **((scene_config or {}).get(scene) or {})}
+                parent, child = ctx.Pipe()
+                proc = ctx.Process(target=_worker, daemon=True,
+                                   args=(child, dict(scenario=scene, seed=seeds[k], config=config, **env_kwargs)))
+                proc.start()
+                child.close()
+                self.conns.append(parent)
+                self.procs.append(proc)
+        finally:
+            for var, value in before.items():   # the parent (the learner) keeps its own setting
+                if value is None:
+                    os.environ.pop(var, None)
+                else:
+                    os.environ[var] = value
+
+    def threads(self) -> dict:
+        """What worker 0 runs with: {"OMP_NUM_THREADS", "MKL_NUM_THREADS", "torch" (None: not loaded)}."""
+        self.conns[0].send(("threads", None))
+        status, payload = self.conns[0].recv()
+        if status == "error":
+            self.close()
+            raise RuntimeError(f"env worker failed:\n{payload}")
+        return payload
 
     def _gather(self):
         out = []

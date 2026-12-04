@@ -179,17 +179,25 @@ MATCH = {"goal": 1.0, "result": 1.0, "shot_on_target": 0.1, "shot_wide": -0.05, 
 
 
 def _stage(name: str, scenario: str, weights: dict, gate: list, updates: int, *, scene: dict | None = None,
-           sampler: bool = False, **run) -> Config:
-    """A curriculum stage: PPO as A_1v0, one kick power per kick type, no fade, 8 games (Mac)."""
+           sampler: bool = False, mix: dict | None = None, by_scene: dict | None = None, **run) -> Config:
+    """A curriculum stage: PPO as A_1v0, one kick power per kick type, no fade, 8 games (Mac).
+    mix: {scene: weight} to train on several scenes at once (env.scenario_mix); by_scene:
+    {scene: weights} for the mixed-in scenes that keep their own drill's reward set."""
     return Config(
         preset=name,
         env=EnvCfg(scenario=scenario, n_envs=8, ai_on_ball=False, fetch_first_touch=0.0,
-                   sampler=sampler, difficulty=0.05, config=dict(scene or {})),
+                   sampler=sampler, difficulty=0.05, config=dict(scene or {}), scenario_mix=dict(mix or {})),
         model=ModelCfg(power_per_kick=True),
         ppo=PPOCfg(rollout=200, epochs=5, minibatches=4, clip=0.2, gamma=0.99, lam=0.95,
                    lr_actor=3e-4, lr_decay=True, entropy=0.01),
-        reward=RewardCfg(keys=list(weights), weights=dict(weights), fade_steps=0),
+        reward=RewardCfg(keys=list(weights), weights=dict(weights), fade_steps=0,
+                         by_scene={k: dict(v) for k, v in (by_scene or {}).items()}),
         run=RunCfg(**{"updates": updates, "eval_every": 50, "eval_episodes": 200, "gate": gate, **run}))
+
+
+def _with_stage2(share: float) -> dict:
+    """{scene: weight} giving stage 2's three scenes `share` of the workers, equally."""
+    return {scene: share / len(STAGE2_SCENES) for scene in STAGE2_SCENES}
 
 
 def d1a_shoot() -> Config:
@@ -219,10 +227,11 @@ def d1b_shoot() -> Config:
 
 
 def d2_pass() -> Config:
-    """Stage 2, 2 v 1 passing: two attackers v a defender and their keeper.
-    Scene here: academy_pass_and_shoot_with_keeper only (their defender starts beside the ball
-    carrier, our second player open in the centre); the equal mix with
-    academy_run_pass_and_shoot_with_keeper and ss_2v1_attack comes with env.scenario_mix.
+    """Stage 2, 2 v 1 passing: two attackers v a defender and their keeper, on three scenes in
+    equal shares (env.scenario_mix): academy_pass_and_shoot_with_keeper (their defender starts
+    beside the ball carrier, our second player open in the centre),
+    academy_run_pass_and_shoot_with_keeper (the defender central, ~17 m off) and ss_2v1_attack
+    (from the halfway line; move it with env.scene_config.ss_2v1_attack.ss_start_x).
     Why: the first drill where a pass beats a dribble. Rewards: D1's, plus pass_first +-0.1 (the
     attack's first struck pass: +1 a teammate is next on it, -1 an opponent), lose_ball -0.3 (not
     after our shot) and advance 0.2. Sum check: at most 0.4 without a goal, 1.4 with one; the
@@ -234,7 +243,7 @@ def d2_pass() -> Config:
     gate = [{"name": "goals", "metric": "goal_rate", "min": 0.60},
             {"name": "completed pass in pass-and-shoot attacks", "metric": "pass_share", "min": 0.25,
              "scenes": PASS_AND_SHOOT}]
-    return _stage("D2_pass", "academy_pass_and_shoot_with_keeper", PASS, gate, 6250)
+    return _stage("D2_pass", "academy_pass_and_shoot_with_keeper", PASS, gate, 6250, mix=_with_stage2(1.0))
 
 
 def _defend_gate(scene: str) -> list:
@@ -247,8 +256,8 @@ def _defend_gate(scene: str) -> list:
 def d3a_defend() -> Config:
     """Stage 3a, 1 v 1 defending: one defender (and our keeper) against one attacker played by
     the game's AI, who starts on the ball 15-35 m from our goal (ss_1v1_defend).
-    Scene here: the defend drill only; the 50/50 mix with stage 2's scenes (so attacking isn't
-    forgotten) comes with env.scenario_mix.
+    Half the workers play it; the other half play stage 2's three scenes with stage 2's own
+    rewards (env.scenario_mix, reward.by_scene), so attacking isn't forgotten.
     Why: first defending, in its smallest form. Rewards: goal (-1 when they score), win_ball +0.3
     (we take the ball in open play, once per their attack), foul -0.3. Clearing it out of play is
     free (0) on purpose: it ends their attack. Watch the foul rate (evaluation: fouls_per_game):
@@ -258,6 +267,7 @@ def d3a_defend() -> Config:
     episodes. Budget 5-15 M (3125 updates = 5 M here).
     Warm start: --set run.init_from=runs/D2_pass/<run>/checkpoint.pt"""
     return _stage("D3a_defend", "ss_1v1_defend", DEFEND, _defend_gate("ss_1v1_defend"), 3125,
+                  mix={"ss_1v1_defend": 0.5, **_with_stage2(0.5)}, by_scene={s: PASS for s in STAGE2_SCENES},
                   gate_refs={"stage2_goals": None})
 
 
@@ -271,24 +281,31 @@ def d3b_defend() -> Config:
     Rewards and gate as D3a, on ss_2v2_defend. Budget 10-20 M (6250 updates = 10 M here).
     Warm start: --set run.init_from=runs/D3a_defend/<run>/checkpoint.pt"""
     return _stage("D3b_defend", "ss_2v2_defend", {**DEFEND, "duty_pot": 1.0}, _defend_gate("ss_2v2_defend"), 6250,
+                  mix={"ss_2v2_defend": 0.5, **_with_stage2(0.5)}, by_scene={s: PASS for s in STAGE2_SCENES},
                   sampler=True, gate_refs={"stage2_goals": None})
 
 
 def d4a_match() -> Config:
     """Stage 4a, 3 v 3 match against the game's AI (ss_3v3_match, 120 s, kick-offs and restarts).
-    Scene here: the match only; the 30% share of earlier drills comes with env.scenario_mix.
+    70% of the workers play it; 30% play the earlier drills with their own rewards (stage 2's
+    three scenes 5% each, ss_1v1_defend 5%, ss_2v2_defend 10%). With few workers the small
+    shares get none (the run says so at the start): meant for >= 20 games at once.
     Why: attack and defence in one game. Rewards: every term of drills 2 and 3 plus result
     (win +1, draw 0, loss -1) and duty_pot (duty sampler on); no timeout (a match has a final
     whistle). The once-per-attack terms start afresh at every change of possession; advance is
     its per-attack form, advance_attack (advance's once-per-episode best runs out in a match's
     first minute).
-    Gate: win rate >= 50% over 200 greedy matches. Evaluated every 250 updates on 50 matches
-    (a match is 1200 steps); run the 200 with mappo.evaluate --checkpoint ... --episodes 200 --greedy.
+    Gate: win rate >= 50% over 200 greedy matches. Evaluated every 250 updates on 70 episodes
+    (49 matches of 1200 steps, the rest drills); run the 200 with
+    python -m mappo.evaluate --checkpoint ... --scene ss_3v3_match --episodes 200 --greedy
     Budget 30-60 M (18750 updates = 30 M here).
     Warm start: --set run.init_from=runs/D3b_defend/<run>/checkpoint.pt"""
     return _stage("D4a_match", "ss_3v3_match", MATCH,
                   [{"name": "win rate", "metric": "win_rate", "min": 0.50, "scenes": ["ss_3v3_match"]}], 18750,
-                  sampler=True, eval_every=250, eval_episodes=50, gate_episodes=200)
+                  mix={"ss_3v3_match": 0.70, **_with_stage2(0.15), "ss_1v1_defend": 0.05, "ss_2v2_defend": 0.10},
+                  by_scene={**{s: PASS for s in STAGE2_SCENES}, "ss_1v1_defend": DEFEND,
+                            "ss_2v2_defend": {**DEFEND, "duty_pot": 1.0}},
+                  sampler=True, eval_every=250, eval_episodes=70, gate_episodes=200)
 
 
 PRESETS = {"mock": mock, "D1a_shoot": d1a_shoot, "D1b_shoot": d1b_shoot, "D2_pass": d2_pass,
