@@ -109,8 +109,10 @@ Open questions waiting on a person are at the bottom.
 | 2026-12-03 | Imitation step 1 done: engine reports each player's last chosen command (`env.get_last_commands(side)`: type, use movement, direction, velocity, choice count, external flag). Write-only; rebuilt and verified identical on the 4 reference cases | old install backed up in `runs/engine_backup_cmd` | humanoid(base), match, ai.cpp, football_env(_core).py |
 | 2026-12-03 | Labels check on one AI-vs-AI match (0.95 both): a new choice every ~2.4 steps per player; every kick command by the player on the ball (57) was followed by the ball leaving him within 1.5 s (100%); 66% of the owner's releases had a kick command in the 1.5 s before (rest: dribble touches, deflections, tackles; to check); commanded direction matches the actual move (cos 0.93) once converted: left (x, −y), right (−x, y) into the raw frame; velocities cluster at 0 / 3.5 / 5 / 8 (idle, dribble, walk, sprint) | | `grf_tools/command_check.py` |
 | 2026-12-03 | Not yet possible: asking the AI what it would do for a player our network controls (needed for drift correction, DAgger). The engine only records what was executed | later patch | |
+| 2026-12-03 | Imitation job handed to O1 (Rolando) on `mappo-of`: merge `ppo` (2 small conflicts, resolution tested: wrapper + MAPPO tests pass, labels arrive through `OutfieldEnv` ai_slots at 0.41 choices/player/step, external 0), record AI-vs-AI at 0.95 both, clone into his `Actor`, play the copy vs the untouched AI | pass marks P0-P3 are proposals, M1 to confirm before his play evaluation; DAgger stays with M1 (engine patch) | `docs/handoff/imitation/` |
 
 ## Open (waiting on a person)
+- Imitation pass marks P0-P3 (`docs/handoff/imitation/brief.md` §4): confirm or change before O1's step 23.
 
 - `dhoom` budget per match (60 s proposed). (you)
 - Stage 2: (a) switches between the six styles or (b) blended styles in between. (you)
