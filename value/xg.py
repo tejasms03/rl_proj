@@ -85,6 +85,15 @@ class Table:
         np.add.at(self.k, (di, ai), y)
         self.p = (self.k + PRIOR * self.base) / (self.n + PRIOR)
 
+    @classmethod
+    def load(cls, path):
+        """A table saved by to_json (value/xg_table.json is the copy the manager uses)."""
+        j = json.loads(Path(path).read_text())
+        assert j["dist_edges_m"] == DIST_EDGES.tolist() and j["angle_edges_deg"] == ANGLE_EDGES.tolist()
+        t = cls.__new__(cls)
+        t.p, t.n, t.base = np.array(j["p"]), np.array(j["n"], float), j["base"]
+        return t
+
     def __call__(self, x_m, y_m):
         d, a = geometry(x_m, y_m)
         i = min(np.digitize(d, DIST_EDGES) - 1, len(DIST_EDGES) - 2)

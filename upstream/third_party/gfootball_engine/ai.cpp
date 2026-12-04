@@ -81,6 +81,12 @@ class GameEnv_Python : public GameEnv {
     return GetGameTask()->GetMatch()->SetPlayerStats(left_team ? 0 : 1, player, values);
   }
 
+  // rl_project (2026-12-03): team tactics override, see Match::SetTeamTactic.
+  bool set_team_tactic_python(bool left_team, std::string name, float value) {
+    ContextHolder c(this);
+    return GetGameTask()->GetMatch()->SetTeamTactic(left_team ? 0 : 1, name, value);
+  }
+
   void step_python() {
     ContextHolder c(this);
     PyThreadState* _save = NULL;
@@ -170,6 +176,7 @@ BOOST_PYTHON_MODULE(_gameplayfootball) {
            &GameEnv_Python::get_player_attributes_python)
       .def("launch_ball", &GameEnv_Python::launch_ball_python)
       .def("set_player_stats", &GameEnv_Python::set_player_stats_python)
+      .def("set_team_tactic", &GameEnv_Python::set_team_tactic_python)
       .def("get_frame", &GameEnv_Python::get_frame_python)
       .def("perform_action", &GameEnv_Python::action)
       .def("set_kick_power", &GameEnv_Python::set_kick_power)

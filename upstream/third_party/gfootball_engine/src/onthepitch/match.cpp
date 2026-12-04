@@ -866,6 +866,16 @@ bool Match::SetPlayerStats(int team_id, int index, const std::vector<float> &sta
   return false;
 }
 
+bool Match::SetTeamTactic(int team_id, const std::string &name, float value) {
+  DO_VALIDATION;
+  TeamAIController *c = teams[team_id]->GetController();
+  if (name.empty()) {
+    c->ClearTacticOverrides();
+    return true;
+  }
+  return c->SetTacticOverride(name, value);
+}
+
 void Match::GetState(SharedInfo *state) {
   DO_VALIDATION;
   state->ball_position = ball->GetAveragePosition(5).coords;

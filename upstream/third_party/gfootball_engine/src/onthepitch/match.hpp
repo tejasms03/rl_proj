@@ -143,6 +143,9 @@ class Match {
     // order as observations) mid-game; negative values keep the stat.
     // Height is fixed at kickoff. Returns false if there is no such player.
     bool SetPlayerStats(int team_id, int index, const std::vector<float> &stats);
+    // rl_project (2026-12-03): override one team-tactics value (see
+    // TeamAIController::SetTacticOverride); name "" clears all overrides.
+    bool SetTeamTactic(int team_id, const std::string &name, float value);
     void GetState(SharedInfo* state);
     void ProcessState(EnvState* state);
     bool Process();
