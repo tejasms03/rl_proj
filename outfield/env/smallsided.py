@@ -1,6 +1,7 @@
 """Small-sided scenes, 2 to 5 outfield players a side plus keepers (docs/mappo_plan.md §3).
 
-Names: ss_{n}v{m}_{mode}. n = our outfield players, m = theirs, mode:
+Names: ss_{n}v{m}_{mode}. n = our outfield players, m = theirs (2 to 5; attack mode
+also takes m = 1, a single defender, e.g. ss_2v1_attack), mode:
     attack   one attack per episode, as outfield_3v3: ball at our midfielder;
              ends on a goal, the ball going out, a lost ball (terminated) or 30 s
              (truncated). Offside off.
@@ -55,6 +56,7 @@ ATTACKERS = {
 }
 # attack mode, their side: defenders between the ball and their goal.
 DEFENDERS = {
+    1: [("CB", -0.45, 0.0)],
     2: [("CB", -0.45, -0.08), ("CB", -0.45, 0.08)],
     3: [("CB", -0.45, -0.12), ("CB", -0.45, 0.12), ("CM", -0.20, 0.0)],
     4: [("CB", -0.45, -0.12), ("CB", -0.45, 0.12), ("CM", -0.20, -0.10), ("CM", -0.20, 0.10)],
@@ -72,6 +74,11 @@ MATCH = {
 KICKOFF_SPOT = (0.0, 0.02)
 
 
+def _theirs(mode: str):
+    """Their outfield counts a mode takes: attack also has the one-defender layouts."""
+    return (1, *SIZES) if mode == "attack" else tuple(SIZES)
+
+
 def name(n: int, m: int, mode: str) -> str:
     return f"ss_{n}v{m}_{mode}"
 
@@ -85,7 +92,7 @@ def parse(scene: str) -> tuple[int, int, str] | None:
         n, m = (int(v) for v in sizes.split("v"))
     except ValueError:
         return None
-    return (n, m, mode) if n in SIZES and m in SIZES and mode in MODES else None
+    return (n, m, mode) if n in SIZES and m in _theirs(mode) and mode in MODES else None
 
 
 def _option(builder, key, default):
@@ -170,9 +177,9 @@ def _build(n: int, m: int, mode: str):
 
 
 def register() -> None:
-    for n in SIZES:
-        for m in SIZES:
-            for mode in MODES:
+    for mode in MODES:
+        for n in SIZES:
+            for m in _theirs(mode):
                 module = types.ModuleType(f"gfootball.scenarios.{name(n, m, mode)}")
                 module.build_scenario = _build(n, m, mode)
                 sys.modules[module.__name__] = module

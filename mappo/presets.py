@@ -60,6 +60,92 @@ def pass_3v2() -> Config:
     return cfg
 
 
+def finish_1v0() -> Config:
+    """Finishing drill: one outfield player against their keeper (scene fin_1v0), the ball
+    starting at a random spot in their half every episode.
+    Rewards, fixed for the whole run (no fade): goal +1, on_target +0.1 (a shot that goes in,
+    reaches their keeper or is saved behind; first one per episode), out -0.05 (the episode
+    ends with the ball out of play). Nothing pays for reaching the ball, so half the episodes
+    walk the player to it for the first touch, as 3v2_attack. PPO settings as 3v2_attack."""
+    return Config(
+        preset="finish_1v0",
+        env=EnvCfg(scenario="fin_1v0", n_envs=8, ai_on_ball=False, fetch_first_touch=0.5,
+                   sampler=False, difficulty=0.05,
+                   config={"fin_x": [0.0, 0.8], "fin_y": [-0.3, 0.3], "fin_difficulty": 0.05}),
+        ppo=PPOCfg(rollout=200, epochs=5, minibatches=4, clip=0.2, gamma=0.99, lam=0.95,
+                   lr_actor=3e-4, lr_decay=True, entropy=0.01),
+        reward=RewardCfg(keys=["goal", "on_target", "out"], fade_steps=0),
+        run=RunCfg(updates=1000, eval_every=50, eval_episodes=200))
+
+
+def finish_near() -> Config:
+    """finish_1v0 with two changes, after its first runs (1.6M steps, 2 seeds) stalled at
+    14-21% goals: the policy shot as soon as it had the ball (episodes of ~3.5 s) and their
+    keeper took 68-83% of the attacks, because a weak shot from anywhere that reaches the
+    keeper earned the full on_target.
+    on_target now pays by where the shot is taken (env.config.on_target_range_m = 27.2, the
+    last quarter of the pitch: 0 from there or further, rising linearly to +0.1 at the goal),
+    and advance (weight 0.2, so at most 0.2 per attack) pays for carrying the ball closer.
+    Without a goal an attack earns at most 0.1 + 0.2 = 0.3. Everything else as finish_1v0."""
+    cfg = finish_1v0()
+    cfg.preset = "finish_near"
+    cfg.env.config = {**cfg.env.config, "on_target_range_m": 27.2}
+    cfg.reward.keys = ["goal", "on_target", "out", "advance"]
+    cfg.reward.weights = {"advance": 0.2}
+    return cfg
+
+
+def finish_v3() -> Config:
+    """finish_near with Ro's additions (2026-12-03), all in one run; switch any of them off
+    with --set reward.weights.<term>=0 to see what it does:
+    on_target doubled (weight 2: up to +0.2 at the goal, 0 from 27.2 m or further),
+    hurry (a time cost, at most -0.2 per attack, decaying exponentially; tau 10 s),
+    lost at weight 0.5 (-0.15 when their keeper ends up with the ball; a save of a shot on
+    target is not charged) and chase (potential-based pull toward a loose ball), both against
+    the ball getting away. Without a goal an attack earns at most 0.2 + 0.2 = 0.4."""
+    cfg = finish_near()
+    cfg.preset = "finish_v3"
+    cfg.reward.keys = ["goal", "on_target", "out", "advance", "hurry", "lost", "chase"]
+    cfg.reward.weights = {"advance": 0.2, "on_target": 2.0, "lost": 0.5}
+    return cfg
+
+
+def finish_close() -> Config:
+    """finish_v3 as it ended up after the 2026-12-04 stages, plus the long-range rule.
+    The staged runs reached 88% goals against the keeper at difficulty 1.0, but from far
+    starts the goals were shots from 30 m or more (93%, against 64% from close starts): the
+    game's keeper does not stop them at any difficulty, so nothing else was worth learning.
+    Rewards: goal, on_target (up to +0.2 inside 27.2 m), out, advance x0.2, lost (-0.3),
+    chase, loose x0.3, and far_goal (-0.7 on a goal shot from beyond 27.2 m: it nets +0.3).
+    Their keeper at difficulty 1.0. Start it from a finish_v3 checkpoint (run.init_from)."""
+    cfg = finish_v3()
+    cfg.preset = "finish_close"
+    cfg.env.config = {**cfg.env.config, "fin_difficulty": 1.0}
+    cfg.reward.keys = ["goal", "on_target", "out", "advance", "lost", "chase", "loose", "far_goal"]
+    cfg.reward.weights = {"advance": 0.2, "on_target": 2.0, "lost": 1.0, "loose": 0.3}
+    return cfg
+
+
+def pass_2v1() -> Config:
+    """Drill 2, passing: 2 attackers against 1 defender and their keeper (ss_2v1_attack), the
+    attack starting at a random depth between halfway and ~16 m from their goal.
+    Rewards, fixed for the whole run (no fade): drill 1's (goal +1, on_target +0.1, out -0.05)
+    plus pass_first (+0.1 the first pass reaches the teammate, -0.1 it goes to an opponent),
+    lost (-0.3 they take the ball; not a save of our shot) and advance at weight 0.3 (at most
+    0.3 per attack). Without a goal an attack earns at most 0.1 + 0.1 + 0.3 = 0.5.
+    Exploration bonus on the ball head as 3v2_pass (its policy never passed). Start it from
+    drill 1: --set run.init_from=runs/finish_1v0/<run>/checkpoint.pt"""
+    return Config(
+        preset="pass_2v1",
+        env=EnvCfg(scenario="ss_2v1_attack", n_envs=8, ai_on_ball=False, fetch_first_touch=0.5,
+                   sampler=False, difficulty=0.05, config={"ss_start_x": [0.0, 0.7]}),
+        ppo=PPOCfg(rollout=200, epochs=5, minibatches=4, clip=0.2, gamma=0.99, lam=0.95,
+                   lr_actor=3e-4, lr_decay=True, entropy=0.01, entropy_ball=0.05),
+        reward=RewardCfg(keys=["goal", "on_target", "out", "pass_first", "lost", "advance"],
+                         weights={"advance": 0.3}, fade_steps=0),
+        run=RunCfg(updates=2000, eval_every=50, eval_episodes=200))
+
+
 def match_4v4() -> Config:
     return Config(
         preset="4v4_match",
@@ -78,7 +164,7 @@ def full_11v11() -> Config:
         run=RunCfg(updates=5000, eval_every=100, eval_episodes=20))
 
 
-PRESETS = {"mock": mock, "3v2_attack": attack_3v2, "3v2_pass": pass_3v2, "3v3_attack": attack_3v3, "4v4_match": match_4v4, "11v11": full_11v11}
+PRESETS = {"mock": mock, "finish_1v0": finish_1v0, "finish_near": finish_near, "finish_v3": finish_v3, "finish_close": finish_close, "pass_2v1": pass_2v1, "3v2_attack": attack_3v2, "3v2_pass": pass_3v2, "3v3_attack": attack_3v3, "4v4_match": match_4v4, "11v11": full_11v11}
 
 
 def get(name: str) -> Config:

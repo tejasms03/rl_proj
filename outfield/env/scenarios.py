@@ -1,8 +1,9 @@
 """Scenes the wrapper can run, and how many players each side has.
 
 Importing this module registers our own scenes next to the game's built-in
-ones: the duty lab's `lab_*` scenes, `outfield_3v3` and the small-sided
-`ss_{n}v{m}_{attack|match}` scenes (smallsided.py).
+ones: the duty lab's `lab_*` scenes, `outfield_3v3`, the small-sided
+`ss_{n}v{m}_{attack|match}` scenes (smallsided.py) and the finishing drill
+`fin_1v0` (finishing.py).
 """
 
 from __future__ import annotations
@@ -11,6 +12,7 @@ from functools import lru_cache
 
 import grf_tools.duty_lab.scenes  # noqa: F401  registers lab_* scenes
 import outfield.scripted.scene  # noqa: F401  registers outfield_3v3
+from outfield.env import finishing  # noqa: F401  registers fin_1v0
 from outfield.env import smallsided  # noqa: F401  registers ss_* scenes
 from gfootball.env import config as gfootball_config
 

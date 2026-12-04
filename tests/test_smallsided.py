@@ -20,6 +20,13 @@ def test_every_name_registers_with_its_counts():
     assert smallsided.parse("ss_6v2_match") is None and smallsided.parse("outfield_3v3") is None
 
 
+def test_attack_mode_also_has_one_defender():
+    for n in smallsided.SIZES:
+        assert counts(smallsided.name(n, 1, "attack")) == (n + 1, 2)
+    assert smallsided.parse("ss_2v1_attack") == (2, 1, "attack")
+    assert smallsided.parse("ss_2v1_match") is None and smallsided.parse("ss_1v2_attack") is None
+
+
 def _play(env, seed, steps, rng_seed=0):
     rng = np.random.default_rng(rng_seed)
     obs = env.reset(seed=seed)

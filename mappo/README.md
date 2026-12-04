@@ -9,6 +9,9 @@ From the repo root, in the `grf` env:
 ```bash
 python -m mappo.run --preset mock                          # PPO core check, no engine: learns in ~1 min
 python -m mappo.run --preset 3v3_attack --set run.updates=1 # M0: one real update end to end
+python -m mappo.run --preset finish_1v0 --seed 1            # finishing: 1 outfield player v their keeper, random start; goal +1, on_target +0.1, out -0.05
+python -m mappo.run --preset finish_near --seed 1           # finish_1v0 + on_target scaled by shot distance (0 beyond 27.2 m) + advance x0.2
+python -m mappo.run --preset pass_2v1 --seed 1 --set run.init_from=runs/finish_1v0/<run>/checkpoint.pt  # drill 2: 2 v 1 + keeper; adds pass_first, lost, advance x0.3
 python -m mappo.run --preset 3v2_attack --seed 1            # attacking init: 3 v 2, goal + advance + chase, entropy 0.01
 python -m mappo.run --preset 3v2_pass --seed 1 --set run.init_from=runs/3v2_attack/20261201_215850_s1/checkpoint.pt  # + pass and loose rewards, ball-button exploration
 python -m mappo.run --preset 3v3_attack --set run.init_from=runs/3v2_attack/<run>/checkpoint.pt  # warm start
