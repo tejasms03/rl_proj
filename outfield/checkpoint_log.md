@@ -469,6 +469,50 @@ New outfield player trained from scratch (no warm start from runs 1–6), with a
 
 **Results:** pending.
 
+## Curriculum stages D1a–D4a: drills, reward keys, scene mixes, HPC scripts (pending)
+
+Everything needed to train the curriculum is in place (commits B2, B1, B3, B4). No training run yet: the numbers below are 2-update smoke runs on the Mac and only show that each stage runs end to end.
+
+**Scenes**
+- Defend drills `ss_{n}v{m}_defend`: one of their attacks per episode. The ball starts in our half with their first attacker on it, our defenders between the ball and our goal. Ends on a goal, the ball out of play, a foul, us winning the ball, or after 300 steps.
+- Stage 2 scenes: `academy_pass_and_shoot_with_keeper`, `academy_run_pass_and_shoot_with_keeper`, `ss_2v1_attack`.
+
+**Stages** (one preset each; PPO as `A_1v0`, `power_per_kick` on, no shaping fade)
+
+| Preset | Scenes | Reward (weights) | Gate, greedy evaluation |
+|---|---|---|---|
+| `D1a_shoot` | `ss_1v0_attack`, start x 0.6 to 0.85 | goal 1, shot_on_target 0.1, shot_wide −0.05, out_off_us −0.3, timeout −0.3 | goals ≥ 70% |
+| `D1b_shoot` | `ss_1v0_attack`, start x 0.0 to 0.85 | as D1a | goals ≥ 60% |
+| `D2_pass` | the three stage 2 scenes, a third each | D1a + pass_first 0.1, lose_ball −0.3, advance 0.2 | goals ≥ 60%, completed pass in ≥ 25% of pass-and-shoot attacks |
+| `D3a_defend` | `ss_1v1_defend` 50%, stage 2 scenes 50% | defend: goal 1, win_ball 0.3, foul −0.3; stage 2 scenes keep the D2 reward | conceded ≤ 40%, ball won ≥ 30%, stage 2 goals within 5 points of D2 |
+| `D3b_defend` | `ss_2v2_defend` 50%, stage 2 scenes 50% | as D3a + duty_pot 1 | as D3a |
+| `D4a_match` | `ss_3v3_match` 70%, earlier drills 30% | goal 1, result 1, shot_on_target 0.1, shot_wide −0.05, out_off_us −0.3, pass_first 0.1, lose_ball −0.3, advance_attack 0.2, win_ball 0.3, foul −0.3, duty_pot 1 | win rate ≥ 50% over 200 matches |
+
+Gates use 500 episodes (D4a: 200 matches). Every evaluation prints one `GATE PASS` or `GATE FAIL` line.
+
+**Other changes**
+- Scene mixes: each env worker plays one scene, assigned by mix weight. Rewards and metrics are kept per scene.
+- New kick event `first_time`: the engine strikes a loose ball without ever naming the player owner, so those kicks were logged as `expired` and shots in `ss_1v0_attack` were invisible. Only the new reward keys and shot metrics read it.
+- Threads: env workers run single-threaded. The learner uses `run.torch_threads` (default min(8, cores // 6)).
+- HPC: `hpc/` holds the overlay setup, build and test, `train.sbatch` and a submit script for the first batch (stages 1 and 2). Not run on the HPC yet.
+
+**Smoke runs** (2 updates of 8 envs × 200 steps, greedy evaluation of 16 episodes, 1,050–1,330 steps/s)
+
+| Preset | Result | Gate |
+|---|---|---|
+| `D1a_shoot` | goals 62.5%, 1.0 struck shot per game, median shot distance 13.1 m | fail |
+| `D1b_shoot` | goals 0% | fail |
+| `D2_pass` | goals 0%, completed pass 0% | fail |
+| `D3a_defend` | conceded 6.2%, ball won 12.5% | fail (ball won) |
+| `D3b_defend` | conceded 12.5%, ball won 6.2% | fail (ball won) |
+| `D4a_match` | win rate 0% (4 matches) | fail |
+
+D1a's 62.5% is 16 episodes after two updates, starting 8 to 22 m from goal; it is not a trained result.
+
+**First HPC batch:** `D1a_shoot` → `D1b_shoot` → `D2_pass`, seed 1, budgets 5 M, 5 M and 25 M env steps, each stage warm-started from the one before and stopped if its gate fails. Steps in `hpc/README.md`.
+
+**Results:** pending.
+
 ## Possible improvements
 
 *(Item 2, rewarding passing, was tried in run 3 and run 4; neither produced passing.)*
