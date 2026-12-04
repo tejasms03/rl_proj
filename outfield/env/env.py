@@ -17,9 +17,7 @@ Interface (docs/env_wrapper.md):
   obs["masks"]     {head: bool[11, n]} for move (17), speed (3), ball (8), defend (5)
   actions          {"move","speed","ball","defend": int[11], "power": float[11]}
   instructions     float32[11, 85] or None (None = the built-in sampler, if any)
-  rewards          {"score", "goal", "result", "checkpoint", "advance", "approach", "progression",
-                   "shot_quality", "turnover", "attack_fail", "chase", "pass", "pass_fail", "loose", "hold",
-                   "duty": float32[11]} (rewards.py);
+  rewards          {"score": float32[11], and one float32[11] per key of rewards.KEYS} (rewards.py);
                    the trainer weights and fades them
   info             overridden bool[11], executed {head: bool[11]},
                    duty_ok / duty_strict float32[11] (1 met,
@@ -142,6 +140,10 @@ class OutfieldEnv:
     def step(self, actions: dict[str, np.ndarray], instructions: np.ndarray | None = None):
         commands, overridden, pressed, kicks = self.adapter.commands(
             self.raw_list, actions, self.masks, self.present, self.steps)
+        for e in kicks:  # a struck shot: how far out the shooter was (evaluation: shot distance)
+            if e["event"] in rw.STRUCK and e["button"] in rw.SHOT_BUTTONS:
+                x, y = self.raw_list[0]["left_team"][e["slot"]][:2]
+                e["dist_m"] = float(np.hypot((1.0 - x) * ob.METRES[0], y * ob.METRES[1]))
         raw_list, _, done, _ = self._env.step(commands)
         self.raw_list = raw_list
         self.steps += 1
@@ -174,7 +176,9 @@ class OutfieldEnv:
         attack_failed = terminated and not self.defend_drill and outcome in ("lost_ball", "out_of_play")
         rewards = {"score": np.where(self.present, float(delta), 0.0).astype(np.float32),
                    **self.reward_terms(raw, self.possession.team, self.present, delta, whistle,
-                                       kicks, duty_ok, attack_failed, terminated)}
+                                       kicks, duty_ok, attack_failed, terminated,
+                                       timeout=truncated and not self.defend_drill,
+                                       duty_active=duty_active, duty_target=duty_target)}
         executed = {head: v & self.present for head, v in self.adapter.executed.items()}
         info = {"overridden": overridden, "executed": executed, "duty_ok": duty_ok,
                 "duty_strict": duty_strict,

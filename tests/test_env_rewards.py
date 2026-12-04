@@ -296,3 +296,313 @@ def test_hold_starts_after_its_free_time_ramps_caps_and_resets_on_a_kick():
     t = rw.RewardTerms(); t.reset(raw(player=1))
     total = sum(t(on, 0, p, 0, False, [], NAN)["hold"][1] for _ in range(300))
     assert total == pytest.approx(rw.HOLD_EPISODE_MAX)
+
+
+# --- curriculum keys (2026-12-03): indicators, once per attack -----------------------------------
+
+NEW = ("shot_on_target", "shot_wide", "out_off_us", "timeout", "pass_first", "lose_ball", "win_ball", "foul")
+SHOT_K = [dict(slot=1, button="shot", event="left_foot")]
+PASS_K = [dict(slot=1, button="short_pass", event="left_foot")]
+P4 = present(4)
+OURS = raw(ball=(0.5, 0.0), owner=0, player=1)                 # slot 1 on the ball, 27 m out
+LOOSE = raw(ball=(0.6, 0.0), owner=-1, player=-1)
+THEIRS = raw(ball=(0.6, 0.0), owner=1, player=2)               # one of their outfield players
+KEEPER = raw(ball=(0.95, 0.0), owner=1, player=0)              # their keeper
+GOAL_KICK = raw(ball=(0.93, 0.0), owner=-1, player=-1, mode=rw.GOAL_KICK)
+THROW_THEIRS = raw(ball=(0.6, 0.43), owner=1, player=1, mode=rw.THROW_IN)
+CORNER_OURS = raw(ball=(1.0, 0.42), owner=-1, player=-1, mode=rw.CORNER)
+
+
+def run(steps, t=None):
+    """steps: (raw view, kick events[, keyword args]) per step, the episode starting with
+    slot 1 on the ball; returns (the new keys' values for slot 1 per step, the terms)."""
+    if t is None:
+        t = rw.RewardTerms()
+        t.reset(OURS)
+    out = []
+    for view, kicks, *kw in steps:
+        r = t(view, view["ball_owned_team"], P4, (kw[0] if kw else {}).get("delta", 0), False, kicks, NAN,
+              **{k: v for k, v in (kw[0] if kw else {}).items() if k != "delta"})
+        for k in NEW:
+            assert not r[k][4:].any() and (r[k][:4] == r[k][1]).all(), f"{k}: a team term, zero for absent slots"
+        out.append({k: float(r[k][1]) for k in NEW})
+    return out, t
+
+
+def fired(rows):
+    """{key: [(step, value), ...]} for every non-zero value."""
+    return {k: [(i, r[k]) for i, r in enumerate(rows) if r[k]] for k in NEW if any(r[k] for r in rows)}
+
+
+def test_new_keys_are_silent_in_plain_play():
+    rows, _ = run([(OURS, []), (LOOSE, []), (OURS, []), (LOOSE, []), (OURS, [])])
+    assert fired(rows) == {}
+
+
+def test_shot_on_target_goal_save_or_turned_behind_first_shot_of_the_attack_only():
+    scored = raw(ball=(1.0, 0.0), owner=-1, player=-1, score=(1, 0))
+    assert fired(run([(OURS, []), (LOOSE, SHOT_K), (LOOSE, []), (scored, [], {"delta": 1})])[0]) == {"shot_on_target": [(3, 1.0)]}
+    # Saved: their keeper is next on it. On target, and not a lost ball.
+    assert fired(run([(LOOSE, SHOT_K), (LOOSE, []), (KEEPER, []), (KEEPER, [])])[0]) == {"shot_on_target": [(2, 1.0)]}
+    # Turned behind for a corner to us: on target, not wide.
+    assert fired(run([(LOOSE, SHOT_K), (CORNER_OURS, [])])[0]) == {"shot_on_target": [(1, 1.0)]}
+    # Blocked by an outfield player: nothing (not on target, not a lost ball).
+    assert fired(run([(LOOSE, SHOT_K), (THEIRS, [])])[0]) == {}
+    # A goal without a struck shot pays nothing; nor does the attack's second shot.
+    assert fired(run([(OURS, []), (scored, [], {"delta": 1})])[0]) == {}
+    post = raw(ball=(0.9, 0.0), owner=0, player=2)                       # off the post, to our other player
+    assert fired(run([(LOOSE, SHOT_K), (post, []), (LOOSE, [dict(slot=2, button="shot", event="left_foot")]),
+                      (scored, [], {"delta": 1})])[0]) == {}
+
+
+def test_shot_wide_is_not_out_off_us_and_fires_on_the_stoppage_step_only():
+    for stop in (GOAL_KICK, THROW_THEIRS, raw(ball=(-1.0, 0.42), owner=-1, player=-1, mode=rw.CORNER)):
+        rows, _ = run([(OURS, []), (LOOSE, SHOT_K), (LOOSE, []), (stop, []), (stop, [])])
+        assert fired(rows) == {"shot_wide": [(3, 1.0)]}
+    # The shooter still "on" the ball for a moment after striking it doesn't cancel the shot.
+    assert fired(run([(OURS, SHOT_K), (OURS, []), (LOOSE, []), (GOAL_KICK, [])])[0]) == {"shot_wide": [(3, 1.0)]}
+    # A second shot of the attack that goes out is wide too.
+    post = raw(ball=(0.9, 0.0), owner=0, player=2)
+    assert fired(run([(LOOSE, SHOT_K), (post, []), (LOOSE, SHOT_K), (GOAL_KICK, [])])[0]) == {"shot_wide": [(3, 1.0)]}
+
+
+def test_out_off_us_goal_kick_or_throw_in_to_them_after_our_touch_not_a_shot():
+    for stop in (GOAL_KICK, THROW_THEIRS):
+        assert fired(run([(OURS, []), (LOOSE, []), (stop, []), (stop, [])])[0]) == {"out_off_us": [(2, 1.0)]}
+    # Against a keeper alone the engine hands our own kick-out back to us: still out off us.
+    alone = dict(raw(ball=(0.6, 0.43), owner=0, player=1, mode=rw.THROW_IN), right_team=np.zeros((1, 2)))
+    assert fired(run([(OURS, []), (LOOSE, []), (alone, [])])[0]) == {"out_off_us": [(2, 1.0)]}
+    # With outfield opponents, a throw-in the engine gives us came off them: nothing.
+    ours_to_take = dict(alone, right_team=np.zeros((2, 2)))
+    assert fired(run([(OURS, []), (LOOSE, []), (ours_to_take, [])])[0]) == {}
+    # Not ours last: nothing. A corner or a goal kick at our own end: nothing.
+    assert fired(run([(THEIRS, []), (LOOSE, []), (THROW_THEIRS, [])])[0]) == {"lose_ball": [(0, 1.0)]}
+    for stop in (CORNER_OURS, raw(ball=(-0.93, 0.0), owner=-1, player=-1, mode=rw.GOAL_KICK)):
+        assert fired(run([(OURS, []), (LOOSE, []), (stop, [])])[0]) == {}
+    # They pick the ball up for the restart and play on: the attack ended at the stoppage, so no lose_ball.
+    rows, _ = run([(OURS, []), (LOOSE, []), (THROW_THEIRS, []), (THROW_THEIRS, []), (THEIRS, []), (THEIRS, [])])
+    assert fired(rows) == {"out_off_us": [(2, 1.0)]}
+    rows, _ = run([(OURS, []), (LOOSE, []), (GOAL_KICK, []), (GOAL_KICK, []), (LOOSE, []), (THEIRS, [])])
+    assert fired(rows) == {"out_off_us": [(2, 1.0)]}
+
+
+def test_timeout_only_when_flagged():
+    rows, _ = run([(OURS, []), (OURS, [], {"timeout": True})])
+    assert fired(rows) == {"timeout": [(1, 1.0)]}
+
+
+def test_missed_and_pressed_kicks_count_for_nothing():
+    for event in ("missed", "pressed", "expired"):
+        shot = [dict(slot=1, button="shot", event=event)]
+        pas = [dict(slot=1, button="short_pass", event=event)]
+        # A "shot" that was never struck, then their keeper has it: a lost ball, not a save.
+        assert fired(run([(LOOSE, shot), (KEEPER, [])])[0]) == {"lose_ball": [(1, 1.0)]}
+        # ...and out of play after it: out off us, not a wide shot.
+        assert fired(run([(LOOSE, shot), (GOAL_KICK, [])])[0]) == {"out_off_us": [(1, 1.0)]}
+        # A "pass" that was never struck: no first-pass credit when a teammate picks the ball up.
+        assert fired(run([(LOOSE, pas), (raw(owner=0, player=2), [])])[0]) == {}
+
+
+def test_first_time_kicks_are_struck_kicks_and_our_touch_unless_it_is_a_clearance():
+    def start(view):
+        t = rw.RewardTerms(); t.reset(view)
+        return t
+    shot = [dict(slot=1, button="shot", event="first_time")]
+    pas = [dict(slot=1, button="short_pass", event="first_time")]
+    mate = raw(ball=(0.6, 0.1), owner=0, player=2)
+    # Nobody has had the ball (a drill's starting ball): the kick is ours.
+    assert fired(run([(LOOSE, shot), (LOOSE, []), (GOAL_KICK, [])], start(LOOSE))[0]) == {"shot_wide": [(2, 1.0)]}
+    assert fired(run([(LOOSE, shot), (KEEPER, [])], start(LOOSE))[0]) == {"shot_on_target": [(1, 1.0)]}
+    assert fired(run([(LOOSE, pas), (THROW_THEIRS, [])], start(LOOSE))[0]) == {"out_off_us": [(1, 1.0)]}
+    assert fired(run([(LOOSE, pas), (GOAL_KICK, [])], start(LOOSE))[0]) == {"out_off_us": [(1, 1.0)]}
+    assert fired(run([(LOOSE, pas), (mate, [])], start(LOOSE))[0]) == {"pass_first": [(1, 1.0)]}
+    assert fired(run([(LOOSE, pas), (THEIRS, [])], start(LOOSE))[0]) == {"pass_first": [(1, -1.0)], "lose_ball": [(1, 1.0)]}
+    # They were the last team on it: a clearance. Free wherever it goes, and no win_ball.
+    for kicks in (shot, pas):
+        for after in (GOAL_KICK, THROW_THEIRS, THEIRS, KEEPER):
+            assert fired(run([(THEIRS, []), (LOOSE, kicks), (after, [])], start(THEIRS))[0]) == {}
+
+
+def test_pass_first_plus_or_minus_one_once_per_attack():
+    mate = raw(ball=(0.6, 0.1), owner=0, player=2)
+    rows, t = run([(LOOSE, PASS_K), (LOOSE, []), (mate, []), (mate, [])])
+    assert fired(rows) == {"pass_first": [(2, 1.0)]}
+    back = [dict(slot=2, button="short_pass", event="left_foot")]
+    assert fired(run([(LOOSE, back), (OURS, [])], t)[0]) == {}, "the attack's second pass pays nothing"
+    # Intercepted: -1, and the ball is lost.
+    assert fired(run([(LOOSE, PASS_K), (THEIRS, [])])[0]) == {"pass_first": [(1, -1.0)], "lose_ball": [(1, 1.0)]}
+    # The passer takes it back himself: 0, and it was still the attack's first pass.
+    rows, t = run([(LOOSE, PASS_K), (OURS, [])])
+    assert fired(rows) == {} and fired(run([(LOOSE, PASS_K), (mate, [])], t)[0]) == {}
+    # Out of play, or a goal, with it in flight: 0 for the pass.
+    assert fired(run([(LOOSE, PASS_K), (THROW_THEIRS, [])])[0]) == {"out_off_us": [(1, 1.0)]}
+    scored = raw(ball=(1.0, 0.0), owner=-1, player=-1, score=(1, 0))
+    assert fired(run([(LOOSE, PASS_K), (scored, [], {"delta": 1})])[0]) == {}
+
+
+def test_lose_ball_in_open_play_but_never_after_our_struck_shot():
+    assert fired(run([(OURS, []), (LOOSE, []), (THEIRS, []), (THEIRS, [])])[0]) == {"lose_ball": [(2, 1.0)]}
+    assert fired(run([(OURS, []), (KEEPER, [])])[0]) == {"lose_ball": [(1, 1.0)]}, "dribbled into the keeper"
+    for taker in (KEEPER, THEIRS):   # saved, or blocked
+        assert "lose_ball" not in fired(run([(OURS, []), (LOOSE, SHOT_K), (LOOSE, []), (taker, [])])[0])
+    # The shot came back to us and we then lost it: a lost ball again.
+    post = raw(ball=(0.9, 0.0), owner=0, player=2)
+    assert fired(run([(LOOSE, SHOT_K), (post, []), (THEIRS, [])])[0]) == {"lose_ball": [(2, 1.0)]}
+    # They had it from the start: nothing to lose.
+    t = rw.RewardTerms(); t.reset(THEIRS)
+    assert fired(run([(THEIRS, []), (LOOSE, []), (THEIRS, [])], t)[0]) == {}
+
+
+def test_win_ball_once_per_their_attack_in_open_play():
+    t = rw.RewardTerms(); t.reset(LOOSE)
+    rows, t = run([(THEIRS, []), (LOOSE, []), (THEIRS, []), (OURS, []), (OURS, []), (LOOSE, []), (OURS, [])], t)
+    assert fired(rows) == {"win_ball": [(3, 1.0)]}
+    keeper_catch = raw(ball=(-0.95, 0.0), owner=0, player=0)
+    t = rw.RewardTerms(); t.reset(THEIRS)
+    assert fired(run([(THEIRS, []), (LOOSE, []), (keeper_catch, [])], t)[0]) == {"win_ball": [(2, 1.0)]}
+    # We got there before they ever had it: nothing was won.
+    t = rw.RewardTerms(); t.reset(LOOSE)
+    assert fired(run([(LOOSE, []), (OURS, [])], t)[0]) == {}
+    # They put it out and we take the throw-in: their attack ended at the stoppage.
+    throw_ours = dict(raw(ball=(0.0, 0.43), owner=0, player=1, mode=rw.THROW_IN), right_team=np.zeros((3, 2)))
+    t = rw.RewardTerms(); t.reset(THEIRS)
+    assert fired(run([(THEIRS, []), (LOOSE, []), (throw_ours, []), (throw_ours, []), (OURS, [])], t)[0]) == {}
+
+
+def test_foul_free_kick_or_penalty_against_us_or_a_card_once_per_stoppage():
+    for mode in (rw.FREE_KICK, rw.PENALTY):
+        stop = raw(ball=(-0.5, 0.0), owner=-1, player=-1, mode=mode)
+        t = rw.RewardTerms(); t.reset(THEIRS)
+        assert fired(run([(THEIRS, []), (LOOSE, []), (stop, []), (stop, [])], t)[0]) == {"foul": [(2, 1.0)]}
+    stop = raw(ball=(0.5, 0.0), owner=-1, player=-1, mode=rw.FREE_KICK)
+    assert fired(run([(OURS, []), (LOOSE, []), (stop, [])])[0]) == {}, "we had the ball: we were the ones fouled"
+    # A card of ours counts by itself (advantage played, or we had the ball)...
+    card = dict(LOOSE, left_team_yellow_card=np.array([0, 1, 0, 0]))
+    assert fired(run([(OURS, []), (card, []), (card, [])])[0]) == {"foul": [(1, 1.0)]}
+    off = dict(LOOSE, left_team_active=np.array([True, True, False, True]))
+    assert fired(run([(OURS, []), (off, []), (off, [])])[0]) == {"foul": [(1, 1.0)]}
+    # ...but not on top of the free kick it came with, even when it shows a step later.
+    booked = dict(stop, left_team_yellow_card=np.array([0, 1, 0, 0]))
+    t = rw.RewardTerms(); t.reset(THEIRS)
+    assert fired(run([(THEIRS, []), (stop, []), (booked, []), (booked, [])], t)[0]) == {"foul": [(1, 1.0)]}
+
+
+def test_a_possession_change_starts_the_once_per_attack_keys_afresh():
+    mate = raw(ball=(0.6, 0.1), owner=0, player=2)
+    scored = raw(ball=(1.0, 0.0), owner=-1, player=-1, score=(1, 0))
+    rows, _ = run([
+        (LOOSE, PASS_K), (mate, []),                    # 1: first pass completed
+        (LOOSE, [dict(slot=2, button="shot", event="left_foot")]), (KEEPER, []),   # 3: first shot, saved
+        (THEIRS, []), (OURS, []),                       # 5: we win it back: a new attack
+        (LOOSE, PASS_K), (mate, []),                    # 7: its first pass
+        (LOOSE, [dict(slot=2, button="shot", event="left_foot")]), (scored, [], {"delta": 1}),   # 9: its first shot
+    ])
+    assert fired(rows) == {"pass_first": [(1, 1.0), (7, 1.0)], "shot_on_target": [(3, 1.0), (9, 1.0)],
+                           "win_ball": [(5, 1.0)]}
+
+
+def test_advance_attack_matches_advance_in_one_attack_and_restarts_after_a_change():
+    t = rw.RewardTerms(); t.reset(raw((0.2, 0.0), owner=-1))
+    for x in np.linspace(0.2, 0.9, 15):
+        r = t(raw((x, 0.0), owner=0), 0, P4, 0, False, [], NAN)
+        assert r["advance_attack"][1] == pytest.approx(r["advance"][1]) and not r["advance_attack"][4:].any()
+    t(raw((0.9, 0.0), owner=1), 1, P4, 0, False, [], NAN)                # they take it...
+    r = t(raw((0.5, 0.0), owner=0), 0, P4, 0, False, [], NAN)            # ...we win it back at 0.5
+    assert r["advance_attack"][1] == 0.0, "measured from where the new attack starts"
+    r = t(raw((0.7, 0.0), owner=0), 0, P4, 0, False, [], NAN)
+    assert r["advance_attack"][1] == pytest.approx(0.49 - 0.25) and r["advance"][1] == 0.0
+    r = t(raw((1.0, 0.0), owner=-1, score=(1, 0)), 0, P4, 1, False, [], NAN)
+    assert r["advance_attack"][1] == pytest.approx(1.0 - 0.49), "a goal pays the rest of this attack"
+
+
+def test_duty_pot_is_potential_based_for_press_and_mark_and_ending_is_not_free():
+    from outfield.env import duties as du
+    assert rw.DUTY_POT_DUTIES == (du.CODE["D2"], du.CODE["D5"])
+
+    def view(x1):   # slot 1 at x1 (pitch units), slot 2 at the centre spot
+        return raw(owner=1, ours=((-1.0, 0.0), (x1, 0.0), (0.0, 0.0), (0.0, 0.2)))
+
+    active = np.full(N, -1)
+    active[1], active[2], active[3] = du.CODE["D2"], du.CODE["D1"], du.CODE["D5"]
+    target = np.full((N, 2), np.nan, np.float32)
+    target[1], target[2] = (-10.0, 0.0), (5.0, 5.0)          # metres, team frame; slot 3's is unknown (NaN)
+    t = rw.RewardTerms(); t.reset(view(-0.5))
+    kw = dict(duty_active=active, duty_target=target)
+    first = t(view(-0.5), 1, P4, 0, False, [], NAN, **kw)["duty_pot"]
+    assert not first.any(), "the first call only sets the potential"
+    d0, d1 = 0.5 * 54.4 - 10.0, 0.4 * 54.4 - 10.0             # 17.2 m, then 11.76 m from the target
+    r = t(view(-0.4), 1, P4, 0, False, [], NAN, **kw)["duty_pot"]
+    assert r[1] == pytest.approx(-rw.DUTY_POT_PER_M * (rw.DUTY_POT_GAMMA * d1 - d0)) and r[1] > 0
+    assert not r[[0, 2, 3]].any() and not r[4:].any(), "only press / mark with a target; zero for absent slots"
+    away = t(view(-0.5), 1, P4, 0, False, [], NAN, **kw)["duty_pot"][1]
+    loop = (1 - rw.DUTY_POT_GAMMA) * rw.DUTY_POT_PER_M * (d0 + d1)   # the discount on a negative potential
+    assert away < 0 and away + r[1] == pytest.approx(loop, abs=1e-7) and loop < 0.06 * r[1], "there and back nets only the discount"
+    # The last step pays on the real distance: ending far from the target is not free.
+    end = t(view(-0.6), 1, P4, 0, False, [], NAN, terminal=True, timeout=True, **kw)["duty_pot"][1]
+    assert end == pytest.approx(-rw.DUTY_POT_PER_M * (rw.DUTY_POT_GAMMA * (0.6 * 54.4 - 10.0) - d0))
+    # No duty judged (or no duty info at all): the potential is 0.
+    none = t(view(-0.6), 1, P4, 0, False, [], NAN)["duty_pot"]
+    assert none[1] == pytest.approx(rw.DUTY_POT_PER_M * (0.6 * 54.4 - 10.0)) and not none[2:].any()
+    assert not t(view(-0.2), 1, P4, 0, False, [], NAN)["duty_pot"].any()
+
+
+def test_new_keys_through_the_wrapper():
+    from outfield.env import OutfieldEnv, random_actions
+    env = OutfieldEnv("ss_1v0_attack", seed=1, ai_on_ball=False, sampler=None, config={"ss_start_x": [0.6, 0.85]})
+    try:
+        rng = np.random.default_rng(0)
+        outs = 0
+        for seed in range(1, 13):
+            obs = env.reset(seed=seed)
+            total = {k: 0.0 for k in NEW}
+            struck, last = False, -1          # last: the last team to touch the ball, as the keys see it
+            for _ in range(400):
+                obs, rewards, term, trunc, info = env.step(random_actions(obs["masks"], rng))
+                assert set(rewards) == set(rw.KEYS) | {"score"}
+                for k in NEW + ("advance_attack", "duty_pot"):
+                    assert not rewards[k][2:].any(), "absent slots"
+                    total[k] = total.get(k, 0.0) + float(rewards[k][1])
+                for e in info["kicks"]:
+                    if e["event"] in rw.STRUCK:
+                        last = 0 if (e["event"] == "left_foot" or last != 1) else last
+                        if e["button"] in rw.SHOT_BUTTONS:
+                            struck = True
+                            assert 0.0 < e["dist_m"] < 60.0
+                raw_ = info["raw"][0]
+                if not (term or trunc) or raw_["game_mode"] == 0:
+                    last = int(raw_["ball_owned_team"]) if raw_["ball_owned_team"] != -1 else last
+                if term or trunc:
+                    break
+            outcome = info["outcome"]
+            assert total["timeout"] == (1.0 if trunc else 0.0) and trunc == (outcome == "time")
+            assert total["shot_wide"] + total["out_off_us"] <= (outcome == "out_of_play")
+            assert total["shot_on_target"] <= struck and total["shot_wide"] <= struck
+            assert total["duty_pot"] == 0.0, "no duties without the sampler"
+            if outcome == "out_of_play" and raw_["game_mode"] in (rw.GOAL_KICK, rw.THROW_IN) and last == 0:
+                outs += 1
+                assert total["shot_wide"] + total["out_off_us"] == 1.0, "kicking it out is never free"
+        assert outs >= 1
+    finally:
+        env.close()
+
+
+def test_duty_pot_through_the_wrapper_needs_the_duty_sampler():
+    from outfield.env import OutfieldEnv, random_actions
+    from outfield.env import duties as du
+    env = OutfieldEnv("ss_2v2_defend", seed=1, ai_on_ball=False)     # the default sampler: random duties
+    try:
+        rng = np.random.default_rng(0)
+        paid, judged = [], 0
+        for seed in range(1, 7):
+            obs = env.reset(seed=seed)
+            for _ in range(300):
+                obs, rewards, term, trunc, info = env.step(random_actions(obs["masks"], rng))
+                r = rewards["duty_pot"]
+                assert np.isfinite(r).all() and not r[3:].any() and np.abs(r).max() < 0.2
+                judged += int(np.isin(info["duty_active"][1:3], (du.CODE["D2"], du.CODE["D5"])).sum())
+                paid.append(r[1:3].copy())
+                if term or trunc:
+                    break
+        assert judged > 0 and np.abs(np.array(paid)).sum() > 0, "press / mark duties were judged and paid"
+    finally:
+        env.close()

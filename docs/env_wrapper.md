@@ -149,7 +149,8 @@ The sections and sizes come from `docs/training_plan.md` §2.1. **The order insi
 - **Attack drills (`ss_*_attack`):** `OutfieldEnv(..., fetch_first_touch=p)` walks our outfield player nearest the ball straight to it until one of ours first has it, in a share p of episodes drawn per reset (`True` = every episode) (those steps are `overridden`; the game's AI would sometimes one-touch it away); the scene option `ss_start_x` (a number, or `[lo, hi]` drawn per episode) sets where the ball starts, 0 halfway to 1 their goal line, with the layout squeezed into the space left (added 2026-11-30).
 - **`info["ball_stats"]`:** `{touched, loose, heading}`: one of ours has had the ball this episode; nobody has it in open play; our nearest outfield player's heading vs the ball while it's loose (cosine, NaN otherwise). The evaluator turns these into `touched_share`, `loose_share` and `chase_heading` (added 2026-12-01). It also has `passes` `{attempted, completed, failed}`, this episode's passes so far (see `pass` below); the evaluator reports them per episode plus `pass_share`, the share of episodes with a completed pass (added 2026-12-02).
 - **`truncated`:** a drill's time limit, so returns can be bootstrapped.
-- **`info["outcome"]`** at the end: `goal_for`, `goal_against`, `lost_ball`, `out_of_play`, `time`, `other`.
+- **`info["outcome"]`** at the end: `goal_for`, `goal_against`, `lost_ball`, `won_ball` (a drill ended with us taking the ball), `out_of_play`, `time`, `other`; defend drills also `foul`.
+- **`info["kicks"]`** events: `pressed`, then `left_foot` (struck), `missed` or `expired`. Added 2026-12-03: `first_time`, a loose ball struck without the engine ever naming him the owner (the usual first kick of `ss_1v0_attack`, where the ball starts loose ~1 m ahead). It is extra: the same press still ends in `expired`, and only the curriculum keys below read it. Struck shots carry `dist_m`, the shooter's distance to their goal.
 - **`rewards`** is a dict of `float32[11]`, one key per term (`outfield/env/rewards.py`), zero for absent slots. Team terms are the same for every present player and don't scale with team size. The trainer chooses weights, stages and the fade (`mappo/rewards_mix.py`).
 
 | Key | Scope | Value | Who has the ball |
@@ -170,6 +171,16 @@ The sections and sizes come from `docs/training_plan.md` §2.1. **The order insi
 | `hold` | team | −0.03 × min((t − 1.5 s) / 2 s, 1) per step once one of ours has held the ball for t > 1.5 s without kicking, open play; at most −1 per episode. Resets on a kick, another player having the ball, or the ball getting > 0.9 m from him. For the no-dribble drill (added 2026-12-03) | raw owner |
 | `attack_fail` | team | −0.1 on the last step when a drill ends because we lost the ball or it went out of play (`terminated`, outcome `lost_ball` / `out_of_play`). Fires in attack scenes only, never in matches (added 2026-11-30) | — |
 | `duty` | own | +0.002 per step while `duty_ok == 1.0` (NaN never pays) | — |
+| `shot_on_target` | team | 1 when the attack's first struck shot scores, their keeper is next on the ball, or it goes behind for a corner to us (added 2026-12-03, as are the rows below: indicators, the preset's weight carries size and sign) | raw owner |
+| `shot_wide` | team | 1 when play stops (goal kick, throw-in, corner to them) with our struck shot the last thing that happened to the ball | raw owner |
+| `out_off_us` | team | 1 when play stops for a goal kick or throw-in to them, ours last on the ball, not from a shot | raw owner |
+| `timeout` | team | 1 on the truncation step of an attack drill (not defend drills, not matches) | — |
+| `pass_first` | team | the attack's first struck pass: +1 when a different one of ours is next on the ball, −1 when one of theirs is; 0 if the passer takes it back, play stops or we score first | raw owner |
+| `lose_ball` | team | 1 when they take the ball in open play while ours had it, unless our struck shot was the last thing that happened to it (a save or block is not a lost ball) | raw owner |
+| `win_ball` | team | 1 when one of ours (keeper included) takes the ball in open play while they had it | raw owner |
+| `foul` | team | 1 when play stops for a free kick or penalty while they were the last team on the ball, or one of ours gets a card; once per stoppage | last team on the ball |
+| `advance_attack` | team | `advance` per attack: measured from where the ball is when our attack starts, afresh at every change of team. Equal to `advance` in a one-attack drill | raw owner |
+| `duty_pot` | own | potential-based pull toward `info["duty_target"]` for a player judged on D2 press or D5 mark: Φ = −0.002 × metres, 0 otherwise; pays 0.99 Φ′ − Φ, Φ′ real on the last step. Needs duties (the sampler or given instructions) | — |
 
 Every term's per-episode state resets in `reset()`, including VecEnv auto-resets.
 - **Duty checks** (`outfield/env/duties.py`): see §6.1. `info["plan"]` is the name of the current instruction draw (`random`, a preset name, or `given`). `info["raw"]` holds the raw observations, for debugging.

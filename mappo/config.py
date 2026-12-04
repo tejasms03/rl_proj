@@ -104,6 +104,14 @@ class RunCfg:
     reinit: list = field(default_factory=list)   # after init_from, give these parts their fresh init:
                                       # "ball_head" (ball head output layer, gain 0.01: near uniform),
                                       # "power_pass" (per-kick power pairs of the pass types)
+    gate: list = field(default_factory=list)     # the stage's gate to move on, checked on every greedy
+                                      # evaluation and printed as one GATE PASS / FAIL line. Conditions:
+                                      # {"name", "metric" (a share from evaluate()), "min" or "max"} or
+                                      # {..., "ref": key of gate_refs, "within": points below it allowed},
+                                      # each with optional "scenes": [names] (default: every scene, pooled)
+    gate_refs: dict = field(default_factory=dict)  # reference numbers for "ref" conditions, e.g. stage 2's
+                                      # goal rate: --set run.gate_refs.stage2_goals=0.64
+    gate_episodes: int = 500          # episodes the gate is defined on (fewer: the line says so)
     debug: bool = False               # assert legal sampled actions and finite outputs
     tensorboard: bool = True
 

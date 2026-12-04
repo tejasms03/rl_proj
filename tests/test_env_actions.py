@@ -243,6 +243,76 @@ def test_ball_leaving_counts_as_a_kick_only_when_struck(ball_mps, player_mps, wa
     assert events[0]["press_speed"] == pytest.approx(float(np.hypot(*player_mps)), abs=1e-6)
 
 
+def _first_time(press_owner=(-1, -1), press_ball_mps=(1.0, 0.0), press_gap_m=0.54, strike_owner=(-1, -1),
+                strike_ball_mps=(14.0, 2.0), steps=12):
+    """Slot 1 presses shot at a loose ball (not his: the engine names no owner), which is then
+    moving at strike_ball_mps on the next step. Returns the events per step after the press."""
+    ad = act.Adapter(ai_on_ball=False)
+    ad.reset()
+    present = np.zeros(11, bool)
+    present[:4] = True
+    mask = {h: np.ones((11, k), bool) for h, k in act.HEADS.items()}
+    a = _idle()
+    a["ball"][1], a["move"][1], a["power"][1] = act.BALL.index("shot"), 1, 0.8
+    before = _hand_raw(press_owner, press_ball_mps)
+    before["ball"] = np.array([0.2 + press_gap_m / 54.4, 0.0, 0.11])
+    _, _, _, events = ad.commands([before] * 4, a, mask, present, 0)
+    assert [e["event"] for e in events] == ["pressed"]
+    a["ball"][1] = 0
+    out = []
+    for step in range(1, steps + 1):
+        after = _hand_raw(strike_owner, strike_ball_mps)
+        after["ball"] = np.array([0.2 + (press_gap_m + step * 1.4) / 54.4, 0.0, 0.3])
+        _, overridden, _, events = ad.commands([after] * 4, a, mask, present, step)
+        out.append([e["event"] for e in events if e["slot"] == 1])
+    return out
+
+
+def test_first_time_strike_gets_its_own_event_and_changes_nothing_else():
+    # Struck first time: he never "had" the ball, so no left_foot; one first_time event, and
+    # the wind-up runs on to "expired" at 1 s exactly as it did before the event existed.
+    out = _first_time()
+    assert out[0] == ["first_time"] and out[1:9] == [[]] * 8 and out[9] == ["expired"]
+    # Not a strike: a ball already flying past him, a ball out of reach when he pressed, their
+    # ball, or a slow roll.
+    for kw in (dict(press_ball_mps=(12.0, 0.0)), dict(press_gap_m=3.0), dict(strike_owner=(1, 0)),
+               dict(strike_ball_mps=(3.0, 0.0))):
+        assert "first_time" not in sum(_first_time(**kw), []), kw
+    # He had the ball when he pressed: the ordinary path (left_foot / missed), never first_time.
+    assert _first_time(press_owner=(0, 1))[0] == ["left_foot"]
+
+
+def test_real_engine_first_time_shot_at_the_starting_ball():
+    # ss_1v0: the ball starts loose ~1 m ahead of the attacker. Shot pressed at once: the engine
+    # strikes it without ever naming him the owner.
+    e = OutfieldEnv("ss_1v0_attack", seed=900_000, ai_on_ball=False, sampler=None, config={"ss_start_x": [0.6, 0.85]})
+    try:
+        seen = 0
+        for seed in range(900_000, 900_006):
+            obs = e.reset(seed=seed)
+            events, owned_before, total = [], False, {}
+            for _ in range(40):
+                a = _idle()
+                a["ball"][1], a["move"][1], a["power"][1] = (4 if obs["masks"]["ball"][1, 4] else 0), 1, 0.8
+                owned_before |= e.raw_list[0]["ball_owned_team"] == 0 and not events
+                obs, rewards, term, trunc, info = e.step(a)
+                events += [ev for ev in info["kicks"] if ev["event"] in ("first_time", "left_foot")]
+                for k in ("shot_on_target", "shot_wide", "out_off_us", "goal"):
+                    total[k] = total.get(k, 0.0) + float(rewards[k][1])
+                if term or trunc:
+                    break
+            if events and events[0]["event"] == "first_time" and not owned_before:
+                seen += 1
+                assert events[0]["button"] == "shot" and 5.0 < events[0]["dist_m"] < 25.0
+                if info["outcome"] == "goal_for":
+                    assert total["shot_on_target"] == 1.0 and total["goal"] == 1.0
+                if info["outcome"] == "out_of_play":
+                    assert total["shot_on_target"] + total["shot_wide"] == 1.0 and total["out_off_us"] == 0.0
+        assert seen >= 3, "first-time shots are the usual way this drill starts"
+    finally:
+        e.close()
+
+
 def test_rewards_ignore_a_missed_kick():
     from outfield.env import rewards as rw
     p = np.zeros(11, bool)

@@ -25,6 +25,13 @@ Rules from the duty lab (docs/CONTEXT.md §7):
   turns to aim) and the event is "missed": no pass, no shot, the kick ends.
   Measured (outfield/scripted/pass_strike_check.py): misses 2.3-4.2 m/s,
   sprint touches <= 3.5, the slowest real strike (chip, power 0) 6.9.
+  A first-time kick (a loose ball within reach, e.g. the ball an attack drill starts with) is
+  struck without the engine ever reporting him as the owner, so it can never be "left_foot".
+  It gets its own event, "first_time": during a wind-up in which he hasn't had the ball, the
+  ball was within BALL_REACH_M of him and slower than KICK_STRIKE_REL_MS relative to him one
+  step, and faster the next, with nobody owning it. Added 2026-12-03 for the curriculum reward
+  keys (rewards.py); the wind-up and the other events are exactly as before (it still ends in
+  "expired"), so older terms and metrics don't see first-time kicks.
 - AI plays the ball (`ai_on_ball`): our player on the ball, not winding up a
   kick, is handed to the game's AI (held buttons released first, one per step).
 - No dribbling (`no_dribble`, a training drill): our player on the ball stands still unless he
@@ -85,6 +92,12 @@ def ball_speed_rel(raw, i: int) -> float:
     vb = np.asarray(raw["ball_direction"], np.float64)[:2] * METRES / STEP_S
     vp = np.asarray(raw["left_team_direction"][i], np.float64)[:2] * METRES / STEP_S
     return float(np.hypot(*(vb - vp)))
+
+
+def ball_gap(raw, i: int) -> float:
+    """Metres from player i to the ball (on the ground)."""
+    return float(np.hypot(*((np.asarray(raw["ball"], np.float64)[:2]
+                             - np.asarray(raw["left_team"][i], np.float64)[:2]) * METRES)))
 
 
 def player_speed(raw, i: int) -> float:
@@ -164,6 +177,9 @@ class Kick:
     steps: int = 0
     had_ball: bool = False
     press_speed: float = 0.0   # his running speed (m/s) when he pressed it
+    gap: float = float("inf")  # the last step's distance from him to the ball (m)...
+    rel: float = float("inf")  # ...and the ball's speed relative to him (first-time strike check)
+    struck: bool = False       # a first-time strike has been reported for this press
 
 
 class Adapter:
@@ -225,6 +241,13 @@ class Adapter:
                 on_ball = owner == (0, i)
                 kick.had_ball |= on_ball
                 left_foot = kick.had_ball and not on_ball
+                gap, rel = ball_gap(raw, i), ball_speed_rel(raw, i)
+                if (not kick.had_ball and not kick.struck and owner[0] == -1
+                        and kick.gap <= BALL_REACH_M and kick.rel < KICK_STRIKE_REL_MS <= rel):
+                    kick.struck = True   # struck first time: he never "had" it
+                    events.append(dict(slot=i, button=kick.button, power=kick.power, step=step,
+                                       event="first_time", rel_speed=rel, press_speed=kick.press_speed))
+                kick.gap, kick.rel = gap, rel
                 if not left_foot and kick.steps * STEP_S < WINDUP_S and owner[0] != 1:
                     out[i], overridden[i] = (ACTION["idle"], -1.0, *kick.direction), True
                     continue
@@ -243,6 +266,7 @@ class Adapter:
             if i in self.kicks and self.kicks[i].steps == 0 and pressed[i] in ("pass", "shot"):
                 self.kicks[i].press_speed = player_speed(raw, i)
                 events[-1]["press_speed"] = self.kicks[i].press_speed
+                self.kicks[i].gap, self.kicks[i].rel = ball_gap(raw, i), ball_speed_rel(raw, i)
         return out, overridden, pressed, events
 
     def _holder(self, raw, owner) -> int:

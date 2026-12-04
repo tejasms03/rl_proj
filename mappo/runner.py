@@ -408,17 +408,22 @@ class Runner:
         return p.pass_explore
 
     def evaluate(self) -> dict:
-        from mappo.evaluate import evaluate
+        from mappo.evaluate import check_gate, evaluate
         cfg = self.cfg
         if self.eval_envs is None:
             n = max(1, cfg.run.eval_envs)
             self.eval_envs = make_envs(cfg, n, [cfg.run.eval_seed + k for k in range(n)])
         eps, self.actor.pass_eps = self.actor.pass_eps, 0.0   # evaluate the policy itself
         try:
-            return {"stochastic": evaluate(self.policy, cfg, self.eval_envs, cfg.run.eval_episodes, greedy=False),
-                    "greedy": evaluate(self.policy, cfg, self.eval_envs, cfg.run.eval_episodes, greedy=True)}
+            out = {"stochastic": evaluate(self.policy, cfg, self.eval_envs, cfg.run.eval_episodes, greedy=False),
+                   "greedy": evaluate(self.policy, cfg, self.eval_envs, cfg.run.eval_episodes, greedy=True)}
         finally:
             self.actor.pass_eps = eps
+        gate = check_gate(cfg, {cfg.env.scenario: out["greedy"]})
+        if gate is not None:   # the stage's gate, on the greedy evaluation
+            out["gate"] = {"passed": gate[0], "line": gate[1]}
+            print(f"update {self.update_i}: {gate[1]}", flush=True)
+        return out
 
     # --- checkpoints ---------------------------------------------------------------------------
 

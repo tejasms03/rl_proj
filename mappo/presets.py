@@ -163,7 +163,136 @@ def full_11v11() -> Config:
         run=RunCfg(updates=5000, eval_every=100, eval_episodes=20))
 
 
-PRESETS = {"mock": mock, "A_1v0": stage_a_1v0, "3v2_attack": attack_3v2, "3v2_pass": pass_3v2, "3v2_nodribble": nodribble_3v2, "3v2_support": support_3v2, "3v2_pass_power": pass_power_3v2, "3v3_attack": attack_3v3, "4v4_match": match_4v4, "11v11": full_11v11}
+# --- curriculum (2026-12-03): one preset per stage, each warm-started from the one before ------
+# Reward keys are indicators (outfield/env/rewards.py); the weights below carry size and sign.
+# Nothing fades (reward.fade_steps = 0). Rule behind the weights: no ending may cost less than
+# trying, except scoring (the free-exit traps of runs 4-6).
+
+STAGE2_SCENES = ["academy_pass_and_shoot_with_keeper", "academy_run_pass_and_shoot_with_keeper", "ss_2v1_attack"]
+PASS_AND_SHOOT = STAGE2_SCENES[:2]
+SHOOT = {"goal": 1.0, "shot_on_target": 0.1, "shot_wide": -0.05, "out_off_us": -0.3, "timeout": -0.3}
+PASS = {**SHOOT, "pass_first": 0.1, "lose_ball": -0.3, "advance": 0.2}
+DEFEND = {"goal": 1.0, "win_ball": 0.3, "foul": -0.3}
+MATCH = {"goal": 1.0, "result": 1.0, "shot_on_target": 0.1, "shot_wide": -0.05, "out_off_us": -0.3,
+         "pass_first": 0.1, "lose_ball": -0.3, "advance_attack": 0.2, "win_ball": 0.3, "foul": -0.3,
+         "duty_pot": 1.0}
+
+
+def _stage(name: str, scenario: str, weights: dict, gate: list, updates: int, *, scene: dict | None = None,
+           sampler: bool = False, **run) -> Config:
+    """A curriculum stage: PPO as A_1v0, one kick power per kick type, no fade, 8 games (Mac)."""
+    return Config(
+        preset=name,
+        env=EnvCfg(scenario=scenario, n_envs=8, ai_on_ball=False, fetch_first_touch=0.0,
+                   sampler=sampler, difficulty=0.05, config=dict(scene or {})),
+        model=ModelCfg(power_per_kick=True),
+        ppo=PPOCfg(rollout=200, epochs=5, minibatches=4, clip=0.2, gamma=0.99, lam=0.95,
+                   lr_actor=3e-4, lr_decay=True, entropy=0.01),
+        reward=RewardCfg(keys=list(weights), weights=dict(weights), fade_steps=0),
+        run=RunCfg(**{"updates": updates, "eval_every": 50, "eval_episodes": 200, "gate": gate, **run}))
+
+
+def d1a_shoot() -> Config:
+    """Stage 1a, shoot from close: one attacker v their keeper (ss_1v0_attack), the ball starting
+    8-22 m from their goal (ss_start_x 0.6-0.85). From scratch.
+    Why: the simplest drill with a goal in it; the policy only has to reach the ball, face the
+    goal and strike a shot. Rewards: goal 1, shot_on_target +0.1 (the attack's first struck shot
+    scores, is saved or is turned behind), shot_wide -0.05, out_off_us -0.3 (kicked out, not by
+    a shot), timeout -0.3. A save costs nothing (their keeper on the ball after our shot is not
+    a lost ball), so shooting is never worse than stalling or kicking it away.
+    Gate: goals >= 70% on a 500-episode greedy evaluation.
+    Budget 2-5 M env steps (1250 updates of 8 x 200 = 2 M here)."""
+    return _stage("D1a_shoot", "ss_1v0_attack", SHOOT, [{"name": "goals", "metric": "goal_rate", "min": 0.70}],
+                  1250, scene={"ss_start_x": [0.6, 0.85]})
+
+
+def d1b_shoot() -> Config:
+    """Stage 1b, shoot from anywhere in their half: as D1a with the ball starting 8-54 m out
+    (ss_start_x 0.0-0.85), so the attacker must carry it before shooting.
+    Why: carrying comes after shooting, so that "get close, then shoot" is learned on top of a
+    shot that already scores. Watch the median shot distance (evaluation: shots.median_dist_m):
+    a long shot ends the attack for -0.05 at worst; past 25 m, long wide shots should cost -0.3.
+    Gate: goals >= 60% (500 greedy episodes). Budget 3-5 M (1875 updates = 3 M here).
+    Warm start: --set run.init_from=runs/D1a_shoot/<run>/checkpoint.pt"""
+    return _stage("D1b_shoot", "ss_1v0_attack", SHOOT, [{"name": "goals", "metric": "goal_rate", "min": 0.60}],
+                  1875, scene={"ss_start_x": [0.0, 0.85]})
+
+
+def d2_pass() -> Config:
+    """Stage 2, 2 v 1 passing: two attackers v a defender and their keeper.
+    Scene here: academy_pass_and_shoot_with_keeper only (their defender starts beside the ball
+    carrier, our second player open in the centre); the equal mix with
+    academy_run_pass_and_shoot_with_keeper and ss_2v1_attack comes with env.scenario_mix.
+    Why: the first drill where a pass beats a dribble. Rewards: D1's, plus pass_first +-0.1 (the
+    attack's first struck pass: +1 a teammate is next on it, -1 an opponent), lose_ball -0.3 (not
+    after our shot) and advance 0.2. Sum check: at most 0.4 without a goal, 1.4 with one; the
+    worst attack (first pass intercepted) is -0.4; time-out and kicking it out cost the same
+    -0.3 as losing it, so neither is an exit.
+    Gate: goals >= 60%, and a completed pass in >= 25% of the pass-and-shoot (academy) attacks
+    (500 greedy episodes). Budget 10-25 M (6250 updates = 10 M here).
+    Warm start: --set run.init_from=runs/D1b_shoot/<run>/checkpoint.pt"""
+    gate = [{"name": "goals", "metric": "goal_rate", "min": 0.60},
+            {"name": "completed pass in pass-and-shoot attacks", "metric": "pass_share", "min": 0.25,
+             "scenes": PASS_AND_SHOOT}]
+    return _stage("D2_pass", "academy_pass_and_shoot_with_keeper", PASS, gate, 6250)
+
+
+def _defend_gate(scene: str) -> list:
+    return [{"name": "conceded", "metric": "conceded_share", "max": 0.40, "scenes": [scene]},
+            {"name": "ball won", "metric": "ball_won_share", "min": 0.30, "scenes": [scene]},
+            {"name": "stage-2 goals", "metric": "goal_rate", "ref": "stage2_goals", "within": 0.05,
+             "scenes": STAGE2_SCENES}]
+
+
+def d3a_defend() -> Config:
+    """Stage 3a, 1 v 1 defending: one defender (and our keeper) against one attacker played by
+    the game's AI, who starts on the ball 15-35 m from our goal (ss_1v1_defend).
+    Scene here: the defend drill only; the 50/50 mix with stage 2's scenes (so attacking isn't
+    forgotten) comes with env.scenario_mix.
+    Why: first defending, in its smallest form. Rewards: goal (-1 when they score), win_ball +0.3
+    (we take the ball in open play, once per their attack), foul -0.3. Clearing it out of play is
+    free (0) on purpose: it ends their attack. Watch the foul rate (evaluation: fouls_per_game):
+    past 20% of their attacks, foul should go to -0.5 (a foul costs 0.3, conceding 1).
+    Gate: conceded <= 40% and ball won >= 30% in the defend drill; stage 2's goal rate within 5
+    points of its own gate evaluation (--set run.gate_refs.stage2_goals=<that rate>); 500 greedy
+    episodes. Budget 5-15 M (3125 updates = 5 M here).
+    Warm start: --set run.init_from=runs/D2_pass/<run>/checkpoint.pt"""
+    return _stage("D3a_defend", "ss_1v1_defend", DEFEND, _defend_gate("ss_1v1_defend"), 3125,
+                  gate_refs={"stage2_goals": None})
+
+
+def d3b_defend() -> Config:
+    """Stage 3b, 2 v 2 defending with the duty pull (ss_2v2_defend; mix as D3a).
+    Why: with two defenders someone has to press and someone has to mark. The wrapper's duty
+    sampler is on (env.sampler), so each player is told a duty, and duty_pot (weight 1) pulls a
+    player told to press (D2) or mark (D5) toward his duty target: potential-based, -0.002 per
+    metre, so it can't be farmed and no ending is free. This is the first stage whose
+    observations carry instructions (zeros until now).
+    Rewards and gate as D3a, on ss_2v2_defend. Budget 10-20 M (6250 updates = 10 M here).
+    Warm start: --set run.init_from=runs/D3a_defend/<run>/checkpoint.pt"""
+    return _stage("D3b_defend", "ss_2v2_defend", {**DEFEND, "duty_pot": 1.0}, _defend_gate("ss_2v2_defend"), 6250,
+                  sampler=True, gate_refs={"stage2_goals": None})
+
+
+def d4a_match() -> Config:
+    """Stage 4a, 3 v 3 match against the game's AI (ss_3v3_match, 120 s, kick-offs and restarts).
+    Scene here: the match only; the 30% share of earlier drills comes with env.scenario_mix.
+    Why: attack and defence in one game. Rewards: every term of drills 2 and 3 plus result
+    (win +1, draw 0, loss -1) and duty_pot (duty sampler on); no timeout (a match has a final
+    whistle). The once-per-attack terms start afresh at every change of possession; advance is
+    its per-attack form, advance_attack (advance's once-per-episode best runs out in a match's
+    first minute).
+    Gate: win rate >= 50% over 200 greedy matches. Evaluated every 250 updates on 50 matches
+    (a match is 1200 steps); run the 200 with mappo.evaluate --checkpoint ... --episodes 200 --greedy.
+    Budget 30-60 M (18750 updates = 30 M here).
+    Warm start: --set run.init_from=runs/D3b_defend/<run>/checkpoint.pt"""
+    return _stage("D4a_match", "ss_3v3_match", MATCH,
+                  [{"name": "win rate", "metric": "win_rate", "min": 0.50, "scenes": ["ss_3v3_match"]}], 18750,
+                  sampler=True, eval_every=250, eval_episodes=50, gate_episodes=200)
+
+
+PRESETS = {"mock": mock, "D1a_shoot": d1a_shoot, "D1b_shoot": d1b_shoot, "D2_pass": d2_pass,
+           "D3a_defend": d3a_defend, "D3b_defend": d3b_defend, "D4a_match": d4a_match, "A_1v0": stage_a_1v0, "3v2_attack": attack_3v2, "3v2_pass": pass_3v2, "3v2_nodribble": nodribble_3v2, "3v2_support": support_3v2, "3v2_pass_power": pass_power_3v2, "3v3_attack": attack_3v3, "4v4_match": match_4v4, "11v11": full_11v11}
 
 
 def get(name: str) -> Config:

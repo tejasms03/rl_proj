@@ -697,6 +697,94 @@ def test_3v2_pass_power_preset():
     assert cfg.run.updates == 100
     assert cfg.env == base.env and cfg.reward == base.reward and cfg.ppo == base.ppo
     for name in presets.PRESETS:                               # existing presets unchanged
-        if name not in ("3v2_pass_power", "A_1v0"):
+        if name not in ("3v2_pass_power", "A_1v0") and name not in STAGE_TABLE:   # the curriculum stages are new
             p = presets.get(name)
             assert not p.model.power_per_kick and p.run.reinit == []
+
+
+# --- curriculum presets and gates (2026-12-03) ---------------------------------------------------
+
+STAGE_TABLE = {   # preset: (scene, start depth, weights)
+    "D1a_shoot": ("ss_1v0_attack", [0.6, 0.85],
+                  {"goal": 1, "shot_on_target": 0.1, "shot_wide": -0.05, "out_off_us": -0.3, "timeout": -0.3}),
+    "D1b_shoot": ("ss_1v0_attack", [0.0, 0.85],
+                  {"goal": 1, "shot_on_target": 0.1, "shot_wide": -0.05, "out_off_us": -0.3, "timeout": -0.3}),
+    "D2_pass": (None, None,
+                {"goal": 1, "shot_on_target": 0.1, "shot_wide": -0.05, "out_off_us": -0.3, "timeout": -0.3,
+                 "pass_first": 0.1, "lose_ball": -0.3, "advance": 0.2}),
+    "D3a_defend": (None, None, {"goal": 1, "win_ball": 0.3, "foul": -0.3}),
+    "D3b_defend": (None, None, {"goal": 1, "win_ball": 0.3, "foul": -0.3, "duty_pot": 1}),
+    "D4a_match": (None, None,
+                  {"goal": 1, "result": 1, "shot_on_target": 0.1, "shot_wide": -0.05, "out_off_us": -0.3,
+                   "pass_first": 0.1, "lose_ball": -0.3, "advance_attack": 0.2, "win_ball": 0.3, "foul": -0.3,
+                   "duty_pot": 1}),
+}
+
+
+@pytest.mark.parametrize("name", sorted(STAGE_TABLE))
+def test_curriculum_presets_follow_the_reward_table(name):
+    scene, start, weights = STAGE_TABLE[name]
+    cfg, base = presets.get(name), presets.get("A_1v0")
+    assert cfg.preset == name and cfg.reward.fade_steps == 0 and cfg.model.power_per_kick
+    assert cfg.ppo == base.ppo, "PPO as A_1v0"
+    assert not cfg.env.no_dribble and not cfg.env.ai_on_ball and cfg.env.fetch_first_touch == 0.0
+    assert "use_magnet" not in cfg.env.config
+    if scene:
+        assert cfg.env.scenario == scene and cfg.env.config == {"ss_start_x": start}
+    assert set(cfg.reward.keys) == set(weights) and set(cfg.reward.keys) <= set(rw.KEYS)
+    assert cfg.env.sampler == ("duty_pot" in weights), "duties are sampled exactly where duty_pot is on"
+    mixer = RewardMixer(cfg.reward, cfg.env.scenario)
+    assert mixer.weights == pytest.approx(weights) and mixer.beta(10**9) == 1.0, "nothing fades"
+    ones = {k: np.ones((1, 11), np.float32) for k in rw.KEYS}
+    total, parts = mixer(ones, env_steps=10**8)
+    assert total[0, 1] == pytest.approx(sum(weights.values()))
+    assert cfg.run.gate and C.from_dict(C.to_dict(cfg)).run.gate == cfg.run.gate, "the gate survives config.json"
+
+
+def test_drill_2_sum_check():
+    w = presets.get("D2_pass").reward.weights
+    assert w["shot_on_target"] + w["pass_first"] + w["advance"] == pytest.approx(0.4), "the most without a goal"
+    assert w["goal"] + 0.4 == pytest.approx(1.4)
+    assert -w["pass_first"] + w["lose_ball"] == pytest.approx(-0.4), "first pass intercepted"
+    assert w["timeout"] == w["out_off_us"] == w["lose_ball"], "no exit is cheaper than losing the ball"
+
+
+def _eval_result(episodes=500, greedy=True, **metrics):
+    return {"episodes": episodes, "greedy": greedy, "goal_rate": 0.0, "win_rate": 0.0, "pass_share": 0.0,
+            "conceded_share": 0.0, "ball_won_share": 0.0, **metrics}
+
+
+def test_gate_line_pass_fail_per_stage():
+    from mappo.evaluate import check_gate
+    assert check_gate(presets.get("3v2_attack"), {"ss_3v2_attack": _eval_result()}) is None, "no gate, no line"
+    cfg = presets.get("D1a_shoot")
+    ok, line = check_gate(cfg, {"ss_1v0_attack": _eval_result(goal_rate=0.70)})
+    assert ok and line.startswith("GATE PASS D1a_shoot (greedy, 500 episodes): goals 70.0% >= 70%")
+    ok, line = check_gate(cfg, {"ss_1v0_attack": _eval_result(episodes=200, goal_rate=0.695)})
+    assert not ok and line.startswith("GATE FAIL D1a_shoot") and "the gate needs 500" in line and "NO" in line
+    assert "sampled" in check_gate(cfg, {"ss_1v0_attack": _eval_result(greedy=False, goal_rate=0.9)})[1]
+    # D2: goals over every scene (pooled by episodes), the pass share over the two academy scenes only.
+    cfg = presets.get("D2_pass")
+    a, b, s = presets.STAGE2_SCENES
+    by_scene = {a: _eval_result(200, goal_rate=0.7, pass_share=0.4), b: _eval_result(200, goal_rate=0.6, pass_share=0.2),
+                s: _eval_result(100, goal_rate=0.5, pass_share=0.0)}
+    ok, line = check_gate(cfg, by_scene)
+    assert ok and "goals 62.0% >= 60% ok" in line and "30.0% >= 25% ok" in line
+    by_scene[b]["pass_share"] = 0.05
+    assert not check_gate(cfg, by_scene)[0]
+    # D3: needs the defend scene, stage 2's scenes and stage 2's own goal rate as the reference.
+    cfg = presets.get("D3a_defend")
+    defend = {"ss_1v1_defend": _eval_result(250, conceded_share=0.4, ball_won_share=0.3)}
+    ok, line = check_gate(cfg, defend)
+    assert not ok and "no data" in line and "conceded 40.0% <= 40% ok" in line and "ball won 30.0% >= 30% ok" in line
+    both = {**defend, a: _eval_result(250, goal_rate=0.58)}
+    ok, line = check_gate(cfg, both)
+    assert not ok and "no reference (--set run.gate_refs.stage2_goals=<rate>)" in line
+    cfg = C.apply_overrides(cfg, ["run.gate_refs.stage2_goals=0.62"])
+    ok, line = check_gate(cfg, both)
+    assert ok and "stage-2 goals 58.0% >= 57.0%" in line
+    both[a]["goal_rate"] = 0.56
+    assert not check_gate(cfg, both)[0]
+    cfg = presets.get("D4a_match")
+    ok, line = check_gate(cfg, {"ss_3v3_match": _eval_result(50, win_rate=0.5)})
+    assert ok and "the gate needs 200" in line and "win rate 50.0% >= 50% ok" in line

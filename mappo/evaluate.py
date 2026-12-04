@@ -20,6 +20,7 @@ from outfield.env import duties as du
 
 N = 11
 PASS_BUTTONS = ("short_pass", "high_pass", "long_pass", "through_ball")
+SHOT_BUTTONS = ("shot", "curl_shot", "chip")
 
 
 def random_policy(rng):
@@ -50,6 +51,7 @@ def evaluate(policy, cfg, envs, episodes: int, greedy: bool = False) -> dict:
     after = [[0, 0] for _ in range(n)]          # per game: [steps after our first touch, loose ones]
     headings: list[float] = []
     kicks = [dict() for _ in range(n)]           # per game: kick events of trained players by type
+    shots = [[] for _ in range(n)]               # per game: each struck shot's distance to their goal (m)
     press_speed: dict[str, list] = {"struck": [], "missed": []}   # passes: passer's speed at the press
     power_sum, power_n, ball_ent = None, 0, []   # where a kick is allowed (trained players)
     while len(done_eps) < episodes:
@@ -74,6 +76,10 @@ def evaluate(policy, cfg, envs, episodes: int, greedy: bool = False) -> dict:
                 g = float(rewards["goal"][k, slot[k]])
                 a["goals_for"] = a.get("goals_for", 0.0) + max(g, 0.0)
                 a["goals_against"] = a.get("goals_against", 0.0) + max(-g, 0.0)
+            if "pass_first" in rewards:   # +1 and -1 would cancel in a match's sum: count each
+                v = float(rewards["pass_first"][k, slot[k]])
+                a["first_pass_completed"] = a.get("first_pass_completed", 0.0) + max(v, 0.0)
+                a["first_pass_intercepted"] = a.get("first_pass_intercepted", 0.0) + max(-v, 0.0)
             ov = np.asarray(info.get("overridden", np.zeros(N, bool)))[rows[k]]
             over += int(ov.sum())
             over_n += int(rows[k].sum())
@@ -87,6 +93,8 @@ def evaluate(policy, cfg, envs, episodes: int, greedy: bool = False) -> dict:
                 if not rows[k][ev["slot"]]:
                     continue
                 kicks[k][ev["event"]] = kicks[k].get(ev["event"], 0) + 1
+                if ev["event"] in ("left_foot", "first_time") and ev["button"] in SHOT_BUTTONS:
+                    shots[k].append(float(ev.get("dist_m", float("nan"))))
                 if ev["button"] in PASS_BUTTONS and ev["event"] in ("left_foot", "missed"):
                     press_speed["struck" if ev["event"] == "left_foot" else "missed"].append(
                         float(ev.get("press_speed", float("nan"))))
@@ -100,8 +108,10 @@ def evaluate(policy, cfg, envs, episodes: int, greedy: bool = False) -> dict:
             if term[k] or trunc[k]:
                 done_eps.append({"outcome": info.get("outcome"), "parts": acc[k],
                                  "touched": bool(bs and bs["touched"]), "after": tuple(after[k]),
-                                 "passes": dict((bs or {}).get("passes", {})), "kicks": kicks[k]})
+                                 "passes": dict((bs or {}).get("passes", {})), "kicks": kicks[k],
+                                 "shots": shots[k]})
                 kicks[k] = {}
+                shots[k] = []
                 acc[k] = {}
                 after[k] = [0, 0]
         stack.push(nxt["actor"], term | trunc)
@@ -111,8 +121,31 @@ def evaluate(policy, cfg, envs, episodes: int, greedy: bool = False) -> dict:
     ga = np.array([e["parts"].get("goals_against", 0.0) for e in eps])
     keys = sorted({k for e in eps for k in e["parts"]})
     outcomes = [e["outcome"] for e in eps]
+
+    def per_game(key):   # an indicator key's events per game
+        return float(np.mean([e["parts"].get(key, 0.0) for e in eps]))
+
+    def share(key):      # share of games in which the key fired at all
+        return float(np.mean([e["parts"].get(key, 0.0) > 0 for e in eps]))
+
+    dists = [d for e in eps for d in e.get("shots", []) if np.isfinite(d)]
     return {
-        "episodes": len(eps), "greedy": greedy,
+        "episodes": len(eps), "greedy": greedy, "scenario": cfg.env.scenario,
+        # Curriculum numbers (stage gates and the traps left open, outfield/checkpoint_log.md).
+        # Shots: struck shots per game; on target (the attack's first shot scored, was saved or
+        # turned behind) and wide (ball out after our shot) per game; the median distance from
+        # the shooter to their goal over every struck shot.
+        "shots": {"struck": float(np.mean([len(e.get("shots", [])) for e in eps])),
+                  "on_target": per_game("shot_on_target"), "wide": per_game("shot_wide"),
+                  "median_dist_m": float(np.median(dists)) if dists else float("nan"), "n": len(dists)},
+        "out_off_us_share": share("out_off_us"), "timeout_share": share("timeout"),
+        # The attack's first struck pass: reached a teammate / an opponent, per game, and the
+        # share of games with one that reached a teammate.
+        "first_pass": {"completed": per_game("first_pass_completed"),
+                       "intercepted": per_game("first_pass_intercepted"),
+                       "completed_share": share("first_pass_completed")},
+        "ball_won_share": share("win_ball"), "ball_lost_share": share("lose_ball"),
+        "conceded_share": float(np.mean(ga > 0)), "fouls_per_game": per_game("foul"),
         "goal_rate": float(np.mean(gf > 0)), "win_rate": float(np.mean(gf > ga)),
         "goal_diff": float(np.mean(gf - ga)),
         "outcomes": {o: outcomes.count(o) / len(eps) for o in sorted({o for o in outcomes if o})},
@@ -135,15 +168,60 @@ def evaluate(policy, cfg, envs, episodes: int, greedy: bool = False) -> dict:
         "pass_completion": _ratio(sum(e["passes"].get("completed", 0) for e in eps),
                                   sum(e["passes"].get("attempted", 0) for e in eps)),
         # Kick presses per game by how they ended: left_foot (struck), missed (lost the ball
-        # before striking it), expired (never left him in 1 s, or they won it).
+        # before striking it), expired (never left him in 1 s, or they won it); first_time = a
+        # loose ball struck without his ever "having" it (such a press also ends as expired).
         "kick_events": {ev: float(np.mean([e.get("kicks", {}).get(ev, 0) for e in eps]))
-                        for ev in ("pressed", "left_foot", "missed", "expired")},
+                        for ev in ("pressed", "left_foot", "first_time", "missed", "expired")},
         "missed_per_game": float(np.mean([e.get("kicks", {}).get("missed", 0) for e in eps])),
         "press_speed": {c: {"mean": float(np.nanmean(v)) if v else float("nan"), "n": len(v)}
                         for c, v in press_speed.items()},
         "entropy_ball_kickable": float(np.mean(ball_ent)) if ball_ent else float("nan"),
         "power_by_kick": _power_by_kick(power_sum, power_n),
     }
+
+
+GATE_LABELS = {"goal_rate": "goals", "win_rate": "win rate", "pass_share": "completed pass",
+               "conceded_share": "conceded", "ball_won_share": "ball won"}
+
+
+def check_gate(cfg, by_scene: dict[str, dict]) -> tuple[bool, str] | None:
+    """The stage's gate (cfg.run.gate) against one evaluation, as (passed, one line); None when
+    the preset has no gate. by_scene: {scene: evaluate() result}; a condition's metric is the
+    episode-weighted mean over its scenes (default: all of them). A condition whose scenes
+    weren't played, or whose reference number isn't set, counts as not met."""
+    conds = cfg.run.gate
+    if not conds:
+        return None
+    parts, ok = [], True
+    for c in conds:
+        name = c.get("name") or GATE_LABELS.get(c["metric"], c["metric"])
+        scenes = [s for s in (c.get("scenes") or list(by_scene)) if s in by_scene]
+        n = sum(by_scene[s]["episodes"] for s in scenes)
+        if not n:
+            parts.append(f"{name}: no data ({', '.join(c.get('scenes') or [])} not in this evaluation) NO")
+            ok = False
+            continue
+        value = sum(by_scene[s][c["metric"]] * by_scene[s]["episodes"] for s in scenes) / n
+        if "ref" in c:
+            ref = cfg.run.gate_refs.get(c["ref"])
+            if ref is None:
+                parts.append(f"{name} {value:.1%}: no reference (--set run.gate_refs.{c['ref']}=<rate>) NO")
+                ok = False
+                continue
+            low, met = float(ref) - float(c.get("within", 0.0)), None
+            met = value >= low
+            parts.append(f"{name} {value:.1%} >= {low:.1%} ({float(ref):.1%} - {float(c.get('within', 0.0)):.0%}) {'ok' if met else 'NO'}")
+        elif "min" in c:
+            met = value >= float(c["min"])
+            parts.append(f"{name} {value:.1%} >= {float(c['min']):.0%} {'ok' if met else 'NO'}")
+        else:
+            met = value <= float(c["max"])
+            parts.append(f"{name} {value:.1%} <= {float(c['max']):.0%} {'ok' if met else 'NO'}")
+        ok &= bool(met)
+    played = sum(r["episodes"] for r in by_scene.values())
+    mode = "greedy" if all(r.get("greedy") for r in by_scene.values()) else "sampled actions: the gate is defined on greedy"
+    short = "" if played >= cfg.run.gate_episodes else f"; the gate needs {cfg.run.gate_episodes}"
+    return ok, f"GATE {'PASS' if ok else 'FAIL'} {cfg.preset} ({mode}, {played} episodes{short}): " + "; ".join(parts)
 
 
 def _ratio(a: float, b: float) -> float:
@@ -203,7 +281,11 @@ def main() -> None:
             if a.checkpoint:
                 runner.load(a.checkpoint, restore_env=False)
             policy = Policy(runner.actor, runner.critic, runner.vn, runner.device)
-        print(json.dumps(evaluate(policy, cfg, envs, episodes, greedy=a.greedy), indent=2))
+        result = evaluate(policy, cfg, envs, episodes, greedy=a.greedy)
+        print(json.dumps(result, indent=2))
+        gate = check_gate(cfg, {cfg.env.scenario: result})
+        if gate is not None:
+            print(gate[1])
     finally:
         envs.close()
 

@@ -65,6 +65,47 @@ same number for every present player and are never scaled by team size.
                         lost_ball / out_of_play: attack scenes). Never fires in matches.
     duty          own   +0.002 per step while duty_ok == 1.0 (NaN-safe)
 
+Curriculum keys (2026-12-03). Each is an indicator: 1 on the step its event happens, else 0
+(pass_first +1 / -1), so a preset's weight carries the size and the sign. An "attack" is one
+team's spell on the ball: the once-per-attack keys start afresh whenever the ball changes
+teams (last raw owner, which is the possession memory without its 1 s forgetting), so they
+work in matches as well as in one-attack drills. Only struck kicks count: kick events
+"left_foot" and "first_time" (a loose ball struck without the engine ever reporting him as
+its owner, actions.py), never "missed". A first-time kick is also our touch of the ball
+(for out_off_us and lose_ball) unless they were the last team on it: then it is a
+clearance, and counts for nothing.
+    shot_on_target  team  the attack's first struck shot scores, their keeper is next on the
+                          ball, or it goes behind for a corner to us (turned behind by their
+                          keeper or a defender: the raw observation has no touch without
+                          ownership, so a block counts too)
+    shot_wide       team  play stops (goal kick, throw-in, corner to them) with one of our
+                          struck shots the last thing that happened to the ball
+    out_off_us      team  play stops for a goal kick to them or a throw-in to them, ours last
+                          on the ball, not from a shot. Throw-in "to them": always, unless the
+                          engine hands it to us while they have outfield players (against a
+                          keeper alone it hands us our own kick-out)
+    timeout         team  the truncation step of an attack drill (its 30 s limit)
+    pass_first      team  the attack's first struck pass, settled when someone is next on the
+                          ball: +1 a different one of ours, -1 one of theirs; 0 if the passer
+                          takes it back, play stops, we score or the episode ends first
+    lose_ball       team  they take the ball in open play while ours had it; never when one of
+                          our struck shots is the last thing that happened to the ball (a
+                          save or a block isn't a lost ball)
+    win_ball        team  one of ours (keeper included) takes the ball in open play while they
+                          had it: once per their attack by construction
+    foul            team  play stops for a free kick or penalty while they were the last team
+                          on the ball (the team on the ball is the one fouled; the raw
+                          observation doesn't say whose kick it is), or one of ours gets a
+                          card; once per stoppage
+    advance_attack  team  advance per attack: the same p^2 curve, measured from where the ball
+                          is when the attack starts, and starting afresh at every change of
+                          team. Identical to advance in a one-attack drill; for matches, where
+                          advance's once-per-episode best runs out in the first minute
+    duty_pot        own   potential-based pull toward info["duty_target"] for a player whose
+                          judged duty is D2 press or D5 mark: phi = -0.002 x metres to the
+                          target (0 when no such duty applies); pays DUTY_POT_GAMMA x phi' -
+                          phi. phi' is the real value on the last step too, so no ending is free
+
 Which "who has the ball": checkpoint uses the raw owner (as upstream);
 progression and turnover use the 1 s possession memory, so a dribble's
 touches don't reset or penalise anything; progression settles held-back metres
@@ -79,7 +120,10 @@ import numpy as np
 
 N = 11
 KEYS = ("goal", "result", "checkpoint", "advance", "approach", "progression", "shot_quality", "turnover", "attack_fail",
-        "chase", "pass", "pass_fail", "loose", "hold", "duty")
+        "chase", "pass", "pass_fail", "loose", "hold", "duty",
+        "shot_on_target", "shot_wide", "out_off_us", "timeout", "pass_first", "lose_ball", "win_ball", "foul",
+        "advance_attack", "duty_pot")
+OWN_KEYS = ("duty", "duty_pot")      # per player; every other key is a team term
 
 CHECKPOINTS, CHECKPOINT_REWARD = 10, 0.1
 ADVANCE_TOTAL = 1.0                  # = the goal's value; the term can't pay more
@@ -108,6 +152,12 @@ HOLD_EPISODE_MAX = -1.0
 HOLD_GAP_M = 0.9          # loose but this close to the holder: still his (touch gaps)
 STEP_S = 0.1             # one env step (outfield/config.py)
 DUTY_BONUS = 0.002
+GOAL_KICK, FREE_KICK, CORNER, THROW_IN, PENALTY = 2, 3, 4, 5, 6   # the engine's game modes (0 = open play)
+STRUCK = ("left_foot", "first_time")   # kick events that are a struck ball (the curriculum keys)
+SHOT_REOWN_STEPS = 5      # the shooter "has" the ball again this soon after striking it: still the same shot
+DUTY_POT_PER_M = 0.002
+DUTY_POT_GAMMA = 0.99     # = the trainer's ppo.gamma, which keeps the shaping policy-invariant
+DUTY_POT_DUTIES = (2, 5)  # info["duty_active"] codes of D2 press and D5 mark (duties.DUTY_CODES)
 X_M = 54.4
 Y_M = 83.6
 
@@ -151,6 +201,27 @@ def chase_potential(raw) -> float:
     return -CHASE_PER_M * float(d.min())
 
 
+def cards(raw) -> int:
+    """Our yellow cards plus our players sent off, so far this episode."""
+    yellow = raw.get("left_team_yellow_card")
+    active = raw.get("left_team_active")
+    return (0 if yellow is None else int(np.sum(yellow))) + (0 if active is None else int(np.sum(~np.asarray(active, bool))))
+
+
+def duty_potential(raw, duty_active, duty_target) -> np.ndarray:
+    """float64[11]: -DUTY_POT_PER_M x metres from each player judged on D2 press or D5 mark to
+    his duty target (metres, team frame, +y up: duties.to_m); 0 for everyone else."""
+    phi = np.zeros(N)
+    if duty_active is None or duty_target is None:
+        return phi
+    ours = np.asarray(raw["left_team"], np.float64)[:, :2]
+    for i in range(min(N, len(ours))):
+        target = np.asarray(duty_target[i], np.float64)
+        if int(duty_active[i]) in DUTY_POT_DUTIES and np.isfinite(target).all():
+            phi[i] = -DUTY_POT_PER_M * math.hypot(ours[i, 0] * X_M - target[0], -ours[i, 1] * Y_M - target[1])
+    return phi
+
+
 class RewardTerms:
     """Per-episode state lives here; reset() at every episode start."""
 
@@ -174,16 +245,33 @@ class RewardTerms:
         self.pass_steps = 0         # steps that pass has been in flight
         self.passes = {"attempted": 0, "completed": 0, "failed": 0}
         self.hold_player, self.hold_steps, self.hold_paid = -1, 0, 0.0
+        # Curriculum keys: whose attack it is, and what has already happened in it.
+        owner = -1 if raw is None else int(raw["ball_owned_team"])
+        self.mode = 0 if raw is None else int(raw["game_mode"])   # last step's game mode
+        self.side = owner                 # the last team on the ball (-1: nobody yet)
+        self.attacking = owner == 0 and self.mode == 0   # ours had it last in open play, no stoppage since
+        self.defending = owner == 1 and self.mode == 0   # the same for them
+        self.shot = None                  # our struck shot still "live": {slot, steps, first}
+        self.first_shot_done = False      # this attack's first struck shot has been taken
+        self.first_pass = None            # None: none yet; int: the passer, in flight; "done"
+        self.cards = 0 if raw is None else cards(raw)
+        self.foul_paid = False            # a foul already counted in this stoppage
+        self.attack_best = 0.0 if raw is None else advance_value(raw)  # advance_attack paid or given; None: set at our next touch
+        self.duty_phi = None              # duty_pot's potential of the last state; None: first call sets it
 
     def __call__(self, raw, memory_team: int, present: np.ndarray, delta: int, whistle: bool,
                  kicks: list[dict], duty_ok: np.ndarray,
-                 attack_failed: bool = False, terminal: bool = False) -> dict[str, np.ndarray]:
+                 attack_failed: bool = False, terminal: bool = False, *, timeout: bool = False,
+                 duty_active=None, duty_target=None) -> dict[str, np.ndarray]:
         """raw: this step's raw left-team observation; memory_team: the
         possession memory's team; delta: goal difference change this step;
         whistle: the episode ended at a real final whistle; attack_failed: a
         drill ended on a lost ball or the ball going out (see attack_fail);
-        terminal: the episode terminated here (not truncated), so chase's phi' = 0."""
-        team = {k: 0.0 for k in KEYS if k != "duty"}
+        terminal: the episode terminated here (not truncated), so chase's phi' = 0;
+        timeout: an attack drill hit its time limit on this step (truncated);
+        duty_active, duty_target: this step's info["duty_active"] / ["duty_target"]
+        (duties.py), for duty_pot (None: no duties, the term is 0)."""
+        team = {k: 0.0 for k in KEYS if k not in OWN_KEYS}
         team["goal"] = float(delta)
 
         if whistle:
@@ -289,11 +377,117 @@ class RewardTerms:
             team["loose"] = pen
             self.loose_paid += pen
 
+        self._curriculum(team, raw, delta, kicks, owner)
+        team["timeout"] = 1.0 if timeout else 0.0
+
         p = present.astype(np.float32)
         out = {k: (v * p).astype(np.float32) for k, v in team.items()}
         duty = np.asarray(duty_ok, np.float32)
         out["duty"] = np.where((duty == 1.0) & present, DUTY_BONUS, 0.0).astype(np.float32)
+        # duty_pot: gamma x phi(s') - phi(s) per player; phi' stays real at the end.
+        phi = duty_potential(raw, duty_active, duty_target)
+        paid = np.zeros(N) if self.duty_phi is None else DUTY_POT_GAMMA * phi - self.duty_phi
+        self.duty_phi = phi
+        out["duty_pot"] = (paid * p).astype(np.float32)
         return out
+
+    def _curriculum(self, team: dict, raw, delta: int, kicks: list[dict], owner: tuple[int, int]) -> None:
+        """The indicator keys (module docstring). Order within a step: our struck kicks (they
+        left the foot before this observation), then what this observation shows."""
+        mode = int(raw["game_mode"])
+        open_play = mode == 0
+        stopped = mode != 0 and self.mode == 0     # play stopped on this step
+        ball_x = float(raw["ball"][0])
+        for e in kicks:
+            if e["event"] not in STRUCK:
+                continue
+            if e["event"] == "first_time":
+                if self.side == 1:
+                    continue                       # a clearance: their attack, not ours
+                self.side, self.attacking = 0, True   # our touch, though the engine named no owner
+            if e["button"] in SHOT_BUTTONS:
+                self.shot = {"slot": int(e["slot"]), "steps": 0, "first": not self.first_shot_done}
+                self.first_shot_done = True
+            elif e["button"] in PASS_BUTTONS:
+                self.shot = None                   # a later touch of ours: the shot is over
+                if self.first_pass is None:
+                    self.first_pass = int(e["slot"])
+        if self.shot is not None:
+            self.shot["steps"] += 1
+        first_shot = self.shot is not None and self.shot["first"]
+        in_flight = isinstance(self.first_pass, int)
+
+        if delta != 0:                             # a goal ends the attack
+            if delta > 0 and first_shot:
+                team["shot_on_target"] = 1.0
+            self.shot = None
+            self.attacking = self.defending = False
+        elif stopped:
+            if self.shot is not None:
+                if mode == CORNER and ball_x > 0:  # turned behind by their keeper or a defender
+                    team["shot_on_target"] = 1.0 if first_shot else 0.0
+                elif mode in (GOAL_KICK, CORNER, THROW_IN):
+                    team["shot_wide"] = 1.0
+            elif self.attacking:
+                ours_to_take = owner[0] == 0 and len(raw.get("right_team", ())) > 1
+                if (mode == GOAL_KICK and ball_x > 0) or (mode == THROW_IN and not ours_to_take):
+                    team["out_off_us"] = 1.0
+            if mode in (FREE_KICK, PENALTY) and self.side == 1:
+                team["foul"] = 1.0
+                self.foul_paid = True
+            self.shot = None
+            self.attacking = self.defending = False
+        elif open_play and owner[0] == 0:
+            if self.shot is not None and (owner[1] != self.shot["slot"] or self.shot["steps"] > SHOT_REOWN_STEPS):
+                self.shot = None                   # it came back to us: play goes on
+            if in_flight and owner[1] != self.first_pass:
+                team["pass_first"] = 1.0
+            if self.defending:
+                team["win_ball"] = 1.0
+            self.attacking, self.defending = True, False
+        elif open_play and owner[0] == 1:
+            if self.shot is not None:              # saved or blocked: not a lost ball
+                if owner[1] == 0 and first_shot:
+                    team["shot_on_target"] = 1.0
+            else:
+                if in_flight:
+                    team["pass_first"] = -1.0
+                if self.attacking:
+                    team["lose_ball"] = 1.0
+            self.shot = None
+            self.attacking, self.defending = False, True
+        if in_flight and (delta != 0 or stopped or (open_play and owner[0] != -1)):
+            self.first_pass = "done"               # settled, one way or another
+
+        now = cards(raw)
+        if now > self.cards and not self.foul_paid:
+            team["foul"] = 1.0
+            self.foul_paid = mode != 0
+        self.cards = now
+        if open_play:
+            self.foul_paid = False
+
+        # advance_attack (raw owner): as advance, from where this attack started.
+        if delta > 0:
+            if self.attack_best is not None:
+                team["advance_attack"] = ADVANCE_TOTAL - self.attack_best
+            self.attack_best = ADVANCE_TOTAL
+        elif owner[0] == 0:
+            value = advance_value(raw)
+            if self.attack_best is None:
+                self.attack_best = value
+            elif value > self.attack_best:
+                team["advance_attack"] = value - self.attack_best
+                self.attack_best = value
+        elif owner[0] == 1:
+            self.attack_best = None                # our next attack is measured from where it starts
+
+        if owner[0] != -1:
+            if self.side != -1 and owner[0] != self.side:   # the ball changed teams: a new attack
+                self.first_shot_done = False
+                self.first_pass = None
+            self.side = owner[0]
+        self.mode = mode
 
     def _near_holder(self, raw) -> bool:
         team = raw["left_team"]
