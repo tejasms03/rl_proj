@@ -127,6 +127,10 @@ class FootballEnvCore(object):
       key = side + '_team_tactics'
       if key in self._config and self._config[key]:
         self.set_team_tactics(side == 'left', self._config[key])
+    # rl_project (2026-12-05): shadow AI (DAgger labels), off unless the
+    # config asks; 1 = agent-controlled players, 2 = every player (validation).
+    self._env.set_shadow_mode(int(self._config['shadow_commands'])
+                              if 'shadow_commands' in self._config else 0)
 
   def reset(self, inc=1):
     """Reset environment for a new episode using a given config."""
@@ -450,6 +454,21 @@ class FootballEnvCore(object):
     controller was active (0 = the game's AI chose)."""
     v = np.asarray(self._env.get_last_commands(left_team), np.float32)
     return v.reshape(-1, len(self.COMMAND_COLUMNS))
+
+  # rl_project (2026-12-05): DAgger labels. Columns of get_shadow_commands.
+  SHADOW_COLUMNS = ('function_type', 'use_movement', 'dir_x', 'dir_y',
+                    'velocity', 'n_choices', 'external', 'checks', 'agree')
+
+  def get_shadow_commands(self, left_team):
+    """rl_project: per player (observation order) what the game's AI would
+    have chosen at that player's last choice: the first command of a
+    throwaway copy of its controller, asked in the same moment (config
+    shadow_commands 1 or 2; play is unchanged). Same first six columns as
+    get_last_commands, n_choices counting the AI's answers; external = 1
+    when our agent controlled the player; checks / agree (mode 2 only, AI
+    players) count how often the copy's command list equalled the real AI's."""
+    v = np.asarray(self._env.get_shadow_commands(left_team), np.float32)
+    return v.reshape(-1, len(self.SHADOW_COLUMNS))
 
   def _convert_players_observation(self, players, name, result):
     """Converts internal players representation to the public one.

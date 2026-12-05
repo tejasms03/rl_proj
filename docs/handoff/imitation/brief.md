@@ -478,14 +478,27 @@ The ones that already bit this project come first.
   expected.
 - **Check:** report their mean probability on held-out data, and don't call it a bug.
 
-### 3.13 Only executed commands are recorded
+### 3.13 Drift correction (DAgger): now possible (engine patch 2026-12-05)
 
-- **What goes wrong:** the engine reports what the AI did for players it controls. It cannot tell
-  us what the AI *would* do for a player our network controls. So drift correction (DAgger:
-  relabelling the states the copy itself visits) is **not possible yet**. It needs another engine
-  patch (`docs/DECISIONS.md`).
-- **Consequence:** if the copy predicts well but plays badly, that's the likely reason. Report it
-  as such. Don't try to patch the engine yourself; tell M1.
+- **What goes wrong:** a copy trained only on the AI's own games never sees the situations its
+  own small mistakes lead to, so in play it can drift into states it has no answer for.
+- **The fix exists now:** config `shadow_commands: 1` makes the engine ask a throwaway copy of
+  the AI what it would do for each player *our network* controls, at that player's choice
+  moments. Read it with `env._env.unwrapped.get_shadow_commands("left")` →
+  float32 `[11, 9]`, columns `FootballEnvCore.SHADOW_COLUMNS`:
+  `('function_type', 'use_movement', 'dir_x', 'dir_y', 'velocity', 'n_choices', 'external',
+  'checks', 'agree')`. The first six mean exactly what they mean in `get_last_commands`, so
+  `heads_from_commands` works on them unchanged; `n_choices` counts the AI's answers.
+- **Measured (M1's machine, `grf_tools/shadow_check.py`, seeds 1-2):** asking changes nothing in
+  the game (positions identical, with AI players and with random agent players); the copy equals
+  the real AI at 18,706/18,706 checks. The answer is the AI's *first* (most preferred) command:
+  same type as what it then executed 86-88% of the time, kicks 95-100%, direction cos median 1.00.
+  Most differences are "wanted to tackle / control the ball, did a move": harmless for your heads.
+- **How to use it (only if P1 passes and P2 fails):** play the cloned actor with
+  `shadow_commands: 1`, label its own states with the shadow answers, add them to the training
+  set, retrain, repeat (2-3 rounds). A kick the AI wanted counts only where the ball mask allows.
+- **Check:** `PYTHONPATH=upstream:. python -m grf_tools.shadow_check --seeds 1 2` must print
+  `Patch checks A-C: PASS` on your machine after `./build.sh`.
 
 ### 3.14 Imitation may plateau on a coarse action space
 
@@ -546,7 +559,7 @@ What each outcome means:
 - **P1 and P2 pass:** this is V3's base team. Next comes MAPPO fine-tuning from it, then
   instruction RL.
 - **P1 passes, P2 fails:** the copy predicts but drifts once it plays (3.13). This is the expected
-  failure. The next step is the DAgger engine patch (M1), not more training here.
+  failure. The next step is DAgger rounds with `shadow_commands: 1` (§3.13).
 - **P1 fails:** most likely a pipeline bug (3.3, 3.4, 3.5). Fix that first. If the pipeline is
   clean, it's the action-space ceiling (3.14), and we learn the copy can't be the base team as is.
 - **P2 passes, P3 fails:** it wins differently from the AI. Still usable. Report it.
@@ -585,5 +598,5 @@ Do **not** commit `runs/imitation/data` or the `.pt` files. Share the `actor.pt`
 - **Instructions:** the copy is trained with all-zero instruction columns (0–84), i.e. "no
   instruction". Keep it that way. Zero instructions = play like the base team is the fallback the
   manager will rely on, so it must not drift.
-- **Shared code:** `heads_from_commands` and the `m_<seed>.npz` keys may be reused for the DAgger
-  version and for G's keeper. Keep them stable.
+- **Shared code:** `heads_from_commands` and the `m_<seed>.npz` keys are reused for the DAgger
+  rounds and maybe for G's keeper. Keep them stable.

@@ -152,8 +152,8 @@ P0–P3 as in brief §4. Every value is a proposal until M1 confirms it in step 
   That's the ceiling (§3.14).
 - **Step 18 fails P1 badly while steps 13–15 passed:** stop before Phase 4. Report "the action
   space can't express the AI". Playing the copy wouldn't tell us more.
-- **Step 26 passes P1 but fails P2:** stop. The answer is drift (§3.13), which needs M1's DAgger
-  patch, not more training.
+- **Step 26 passes P1 but fails P2:** stop this plan. The answer is drift (§3.13): next are DAgger
+  rounds with `shadow_commands: 1`, a follow-up plan.
 
 ## What could eat the time
 
@@ -167,6 +167,6 @@ P0–P3 as in brief §4. Every value is a proposal until M1 confirms it in step 
 ## Deliberately NOT in this plan
 
 - MAPPO fine-tuning from the copy, and instruction RL: the next jobs.
-- DAgger / relabelling the copy's own states: not possible until M1 patches the engine.
+- DAgger rounds (relabelling the copy's own states with `shadow_commands: 1`): a follow-up, only if P2 fails.
 - Right-team recording (mirrored rows don't exist), keeper imitation (G's), and set pieces.
 - Any change to the actor architecture or the `11v11` preset's model settings.

@@ -84,6 +84,7 @@ class Player : public PlayerBase {
     inline int GetTimeNeededToGetToBall_previous_ms() const { return timeNeededToGetToBall_previous_ms; }
     void SetDesiredTimeToBall_ms(int ms) { DO_VALIDATION; desiredTimeToBall_ms = ms; }
     int GetDesiredTimeToBall_ms() const { return clamp(desiredTimeToBall_ms, timeNeededToGetToBall_ms, 1000000.0f); }
+    int GetDesiredTimeToBallRaw_ms() const { return desiredTimeToBall_ms; }  // rl_project: shadow AI restores it
     bool AllowLastDitch(bool includingPossessionAmount = true) const;
 
     void TriggerControlledBallCollision() { DO_VALIDATION; triggerControlledBallCollision = true; }

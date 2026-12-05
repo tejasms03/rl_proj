@@ -880,6 +880,22 @@ std::vector<float> Match::GetLastCommands(int team_id) {
   return out;
 }
 
+std::vector<float> Match::GetShadowCommands(int team_id) {
+  DO_VALIDATION;  // rl_project: per player shadowCommand[6], external, checks, agree
+  std::vector<float> out;
+  std::vector<Player *> players;
+  teams[team_id]->GetAllPlayers(players);
+  for (auto player : players) {
+    DO_VALIDATION;
+    if (player->CastHumanoid() == NULL) continue;
+    for (float v : player->CastHumanoid()->shadowCommand) out.push_back(v);
+    out.push_back(player->ExternalControllerActive() ? 1.0f : 0.0f);
+    out.push_back(player->CastHumanoid()->shadowChecks);
+    out.push_back(player->CastHumanoid()->shadowAgree);
+  }
+  return out;
+}
+
 bool Match::SetTeamTactic(int team_id, const std::string &name, float value) {
   DO_VALIDATION;
   TeamAIController *c = teams[team_id]->GetController();

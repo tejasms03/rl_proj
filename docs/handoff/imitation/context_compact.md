@@ -59,7 +59,7 @@ playing).**
 11. A fresh critic can erase the copy in fine-tuning (later).
 12. curl_shot, chip, through_ball, pressure, team_pressure and keeper_rush are never labelled, so
     they come out ~0. That's expected.
-13. No DAgger possible yet (only executed commands are recorded).
+13. DAgger is possible (engine patch 2026-12-05): config `shadow_commands: 1`, `get_shadow_commands("left")`; only if P1 passes and P2 fails (brief §3.13).
 14. The action space may cap accuracy; check the learning curve at 8/16/32 matches.
 15. Linux ≠ macOS bit-for-bit; compare means ± SE.
 16. Measure disk use after 1 match.
