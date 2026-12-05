@@ -6,6 +6,7 @@
 #SBATCH --ntasks=1
 #SBATCH --cpus-per-task=48
 #SBATCH --mem=0
+#SBATCH --requeue
 #SBATCH --output=logs/%x_%j.out
 #
 # Train one preset with one seed on a whole CPU node. Submit from the repo root:

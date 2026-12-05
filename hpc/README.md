@@ -10,16 +10,19 @@ CPU-only training on one 48-core node per job: Singularity image + a conda overl
 | `setup_env.sh` | Installs Miniforge and the `grf` env into the overlay | inside the container, overlay `:rw`, once |
 | `build_and_test.sh` | Builds the engine, runs the tests, measures steps per second | inside the container, overlay `:rw`, on a compute node |
 | `train.sbatch` | Trains one preset with one seed, then checks its gate | `sbatch` from the repo root |
-| `submit_batch1.sh` | Submits the first batch: stages 1 and 2, chained | login node, repo root |
+| `submit_batch1.sh` | Submits the first batch: stages 1 and 2, chained | Jupyter terminal, repo root |
 
 ## 1. Find an image and make an overlay
 
-Log in to the bursting login node (from Greene: `ssh burst`) and clone the repo under `/scratch/$USER`.
+This semester the only way in is Open OnDemand: <https://ood.burst.hpc.nyu.edu/> (NYU VPN needed off campus). There is no SSH login node.
+
+1. In OOD, launch a Jupyter session. Pick partition `n2c48m24` if the form offers it, otherwise `interactive`, with account `rob_gy_6323-2026fa`.
+2. In Jupyter, open a terminal (New → Terminal). Every command below runs there, including `sbatch`.
+3. Clone the repo somewhere with room for it and the overlay (about 20 GB together). Check with `df -h $HOME /scratch/$USER`. The examples use `/scratch/$USER`; use `$HOME` if that folder does not exist.
 
 ```bash
-ls /share/apps
-find /share/apps -maxdepth 3 -name '*.sif' 2>/dev/null | head -20              # images
-find /share/apps -maxdepth 3 -name 'overlay-*.ext3.gz' 2>/dev/null | head -20  # overlay templates
+ls /share/apps/images             # Singularity OS images (*.sif)
+ls /share/apps/overlay-fs-ext3    # overlay templates (overlay-<size>-<files>.ext3.gz)
 ```
 
 - **Image:** any Ubuntu 22.04 image. CUDA images work too, the GPU parts are just unused. Everything the build needs comes from conda, so nothing is installed with `apt`.
@@ -27,17 +30,15 @@ find /share/apps -maxdepth 3 -name 'overlay-*.ext3.gz' 2>/dev/null | head -20  #
 
 ```bash
 mkdir -p /scratch/$USER/overlays && cd /scratch/$USER/overlays
-cp /share/apps/<folder you found>/overlay-15GB-500K.ext3.gz .
+cp /share/apps/overlay-fs-ext3/overlay-15GB-500K.ext3.gz .
 gunzip overlay-15GB-500K.ext3.gz
 ```
-
-If the `find` shows no templates, they are on Greene under `/scratch/work/public/overlay-fs-ext3/`; copy one over with `scp`.
 
 Then set the two paths in `hpc/config.sh` (`IMAGE`, `OVERLAY`). `REPO` defaults to the folder you submit from. All three can also be set in the environment for one command, for example `OVERLAY=/other/overlay.ext3 sbatch ...`.
 
 ## 2. Create the env (once, about 15 minutes)
 
-On a compute node, from the repo root. The overlay is writable here, so no other job may be using it.
+From the repo root. The overlay is writable here, so no other job may be using it. If the Jupyter terminal is already on an `n2c48m24` node (`nproc` prints 48), drop the `srun ... --pty` part and run the `singularity exec` directly.
 
 ```bash
 cd /scratch/$USER/rl_proj
@@ -52,7 +53,7 @@ Inside the container:
 bash hpc/setup_env.sh
 ```
 
-It needs internet access (Miniforge, conda-forge, the CPU-only torch wheel). If the compute nodes have none, run the same `singularity exec ... bash hpc/setup_env.sh` on the login node.
+It needs internet access (Miniforge, conda-forge, the CPU-only torch wheel).
 
 ## 3. Build, test, benchmark (same shell, about 20 minutes)
 
@@ -108,7 +109,7 @@ tail -f logs/D1a_s1_<jobid>.out
 grep GATE logs/*_s1_*.out
 ```
 
-- **Timed out:** submit the same `sbatch` command again. The job finds `checkpoint.pt` in the run folder and continues from it.
+- **Timed out or node shut down:** submit the same `sbatch` command again. The job finds `checkpoint.pt` in the run folder and continues from it. Jobs are submitted with `--requeue`, so Slurm restarts a job whose node went away by itself.
 - **Gate failed:** the later stages were cancelled. Train the failed stage longer (raise `run.updates` and resubmit; it resumes), or look at the evaluation numbers in the log first. Then submit the remaining stages by hand as above.
 - **Gate check on its own**, inside the container (`singularity exec --overlay "$OVERLAY:ro" "$IMAGE" /bin/bash`, then `source /ext3/env.sh`):
 
@@ -122,8 +123,10 @@ It exits 0 when the gate is met and 3 when it is not.
 
 - **The Linux build.** The engine has only been built on the Mac. `setup_env.sh` replaces the Dockerfile's `apt` packages with conda-forge ones (`cxx-compiler`, `make`, `mesalib`, `libglu`, `libgl-devel`, `libegl-devel`, `libopengl-devel`, `libglx-devel`). The package names and whether CMake finds OpenGL and EGL in the env are untested. The script checks for the headers and libraries and stops with the missing names.
 - **Headless rendering context.** Whether the engine starts on a node with no display and no GPU, using the software Mesa from conda. The test suite in step 3 is the check.
-- **Paths.** The folder names under `/share/apps`, and whether overlay templates are there at all.
+- **File names.** The folders are `/share/apps/images` and `/share/apps/overlay-fs-ext3` (from the HPC email); which image and template files they hold is not known. Also where to keep the repo and overlay (`/scratch/$USER` or `$HOME`) and the quota there.
+- **Open OnDemand.** Whether the Jupyter terminal has `singularity`, `sbatch` and `srun` on its PATH, and whether `srun --pty` works from inside it. The email says batch jobs can be submitted from there.
+- **Idle shutdown.** The email says instances with low GPU use over 20 minutes are shut down. `n2c48m24` has no GPU, so this should not apply, but it is not confirmed. A job that is shut down restarts and resumes.
 - **Slurm details.** Whether `--mem=0` is accepted on `n2c48m24` (if not, set `--mem` in `train.sbatch`), the maximum `--time`, and whether `--kill-on-invalid-dep=yes` is allowed.
 - **Memory.** On the Mac one game process uses about 355 MB. A training job runs 44 of them plus 4 evaluation games and the learner, about 18 GB, on a node with 24 GB. If jobs are killed for memory, add `--set env.n_envs=32` (and raise `run.updates` to keep the same budget).
 - **Speed.** Steps per second on the node, and so every time limit. The Mac does about 1,100 to 1,450 steps per second with 8 games.
-- **Internet on compute nodes** for step 2, and whether `ssh burst` is still the way in.
+- **Internet on compute nodes** for step 2.
