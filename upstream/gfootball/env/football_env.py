@@ -156,9 +156,14 @@ class FootballEnv(gym.Env):
       if not player.can_play_right():
         for x in range(player.num_controlled_right_players()):
           index = x + player.num_controlled_left_players()
-          if isinstance(a[index], (tuple, list)):  # rl_project: (action, power)
+          if isinstance(a[index], (tuple, list)):  # rl_project: (action, power[, dx, dy[, sx, sy]])
+            # Rotating the pitch 180 degrees negates the analog direction and the switch
+            # flick too (2026-12-02: keeping only (action, power) froze the right team).
+            rest = [float(v) for v in a[index][1:]]
+            for k in range(1, len(rest)):
+              rest[k] = -rest[k]
             a[index] = (observation_rotation.flip_single_action(
-                a[index][0], self._config), a[index][1])
+                a[index][0], self._config), *rest)
           else:
             a[index] = observation_rotation.flip_single_action(
                 a[index], self._config)
@@ -211,6 +216,15 @@ class FootballEnv(gym.Env):
   def set_player_stats(self, side, player, stats):
     """rl_project phase 0: mid-game stat change, side is 'left' or 'right'."""
     self._env.set_player_stats(side == 'left', player, stats)
+
+  def get_last_commands(self, side):
+    """rl_project (2026-12-03): FootballEnvCore.get_last_commands, side 'left' or 'right'."""
+    return self._env.get_last_commands(side == 'left')
+
+  def set_team_tactics(self, side, tactics):
+    """rl_project (2026-12-03): game AI team tactics mid-game, side 'left' or
+    'right' (FootballEnvCore.set_team_tactics; {} clears)."""
+    self._env.set_team_tactics(side == 'left', tactics)
 
   def apply_archetype(self, side, player, position, name):
     """rl_project phase 0: give a player an archetype's stats mid-game

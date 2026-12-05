@@ -237,6 +237,7 @@ void Humanoid::Process() {
   if (interruptAnim != e_InterruptAnim_None) {
     DO_VALIDATION;
     PlayerCommandQueue commandQueue;
+    bool requested = false;  // rl_project: the controller's own choice (not a trip)
 
     if (interruptAnim == e_InterruptAnim_Trip && tripType != 0) {
       DO_VALIDATION;
@@ -245,6 +246,7 @@ void Humanoid::Process() {
       commandQueue.push_back(GetBasicMovementCommand(tripDirection, spatialState.floatVelocity)); // backup, if there's no applicable trip anim
     } else {
       CastPlayer()->RequestCommand(commandQueue);
+      requested = true;
     }
 
     // iterate through the command queue and pick the first that is applicable
@@ -264,7 +266,10 @@ void Humanoid::Process() {
         preferPassAndShot = true;
       }
       found = SelectAnim(command, interruptAnim, preferPassAndShot);
-      if (found) break;
+      if (found) {
+        if (requested) RecordCommand(command);  // rl_project
+        break;
+      }
     }
 
     if (interruptAnim == e_InterruptAnim_Switch && !found) {

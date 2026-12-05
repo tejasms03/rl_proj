@@ -427,6 +427,8 @@ void ElizaController::RequestCommand(PlayerCommandQueue &commandQueue) {
                                0.5f * (1.0f - NormalizedClamp(CastPlayer()->GetAverageVelocity(10), idleVelocity, sprintVelocity));
       huntDistanceThreshold *=
           0.3f + CastPlayer()->GetTeam()->GetAiDifficulty() * 0.7f;
+      huntDistanceThreshold *=  // rl_project: 1 unless set from Python
+          CastPlayer()->GetTeam()->GetController()->GetPressScale();
 
       if (forceMagnet) {
         DO_VALIDATION;

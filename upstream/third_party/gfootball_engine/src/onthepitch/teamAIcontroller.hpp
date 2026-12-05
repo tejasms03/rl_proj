@@ -59,6 +59,14 @@ class TeamAIController {
 
     void UpdateTactics();
 
+    // rl_project (2026-12-03): team tactics set from Python. An override
+    // replaces the live value of one baseTeamTactics entry (0..1, after the
+    // usual user/score adjustments); "press_scale" multiplies how far
+    // players hunt the ball (1 = upstream). None set = upstream behaviour.
+    bool SetTacticOverride(const std::string &name, float value);
+    void ClearTacticOverrides();
+    float GetPressScale() const { return pressScale; }
+
     unsigned long GetEndApplyAttackingRun_ms() { DO_VALIDATION; return endApplyAttackingRun_ms; }
     Player *GetAttackingRunPlayer() { DO_VALIDATION; return attackingRunPlayer; }
 
@@ -84,6 +92,8 @@ class TeamAIController {
     Properties baseTeamTactics;
     Properties teamTacticsModMultipliers;
     Properties liveTeamTactics;
+    std::map<std::string, float> tacticOverrides;
+    float pressScale = 1.0f;
 
     float offensivenessBias = 0.0f;
 

@@ -226,6 +226,19 @@ struct SpatialState {
 class HumanoidBase {
 
   public:
+    // rl_project (2026-12-03): the last command this player's controller
+    // chose (the first applicable one in the queue), for imitation labels:
+    // function type, use movement, direction x, y (engine frame), desired
+    // velocity, number of choices so far. Written only; never read by play.
+    float lastCommand[6] = {0, 0, 0, 0, 0, 0};
+    void RecordCommand(const PlayerCommand &c) {
+      lastCommand[0] = c.desiredFunctionType;
+      lastCommand[1] = c.useDesiredMovement ? 1.0f : 0.0f;
+      lastCommand[2] = c.desiredDirection.coords[0];
+      lastCommand[3] = c.desiredDirection.coords[1];
+      lastCommand[4] = c.desiredVelocityFloat;
+      lastCommand[5] += 1.0f;
+    }
     HumanoidBase(PlayerBase *player, Match *match, boost::intrusive_ptr<Node> humanoidSourceNode, boost::intrusive_ptr<Node> fullbodySourceNode, std::map<Vector3, Vector3> &colorCoords, boost::shared_ptr<AnimCollection> animCollection, boost::intrusive_ptr<Node> fullbodyTargetNode, boost::intrusive_ptr < Resource<Surface> > kit);
     virtual ~HumanoidBase();
     void Mirror();
