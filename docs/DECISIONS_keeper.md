@@ -37,8 +37,16 @@ Newest at the bottom. If a decision is overturned, the old row stays and a new r
 | 2026-12-02 | Report Tejas's v5–v9 as exploratory Trials A–F, not keeper versions | Trials A–F | Tejas's clarification in group chat |
 | 2026-12-02 | Note that all K0 evals ran before the seed fix | caveat in report | Before the Dec 1 fix every reset replayed the same game, so per-seed results were 0% or 100% (Tejas) |
 | 2026-12-02 | Push v4 and v4b checkpoints for the team pack | models/keeper_v4.pt, keeper_v4b.pt, keeper_v4b_eval.txt | Tejas asked; commit bd7bd34 on goalkeeper |
+| 2026-12-05 | Outfield: try DAgger (imitation) with the hardest built-in AI as teacher; student = Rodrigo's run 2 | Rolando runs it | Group chat: full MAPPO judged too expensive (one paper needed 45+ days of compute to beat the AI); caveat: student is biased toward quick shots and no passes. Not a keeper decision |
+| 2026-12-05 | Outfield order: DAgger first for playing skill, then PPO fine-tuning to teach following manager duties | DAgger → PPO (duties) | Rolando: learning manager input on a checkpoint that already plays is more feasible; smoke tests running |
+| 2026-12-06 | Outfield DAgger result: no gain over the reward-trained network | best = runs/dagger/11v11_thr_s0/checkpoint.pt, level with run 2 | Rolando: later rounds added few kick labels and over-trained; AI pressing, kick timing and off-ball turns can't be learned from single-step labels |
+| 2026-12-06 | Keeper drill evals ran at default difficulty (our side 1.0, attackers 0.6), so keeper-vs-keeper comparisons are fair but absolute goal rates are easier than at equal stats | caveat for report | Tejas's engine notes: difficulty scales player stats by 0.3 + 0.7 × difficulty; drill_keeper_* scenarios don't set it (checked) |
+| 2026-12-06 | Rename this log to DECISIONS_keeper.md | docs/DECISIONS_keeper.md | Tejas has docs/DECISIONS.md on ppo; same path would conflict on merge |
+| 2026-12-06 | Final keeper: v3 unless a larger 11v11 eval says trial C is better | v3 vs trial C, ~50–100 matches, both teams at 0.95 | 9-match result 0.89 vs 0.78 is within noise (Tejas's eval); Tejas agreed ("Sort") |
+| 2026-12-06 | Note in report: keeper drills used default difficulty | attackers at 72% stats (0.3 + 0.7 × 0.6) | Tejas's engine_patches.pdf; drill scenarios don't set difficulty; all keepers faced the same setting |
 
 ## Open (waiting on a person)
 
 - Will the team pack add the v4/v4b numbers and word through balls as "claims don't depend on the keeper"? Tejas to decide.
-- Run a larger 11v11 eval to pin down the 0.89 vs 0.22 gap before Dec 10? Team (Tejas) to decide.
+- Who runs the v3 vs trial C eval, and where (HPC)? Need Tejas's eval script and the trial C file. Bernard / Tejas.
+- Tejas's ppo branch also has docs/DECISIONS.md: rename this one (e.g. docs/DECISIONS_keeper.md) before merging? Bernard to decide.
