@@ -419,6 +419,75 @@ in the weights): the best copy so far, level with run 2 in 11 v 11.
 
 ---
 
+## Runs 8–9: is the copy's input the bottleneck? Offline probes on β = 1 data (2026-12-06)
+
+No play, no PPO: fresh actors (run 2's sizes) retrained on 40 β = 1 matches (the AI plays every
+outfield player), with more input, to see whether the copy can then predict the AI's move.
+Same loss as run 7 (kick labels ×100), 10 epochs, epoch chosen on calibration matches (id % 8 = 6),
+reported on test matches (id % 8 = 7, 147 k rows). Code: `mappo/stack_probe.py`.
+
+"Change steps" are the 22% of rows where the AI's move label differs from its previous one: the
+moments it decides something. "Repeat the previous label" scores 0 there by construction, so
+this is the column that tells input from inertia.
+
+**Run 8: frame stacks and the previous action** (`runs/dagger/stack_probe_20261206`, run 7's
+`iter0.npz`). Branch `DAgger`.
+
+| Input | Move top-1 | Near carrier (±1) | Change steps | Near carrier, change steps |
+|---|---|---|---|---|
+| Repeat previous label (no model) | 0.776 | 0.762 (0.863) | 0 | 0 |
+| k1: one frame (run 7's input) | 0.525 | 0.499 (0.758) | 0.086 | 0.076 |
+| k1p: + own previous action | 0.778 | 0.762 (0.863) | 0.001 | 0.001 |
+| k4: last 4 frames | 0.567 | 0.549 (0.791) | 0.117 | 0.107 |
+| k4p: 4 frames + previous action | 0.777 | 0.761 (0.863) | 0.004 | 0.003 |
+
+- With the previous action the copy learns "repeat" (behaviour cloning's copycat problem): it
+  reaches the 0.77 reference from epoch 1 and predicts almost no change. The 0.77 "ceiling" in
+  the run 5–7 table is the repeat predictor itself, so it can't show whether input is missing.
+- Four frames help a little (+5 points near carrier, change steps 0.086 → 0.117).
+- Speed is already copied: 0.861 in every variant vs 0.859 for "repeat the previous speed"; the
+  rebuilt sprint / dribble input bits carry the previous speed label.
+
+**Run 9: the team AI's state as input** (`runs/dagger/roles_probe`, data `runs/dagger/roles_b1_s0`,
+the same 40 matches replayed with roles: identical row count). Branch `dagger-roles`.
+
+New engine getter `get_team_roles(side)` (read only; `grf_tools/roles_check.py` PASS over a full
+match: positions identical with and without reading, frame exact). Per player: formation target
+(`GetAdaptedFormationPosition`), man-marked opponent, designated possession player, team-pressure
+and attacking-run players, forward support, offside-trap line, their carrier. Features relative to
+the player (`mappo/team_roles.py`). The other team's engine positions are mirrored: (−x, −y) in
+our frame (marker-to-mark median 7 m mirrored, 26 m not). The team-pressure flag is never on
+(the AI uses team pressure only for a human's button); the dynamic role never changed in a match
+and is already in the actor input.
+
+| Input | Move top-1 | Near carrier (±1) | Change steps | Near carrier, change steps |
+|---|---|---|---|---|
+| Run toward the formation target (no model) | 0.167 | 0.094 (0.223) | 0.124 | 0.081 |
+| Run at the marked opponent (no model) | 0.031 | 0.035 (0.081) | 0.026 | 0.026 |
+| k1 | 0.523 | 0.493 (0.755) | 0.088 | 0.087 |
+| k4 | 0.568 | 0.549 (0.787) | 0.117 | 0.106 |
+| k1r: one frame + roles | 0.532 | 0.509 (0.769) | 0.124 | 0.120 |
+| k4r: 4 frames + roles | 0.567 | 0.545 (0.795) | **0.145** | **0.121** |
+| k4t: 4 frames + roles without the target | 0.569 | 0.552 (0.793) | 0.133 | 0.121 |
+
+Pass mark set before the run (plan): change steps near carrier ≥ ~0.25 would make team role the
+missing input. **Result: 0.121, not met.**
+
+**Conclusions**
+- **Neither the delayed picture nor the team AI's state explains the AI's decisions.** Four
+  frames plus every team-level variable the engine keeps lift change-step accuracy from 0.09 to
+  0.12–0.15; the AI's turns stay ~85% unpredictable to the copy.
+- Most of the team-roles gain doesn't need the formation target (k4t ≈ k4r near the carrier);
+  the AI rarely runs straight at its target (17%) or at its man (3%).
+- Not measured, a guess: what's left lives inside each player's own AI controller (its
+  delayed mental image, timers, random numbers), not in team state we can expose cheaply.
+- **Consequence:** stop chasing imitation accuracy. Use the copy (run 7) only as a starting
+  point for PPO, and judge it by play, not label accuracy. Shadow labels (engine patch on `ppo`,
+  merged here) still help with kick labels on the student's own states; they don't fix moves.
+- Don't feed the previous action as an input (copycat). Frame stacking (k4) is a small, safe gain.
+
+---
+
 ## Possible improvements
 
 *(Item 2, rewarding passing, is being tested in run 3.)*
