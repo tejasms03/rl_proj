@@ -98,6 +98,13 @@ term is their team's sum spread over our ten outfield players (minus their mean)
                         outfield player; + the mean of the same penalty over their outfield
     out_of_bounds own   -0.001 if this outfield player is off the pitch (raw |x| > 1 or
                         |y| > 0.42); + the mean of the same penalty over their outfield
+    chase_zs      team  chase made zero-sum: potential phi = CHASE_PER_M x (metres from their
+                        nearest outfield player to the ball - metres from ours) while the ball is
+                        loose in open play, else 0 (their part counts 0 when they have no outfield
+                        player); pays gamma x phi' - phi, gamma = shaping_gamma (phi' = 0 on a
+                        terminal step). Winning the race to a loose ball pays, losing it costs
+                        the same; any loop nets zero, and their team's version is exactly minus
+                        ours.
 
 Which "who has the ball": checkpoint uses the raw owner (as upstream);
 progression and turnover use the 1 s possession memory, so a dribble's
@@ -114,7 +121,7 @@ import numpy as np
 N = 11
 KEYS = ("goal", "result", "checkpoint", "advance", "progression", "shot_quality", "turnover", "attack_fail",
         "chase", "pass", "loose", "on_target", "out", "pass_first", "lost", "hurry", "far_goal", "duty",
-        "holding", "pass_goal", "grouping", "out_of_bounds")
+        "holding", "pass_goal", "grouping", "out_of_bounds", "chase_zs")
 OWN_KEYS = ("duty", "grouping", "out_of_bounds")   # per player; the rest are team terms
 
 CHECKPOINTS, CHECKPOINT_REWARD = 10, 0.1
@@ -176,6 +183,25 @@ def advance_value(raw) -> float:
     return ADVANCE_TOTAL * p * p
 
 
+def _nearest_m(team: np.ndarray, raw) -> float | None:
+    if not len(team):
+        return None
+    d = np.hypot((team[:, 0] - float(raw["ball"][0])) * X_M, (team[:, 1] - float(raw["ball"][1])) * Y_M)
+    return float(d.min())
+
+
+def chase_zs_potential(raw) -> float:
+    """CHASE_PER_M x (their nearest outfield player's metres to the ball - ours) while it is
+    loose in open play; 0 otherwise. Their part is 0 without opponents (drills)."""
+    if int(raw["ball_owned_team"]) != -1 or int(raw["game_mode"]) != 0:
+        return 0.0
+    ours = _nearest_m(np.asarray(raw["left_team"], np.float64).reshape(-1, 2)[1:, :2], raw)
+    if ours is None:
+        return 0.0
+    theirs = _nearest_m(np.asarray(raw.get("right_team", np.zeros((0, 2))), np.float64).reshape(-1, 2)[1:, :2], raw)
+    return CHASE_PER_M * ((theirs if theirs is not None else 0.0) - ours)
+
+
 def chase_potential(raw) -> float:
     """-CHASE_PER_M x metres from our nearest outfield player (slot >= 1) to the ball while
     it is loose in open play; 0 when someone has it, in a stoppage, or with no outfield player."""
@@ -208,7 +234,8 @@ def off_pitch(pos: np.ndarray) -> np.ndarray:
 class RewardTerms:
     """Per-episode state lives here; reset() at every episode start."""
 
-    def __init__(self, on_target_range_m: float | None = None, hurry_tau_s: float | None = None):
+    def __init__(self, on_target_range_m: float | None = None, hurry_tau_s: float | None = None,
+                 shaping_gamma: float | None = None):
         """on_target_range_m: None pays every shot on target in full; a distance in metres
         scales the payment by how close to their goal the shot was taken (see on_target).
         hurry_tau_s: the time constant of the hurry cost in seconds (None: HURRY_TAU_S)."""
@@ -219,6 +246,10 @@ class RewardTerms:
         if not tau > 0.0:
             raise ValueError(f"hurry_tau_s must be positive, got {hurry_tau_s}")
         self.hurry_tau_steps = tau / STEP_S
+        # gamma of the potential-based terms (chase, chase_zs); must equal the trainer's ppo.gamma
+        self.shaping_gamma = CHASE_GAMMA if shaping_gamma is None else float(shaping_gamma)
+        if not 0.0 < self.shaping_gamma <= 1.0:
+            raise ValueError(f"shaping_gamma must be in (0, 1], got {shaping_gamma}")
         self.reset()
 
     def reset(self, raw=None):
@@ -230,6 +261,7 @@ class RewardTerms:
         self.prev_ball_x = None
         self.pending = 0.0   # progression metres made while the ball was loose, not yet paid
         self.phi = 0.0 if raw is None else chase_potential(raw)  # chase potential of the last state
+        self.phi_zs = 0.0 if raw is None else chase_zs_potential(raw)
         self.touched = raw is not None and int(raw["ball_owned_team"]) == 0  # loose clock armed
         self.loose_steps = 0        # how long the ball has been loose (clock steps)
         self.loose_paid = 0.0       # loose penalty taken this episode (<= 0)
@@ -339,8 +371,11 @@ class RewardTerms:
 
         # Chase: potential-based, gamma x phi(s') - phi(s).
         phi = 0.0 if terminal else chase_potential(raw)
-        team["chase"] = CHASE_GAMMA * phi - self.phi
+        team["chase"] = self.shaping_gamma * phi - self.phi
         self.phi = phi
+        phi_zs = 0.0 if terminal else chase_zs_potential(raw)
+        team["chase_zs"] = self.shaping_gamma * phi_zs - self.phi_zs
+        self.phi_zs = phi_zs
         if memory_team == 1 and self.prev_team == 0 and ball_x < OUR_THIRD_X_M:
             team["turnover"] = TURNOVER_PENALTY
         if memory_team != -1:

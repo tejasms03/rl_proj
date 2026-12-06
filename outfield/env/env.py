@@ -101,7 +101,8 @@ class OutfieldEnv:
         self.memory = ins.Memory()
         self.duties = du.DutyChecker(keeper_check)
         self.reward_terms = rw.RewardTerms(self.config.get("on_target_range_m"),
-                                           self.config.get("hurry_tau_s"))
+                                           self.config.get("hurry_tau_s"),
+                                           self.config.get("shaping_gamma"))
         self._env = None
         self._env_seed = None
 

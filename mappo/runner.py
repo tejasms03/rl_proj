@@ -199,6 +199,11 @@ class Runner:
         self.ppo = PPO(self.actor, self.critic, self.vn, cfg.ppo, self.device)
         self.policy = Policy(self.actor, self.critic, self.vn, self.device, cfg.model.compact, cfg.run.debug)
         self.mixer = RewardMixer(cfg.reward, cfg.env.scenario)
+        potential = {"chase", "chase_zs"} & set(self.mixer.keys)
+        shaping_gamma = float(cfg.env.config.get("shaping_gamma", 0.99))   # rewards.CHASE_GAMMA
+        if potential and not cfg.env.mock and abs(shaping_gamma - cfg.ppo.gamma) > 1e-9:
+            raise ValueError(f"{sorted(potential)} are potential-based: env.config.shaping_gamma "
+                             f"({shaping_gamma}) must equal ppo.gamma ({cfg.ppo.gamma})")
         if cfg.run.init_from:
             self.init_weights(Path(cfg.run.init_from))
         if cfg.ppo.kl_ref > 0:   # anchor: the actor as it starts (the warm-started copy)

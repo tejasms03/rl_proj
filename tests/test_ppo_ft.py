@@ -102,7 +102,8 @@ def test_new_keys_are_returned_and_mixable():
     assert set(r) == set(rw.KEYS)
     cfg = presets.get("11v11_ft")
     mix = RewardMixer(cfg.reward, cfg.env.scenario)
-    assert mix.keys == ("goal", "holding", "pass_goal", "grouping", "out_of_bounds") and mix.beta(10**9) == 1.0
+    assert mix.keys == ("goal", "holding", "pass_goal", "grouping", "out_of_bounds", "chase_zs")
+    assert mix.beta(10**9) == 1.0
     total, _ = mix(r, 0)
     assert np.isfinite(total).all()
 
@@ -202,8 +203,10 @@ def test_save_every_keeps_numbered_checkpoints(tmp_path):
 def test_finetune_preset():
     cfg = presets.get("11v11_ft")
     assert cfg.env.scenario == "11_vs_11_stochastic" and cfg.env.set_pieces_ai and not cfg.env.ai_on_ball
-    assert cfg.env.config == {"left_team_difficulty": 0.95, "right_team_difficulty": 0.95}
+    assert {k: cfg.env.config[k] for k in ("left_team_difficulty", "right_team_difficulty")} == \
+        {"left_team_difficulty": 0.95, "right_team_difficulty": 0.95}
     assert cfg.env.mask_rules == ["shot_zone", "slide_near", "touchline"]
+    assert cfg.env.config["shaping_gamma"] == cfg.ppo.gamma == 0.995
     assert cfg.run.init_from == presets.RUN7 and cfg.run.init_parts == ["actor"]
     assert cfg.ppo.critic_warmup == 50 and cfg.ppo.kl_ref == 0.1 and not cfg.ppo.lr_decay
     assert cfg.run.eval_every == 0 and cfg.run.save_every == 100
@@ -287,3 +290,62 @@ def test_compare_summary_is_paired_against_the_first_player():
     assert s["a"]["mean"]["holding"][0] == pytest.approx(5 * rw.HOLDING)
     assert "minus_first" not in s["a"]
     assert cf.zero_sum_totals({**zs, "grouped_us": 10, "grouped_them": 4})["grouping"] == pytest.approx(6 * rw.GROUPING)
+
+
+# --- chase_zs: zero-sum chase -----------------------------------------------------------------
+
+def _mirror(r):
+    """The same state from their side: teams swapped, coordinates and owner team flipped."""
+    flip = {-1: -1, 0: 1, 1: 0}
+    return {**r, "left_team": -np.asarray(r["right_team"]), "right_team": -np.asarray(r["left_team"]),
+            "ball": np.array([-r["ball"][0], -r["ball"][1], r["ball"][2]]),
+            "ball_owned_team": flip[int(r["ball_owned_team"])]}
+
+
+def _loose(ball_x, ours_x, theirs_x, owner=-1, mode=0):
+    r = raw(owner, 3 if owner != -1 else -1, mode)
+    r["ball"] = np.array([ball_x, 0.0, 0.1])
+    r["left_team"] = np.tile([-0.9, 0.4], (11, 1)).astype(float)     # everyone else far away
+    r["right_team"] = np.tile([0.9, -0.4], (11, 1)).astype(float)
+    r["left_team"][1] = [ours_x, 0.0]
+    r["right_team"][1] = [theirs_x, 0.0]
+    return r
+
+
+def test_chase_zs_potential_is_their_distance_minus_ours_and_mirrors_to_minus():
+    r = _loose(0.0, -0.1, 0.2)   # ours 5.44 m, theirs 10.88 m from the ball
+    assert rw.chase_zs_potential(r) == pytest.approx(rw.CHASE_PER_M * 0.1 * rw.X_M, rel=1e-6)
+    assert rw.chase_zs_potential(_mirror(r)) == pytest.approx(-rw.chase_zs_potential(r))
+    assert rw.chase_zs_potential(_loose(0.0, -0.1, 0.2, owner=0)) == 0.0, "someone has it"
+    assert rw.chase_zs_potential(_loose(0.0, -0.1, 0.2, mode=3)) == 0.0, "a set piece"
+
+
+def test_chase_zs_is_zero_sum_step_by_step_and_a_loop_nets_zero():
+    states = [_loose(0.0, x, 0.25 - 0.05 * k, owner=(-1 if k < 5 else 1))
+              for k, x in enumerate((-0.3, -0.2, -0.1, -0.05, -0.2, -0.2))]
+    us, them = rw.RewardTerms(shaping_gamma=0.995), rw.RewardTerms(shaping_gamma=0.995)
+    us.reset(states[0])
+    them.reset(_mirror(states[0]))
+    for st in states[1:]:
+        a = us(st, 0, P, 0, False, [], NAN)["chase_zs"][1]
+        b = them(_mirror(st), 0, P, 0, False, [], NAN)["chase_zs"][1]
+        assert a == pytest.approx(-b, abs=1e-7)
+    loop = rw.RewardTerms(shaping_gamma=1.0)
+    path = [_loose(0.0, -0.3, 0.2), _loose(0.0, -0.1, 0.25), _loose(0.0, -0.2, 0.1), _loose(0.0, -0.3, 0.2)]
+    loop.reset(path[0])
+    assert sum(loop(st, 0, P, 0, False, [], NAN)["chase_zs"][1] for st in path[1:]) == pytest.approx(0.0, abs=1e-7)
+    g = rw.RewardTerms(shaping_gamma=0.995)
+    g.reset(path[0])
+    paid = g(path[1], 0, P, 0, False, [], NAN)["chase_zs"][1]
+    assert paid == pytest.approx(0.995 * rw.chase_zs_potential(path[1]) - rw.chase_zs_potential(path[0]))
+
+
+def test_potential_terms_need_shaping_gamma_equal_to_ppo_gamma(tmp_path):
+    cfg = presets.get("11v11_ft")
+    cfg.run.out_dir = str(tmp_path)
+    cfg.run.init_from = ""
+    cfg.ppo.gamma = 0.99
+    with pytest.raises(ValueError, match="shaping_gamma"):
+        Runner(cfg)
+    cfg.ppo.gamma = 0.995
+    Runner(cfg)

@@ -177,11 +177,13 @@ def finetune_11v11() -> Config:
         env=EnvCfg(scenario="11_vs_11_stochastic", n_envs=8, ai_on_ball=False, sampler=False,
                    keeper="builtin", set_pieces_ai=True, strict_kick_mask=True,
                    mask_rules=["shot_zone", "slide_near", "touchline"],   # rule check 2026-12-06
-                   config={"left_team_difficulty": 0.95, "right_team_difficulty": 0.95}),
+                   config={"left_team_difficulty": 0.95, "right_team_difficulty": 0.95,
+                           "shaping_gamma": 0.995}),
         ppo=PPOCfg(rollout=400, epochs=5, minibatches=4, clip=0.1, gamma=0.995, lam=0.95,
                    lr_actor=1e-4, lr_critic=5e-4, lr_decay=False, entropy=0.003, entropy_ball=0.02,
                    critic_warmup=50, kl_ref=0.1),
-        reward=RewardCfg(keys=["goal", "holding", "pass_goal", "grouping", "out_of_bounds"], fade_steps=0),
+        reward=RewardCfg(keys=["goal", "holding", "pass_goal", "grouping", "out_of_bounds", "chase_zs"],
+                         fade_steps=0),
         run=RunCfg(updates=1500, eval_every=0, save_every=100, init_from=RUN7, init_parts=["actor"]))
 
 

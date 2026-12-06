@@ -164,7 +164,11 @@ The sections and sizes come from `docs/training_plan.md` §2.1. **The order insi
 | `grouping` | own | zero-sum: −0.001 if another of our outfield players is within 3 m of this outfield player, plus their team's same penalty spread over our outfield (−their mean); keeper 0 (added 2026-12-06) | — |
 | `out_of_bounds` | own | zero-sum: −0.001 if this outfield player is off the pitch (raw \|x\| > 1 or \|y\| > 0.42), plus −their mean of the same; keeper 0 (added 2026-12-06) | — |
 
-The four zero-sum terms (PPO fine-tune, preset `11v11_ft`) make our team's total each step minus theirs. `info["ball_stats"]["zero_sum"]` counts, per episode so far: holding steps, completed passes and passes paid at a goal, grouped and off-pitch player-steps, ours and theirs; the trainer logs their per-episode means as `zero_sum/*`.
+| `chase_zs` | team | zero-sum `chase`: Φ = 0.005 × (metres from their nearest outfield player to the ball − metres from ours) while it is loose in open play, else 0; pays γ Φ′ − Φ (Φ′ = 0 on a terminal step). Winning the race to a loose ball pays, losing it costs the same, any loop nets zero; their team's version is exactly minus ours (added 2026-12-06) | raw owner |
+
+**γ of the potential terms** (`chase`, `chase_zs`): the env config key `shaping_gamma` (default 0.99); the trainer refuses to start unless it equals `ppo.gamma` (0.995 in `11v11_ft`), since only then is the shaping policy-invariant.
+
+The zero-sum terms (PPO fine-tune, preset `11v11_ft`) make our team's total each step minus theirs. `info["ball_stats"]["zero_sum"]` counts, per episode so far: holding steps, completed passes and passes paid at a goal, grouped and off-pitch player-steps, ours and theirs; the trainer logs their per-episode means as `zero_sum/*`.
 
 Every term's per-episode state resets in `reset()`, including VecEnv auto-resets.
 - **`reset()` with no seed** (`OutfieldEnv(..., reseed=True)`, the default): each new game gets a new engine seed drawn from the env's seed. `reseed=False` keeps the engine's seed, as before 2026-12-02, to reproduce older evaluations (`EnvCfg.reseed` in the trainer).
