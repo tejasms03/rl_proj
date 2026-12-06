@@ -7,7 +7,8 @@
 Our team is the left team, against the game's AI. All our players are
 controlled (the engine assigns players to agents in a fixed order only when
 every player is controlled); slot 0, the keeper, is left to the game's AI
-unless keeper="agent". Shapes are always 11 rows: drills with fewer players
+unless keeper="agent"; ai_slots=(1, ..., 10) leaves those outfield slots to the
+game's AI too (their steps come back overridden, their masks allow only option 0). Shapes are always 11 rows: drills with fewer players
 pad with zero rows and `obs["present"]` False.
 
 Interface (docs/env_wrapper.md):
@@ -50,7 +51,7 @@ class OutfieldEnv:
     def __init__(self, scenario: str = "11_vs_11_easy_stochastic", seed: int = 0, *,
                  ai_on_ball: bool = True, keeper: str = "builtin",
                  sampler: ins.Sampler | None | str = "default", render: bool = False,
-                 config: dict | None = None, keeper_check=None):
+                 config: dict | None = None, keeper_check=None, ai_slots=()):
         global _ENGINE_TICKS
         assert keeper in ("builtin", "agent")
         self.scenario, self.seed, self.render = scenario, seed, render
@@ -65,7 +66,10 @@ class OutfieldEnv:
         self.present = np.zeros(N, bool)
         self.present[:self.n_left] = True
         self.keeper_agent = keeper == "agent"
-        self.adapter = act.Adapter(ai_on_ball=ai_on_ball, keeper_agent=self.keeper_agent)
+        self.ai_slots = tuple(sorted(set(ai_slots)))
+        assert all(1 <= i < N for i in self.ai_slots), "ai_slots: outfield slots 1-10 (use keeper= for slot 0)"
+        self.adapter = act.Adapter(ai_on_ball=ai_on_ball, keeper_agent=self.keeper_agent,
+                                   ai_slots=self.ai_slots)
         self.sampler = ins.Sampler(seed) if sampler == "default" else sampler
         self.encoder = ob.Encoder(self.config.get("pitch_condition", "normal"))
         self.possession = Possession()
@@ -88,9 +92,20 @@ class OutfieldEnv:
 
     def reset(self, seed: int | None = None) -> dict:
         """seed: replay that exact game (a fresh engine); None: the next game
-        of this engine (its seed moves on by itself)."""
+        of this engine, on a new engine seed drawn from a generator started
+        from the env's seed (reproducible run to run). Without that the engine
+        replayed the identical game on every reset (2026-12-02)."""
         if self._env is None or seed is not None:
             self._make(self.seed if seed is None else seed)
+            self._seed_rng = np.random.default_rng(self._env_seed)
+        else:
+            next_seed = int(self._seed_rng.integers(1, 2**31 - 1))
+            cfg = self._env.unwrapped._config
+            cfg["game_engine_random_seed"] = next_seed
+            # GRF sets which team the engine processes first from the seed's parity, but only
+            # once per engine; in tight races (keeper vs striker) that order decides the
+            # winner, so follow each game's seed as upstream intends for a fresh engine.
+            cfg["reverse_team_processing"] = bool(next_seed % 2)
         raw_list = self._env.reset()
         actives = [int(o["active"]) for o in raw_list]
         assert actives == list(range(self.n_left)), f"agent i must control player i, got {actives}"
@@ -171,7 +186,8 @@ class OutfieldEnv:
         block = np.concatenate([manager, memory * self.present[:, None]], axis=1)
         self.manager_part = manager
 
-        self.masks = act.masks(raw, self.possession.team, self.present, self.keeper_agent)
+        self.masks = act.masks(raw, self.possession.team, self.present, self.keeper_agent,
+                               self.ai_slots)
         return {"actor": np.concatenate([actor, block], axis=1),
                 "state": self.encoder.state(raw, us, them, ball, self.possession.team, block),
                 "present": self.present.copy(),

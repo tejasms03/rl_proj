@@ -98,7 +98,8 @@ def ball_reachable(raw, present: np.ndarray) -> np.ndarray:
     return near & present
 
 
-def masks(raw, possession_team: int, present: np.ndarray, keeper_agent: bool) -> dict[str, np.ndarray]:
+def masks(raw, possession_team: int, present: np.ndarray, keeper_agent: bool,
+          ai_slots=()) -> dict[str, np.ndarray]:
     """Which choices each head allows next step. Absent players: only index 0."""
     m = {name: np.zeros((N, size), bool) for name, size in HEADS.items()}
     for name in m:
@@ -125,6 +126,9 @@ def masks(raw, possession_team: int, present: np.ndarray, keeper_agent: bool) ->
     if not keeper_agent:                                  # slot 0 is the game's AI: nothing to choose
         for name in m:
             m[name][0, 1:] = False
+    for i in ai_slots:                                    # outfield slots left to the game's AI
+        for name in m:
+            m[name][i, 1:] = False
     return m
 
 
@@ -140,8 +144,10 @@ class Kick:
 
 
 class Adapter:
-    def __init__(self, ai_on_ball: bool = True, keeper_agent: bool = False):
+    def __init__(self, ai_on_ball: bool = True, keeper_agent: bool = False, ai_slots=()):
         self.ai_on_ball, self.keeper_agent = ai_on_ball, keeper_agent
+        # Slots the game's AI plays all the time (as slot 0 when keeper="builtin").
+        self.ai_slots = set(ai_slots) | (set() if keeper_agent else {0})
         self.kicks: dict[int, Kick] = {}
 
     def reset(self):
@@ -163,7 +169,7 @@ class Adapter:
             if not present[i]:
                 continue
             held = {name for name, on in zip(STICKY, raw_list[i]["sticky_actions"]) if on}
-            if i == 0 and not self.keeper_agent:
+            if i in self.ai_slots:
                 out[i], overridden[i] = _hand_to_ai(held), True
                 continue
             kick = self.kicks.get(i)

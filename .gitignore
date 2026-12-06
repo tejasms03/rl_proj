@@ -18,3 +18,4 @@ runs/
 out/
 upstream/gfootball.egg-info/
 logs/
+.DS_Store

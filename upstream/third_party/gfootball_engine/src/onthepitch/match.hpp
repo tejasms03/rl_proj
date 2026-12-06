@@ -143,6 +143,18 @@ class Match {
     // order as observations) mid-game; negative values keep the stat.
     // Height is fixed at kickoff. Returns false if there is no such player.
     bool SetPlayerStats(int team_id, int index, const std::vector<float> &stats);
+    // rl_project (2026-12-03): override one team-tactics value (see
+    // TeamAIController::SetTacticOverride); name "" clears all overrides.
+    bool SetTeamTactic(int team_id, const std::string &name, float value);
+    // rl_project (2026-12-03): per player in observation order, 7 numbers:
+    // HumanoidBase::lastCommand (6) + 1 if an external (human/agent)
+    // controller is active, else 0 (the game's AI chose).
+    std::vector<float> GetLastCommands(int team_id);
+    // rl_project (DAgger): 0 off (default, play untouched), 1 ask the AI for agent-controlled
+    // players, 2 also for AI-played players (validation: the copy must equal the real AI).
+    void SetShadowMode(int mode) { DO_VALIDATION; shadowMode = mode; }
+    int GetShadowMode() const { return shadowMode; }
+    std::vector<float> GetShadowCommands(int team_id);
     void GetState(SharedInfo* state);
     void ProcessState(EnvState* state);
     bool Process();
@@ -173,6 +185,7 @@ class Match {
     bool isBallMirrored() { DO_VALIDATION; return ball_mirrored; }
 
   private:
+    int shadowMode = 0;  // rl_project
     bool CheckForGoal(signed int side, const Vector3& previousBallPos);
 
     void CalculateBestPossessionTeamID();

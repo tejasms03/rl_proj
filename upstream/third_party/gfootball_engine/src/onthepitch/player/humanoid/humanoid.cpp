@@ -24,6 +24,7 @@
 #include "../player.hpp"
 #include "../../team.hpp"
 #include "../../match.hpp"
+#include "../controller/elizacontroller.hpp"  // rl_project: shadow AI
 
 #include "../../../main.hpp"
 
@@ -237,6 +238,7 @@ void Humanoid::Process() {
   if (interruptAnim != e_InterruptAnim_None) {
     DO_VALIDATION;
     PlayerCommandQueue commandQueue;
+    bool requested = false;  // rl_project: the controller's own choice (not a trip)
 
     if (interruptAnim == e_InterruptAnim_Trip && tripType != 0) {
       DO_VALIDATION;
@@ -244,7 +246,34 @@ void Humanoid::Process() {
       tripType = 0;
       commandQueue.push_back(GetBasicMovementCommand(tripDirection, spatialState.floatVelocity)); // backup, if there's no applicable trip anim
     } else {
+      // rl_project (DAgger): ask a throwaway copy of the AI what it would choose now.
+      const int shadowMode = match->GetShadowMode();
+      const bool external = CastPlayer()->ExternalControllerActive();
+      const bool askShadow = shadowMode >= 2 || (shadowMode == 1 && external);
+      PlayerCommandQueue shadowQueue;
+      if (askShadow) {
+        auto savedRng = GetContext().rng;                                   // 1. save
+        const int savedTimeToBall = CastPlayer()->GetDesiredTimeToBallRaw_ms();
+        ElizaController shadow(*CastPlayer()->CastController());            // 2. copy the AI
+        shadow.RequestCommand(shadowQueue);                                 // 3. ask it
+        GetContext().rng = savedRng;                                        // 4. restore
+        CastPlayer()->SetDesiredTimeToBall_ms(savedTimeToBall);
+        if (!shadowQueue.empty()) RecordShadow(shadowQueue[0]);             // 5. its top choice
+      }
       CastPlayer()->RequestCommand(commandQueue);
+      requested = true;
+      if (askShadow && !external) {                                         // validation (mode 2)
+        bool same = shadowQueue.size() == commandQueue.size();
+        for (unsigned int k = 0; same && k < commandQueue.size(); k++) {
+          const PlayerCommand &a = shadowQueue[k], &b = commandQueue[k];
+          same = a.desiredFunctionType == b.desiredFunctionType &&
+                 a.useDesiredMovement == b.useDesiredMovement &&
+                 a.desiredDirection == b.desiredDirection &&
+                 a.desiredVelocityFloat == b.desiredVelocityFloat;
+        }
+        shadowChecks += 1.0f;
+        if (same) shadowAgree += 1.0f;
+      }
     }
 
     // iterate through the command queue and pick the first that is applicable
@@ -264,7 +293,10 @@ void Humanoid::Process() {
         preferPassAndShot = true;
       }
       found = SelectAnim(command, interruptAnim, preferPassAndShot);
-      if (found) break;
+      if (found) {
+        if (requested) RecordCommand(command);  // rl_project
+        break;
+      }
     }
 
     if (interruptAnim == e_InterruptAnim_Switch && !found) {

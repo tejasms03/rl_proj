@@ -90,7 +90,7 @@ PYTHONPATH=. python -m ppo.examples.train_keeper --steps 2000000 --envs 8 --run-
 
 - `runs/keeper_v1/log.jsonl`: one line per update: `keeper/episode_return`, `keeper/reward_keeper`, `keeper/goals_against_count`, `keeper/b4_ok`, `keeper/passes_completed_count`, `keeper/passes_lost_count`, losses, KL, explained variance. `--wandb-project NAME` also sends them to W&B (needs `pip install wandb` and a login).
 - `runs/keeper_v1/checkpoints/keeper_latest.pt`: KeeperNet's weights only, `KeeperNet().load_state_dict(torch.load(path))`. Numbered `.pt` files resume a run: `--resume path`.
-- **The outfield presses random allowed buttons**, because the wrapper has no "the game's AI plays this outfield player" option yet (to ask whoever owns the wrapper). `--outfield-checkpoint` uses a frozen outfield brain instead.
+- **The outfield is the game's AI by default** (`--others ai`: `OutfieldEnv(ai_slots=range(1, 11))`, added 2026-12-01). `--others random` presses random allowed buttons; `--outfield-checkpoint` plays a frozen outfield brain. Note: against `11_vs_11_easy_stochastic` behind the AI outfield the keeper faces few shots (even a random keeper concedes ~0.2 a match), so use a harder opponent or the drills.
 
 ## Not done yet
 

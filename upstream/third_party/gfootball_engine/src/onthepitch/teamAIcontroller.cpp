@@ -1277,6 +1277,29 @@ void TeamAIController::UpdateTactics() {
     }
     iter++;
   }
+  for (const auto &o : tacticOverrides) {  // rl_project: Python overrides
+    DO_VALIDATION;
+    liveTeamTactics.Set(o.first.c_str(), clamp(o.second, 0.0f, 1.0f));
+  }
+}
+
+bool TeamAIController::SetTacticOverride(const std::string &name, float value) {
+  DO_VALIDATION;
+  if (name == "press_scale") {
+    pressScale = clamp(value, 0.25f, 2.0f);
+    return true;
+  }
+  if (baseTeamTactics.GetReal(name.c_str(), -1.0f) < 0.0f) return false;
+  tacticOverrides[name] = value;
+  UpdateTactics();
+  return true;
+}
+
+void TeamAIController::ClearTacticOverrides() {
+  DO_VALIDATION;
+  tacticOverrides.clear();
+  pressScale = 1.0f;
+  UpdateTactics();
 }
 
 void TeamAIController::Reset() {
