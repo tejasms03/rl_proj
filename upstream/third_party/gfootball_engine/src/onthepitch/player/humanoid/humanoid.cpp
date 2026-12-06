@@ -255,6 +255,8 @@ void Humanoid::Process() {
         auto savedRng = GetContext().rng;                                   // 1. save
         const int savedTimeToBall = CastPlayer()->GetDesiredTimeToBallRaw_ms();
         ElizaController shadow(*CastPlayer()->CastController());            // 2. copy the AI
+        // mode 3 (2026-12-06, dice ceiling): same state, different random numbers for the copy.
+        if (shadowMode == 3) for (int k = 0; k < 7; k++) boostrandom(0.0f, 1.0f);
         shadow.RequestCommand(shadowQueue);                                 // 3. ask it
         GetContext().rng = savedRng;                                        // 4. restore
         CastPlayer()->SetDesiredTimeToBall_ms(savedTimeToBall);
