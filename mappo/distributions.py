@@ -63,6 +63,16 @@ class ActionDist:
         return torch.stack(cols, dim=-1)
 
 
+def kl_heads(ref: ActionDist, new: ActionDist) -> torch.Tensor:
+    """[..., 4] KL(ref || new) per categorical head over the legal choices (ppo.kl_ref)."""
+    cols = []
+    for h in HEADS:
+        legal = ref.logp[h] > NEG / 2
+        p = ref.logp[h].exp()
+        cols.append(torch.where(legal, p * (ref.logp[h] - new.logp[h]), torch.zeros_like(p)).sum(-1))
+    return torch.stack(cols, dim=-1)
+
+
 def kick_indicator(ball_action: torch.Tensor) -> torch.Tensor:
     return ((ball_action >= 1) & (ball_action <= 7)).float()
 

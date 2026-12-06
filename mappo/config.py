@@ -27,6 +27,13 @@ class EnvCfg:
     sampler: bool = False             # the wrapper's random-duty sampler
     difficulty: float = 0.05          # opponent level for ss_* scenes (config key ss_difficulty)
     config: dict = field(default_factory=dict)   # extra OutfieldEnv engine / scene options
+    reseed: bool = True               # OutfieldEnv(reseed=): a new engine seed per game (False = as
+                                      # before 2026-12-02, e.g. to reproduce older evaluations)
+    strict_kick_mask: bool = True     # OutfieldEnv(strict_kick_mask=): kicks only on one's own or a
+                                      # loose ball (False = the mask before 2026-12-05)
+    set_pieces_ai: bool = False       # OutfieldEnv(set_pieces_ai=): outfield players to the game's AI
+                                      # during set pieces (game_mode != 0); rows come back overridden
+    mask_rules: list = field(default_factory=list)   # OutfieldEnv(mask_rules=): actions.RULES names
     mock: bool = False                # mock_env.MockVecEnv instead of real games
     mock_agents: int = 3
 
@@ -58,6 +65,9 @@ class PPOCfg:
     power_entropy: float = 0.001      # the Beta head's own coefficient (bug A5)
     entropy_ball: float = 0.0         # extra bonus on the ball head, averaged only over rows where
                                       # a kick is allowed (elsewhere "none" is its only choice)
+    critic_warmup: int = 0            # first N updates: critic and value norm only, actor not stepped
+    kl_ref: float = 0.0               # weight of KL(initial actor || actor) on actor rows, categorical
+                                      # heads (anchors a fine-tune to the copy it starts from)
     huber: bool = True
     huber_delta: float = 10.0
     value_clip: bool = True
@@ -92,6 +102,9 @@ class RunCfg:
     checkpoint_minutes: float = 20.0
     init_from: str = ""               # checkpoint.pt to start the networks from (warm start: weights
                                       # and value norm only; fresh optimiser, counters and config)
+    init_parts: list = field(default_factory=lambda: ["actor", "critic", "value_norm"])
+                                      # which of them init_from loads (the rest start fresh)
+    save_every: int = 0               # updates; also keep checkpoint_u<n>.pt every n (0 = never)
     debug: bool = False               # assert legal sampled actions and finite outputs
     tensorboard: bool = True
 

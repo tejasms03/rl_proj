@@ -1,0 +1,289 @@
+"""PPO fine-tune (plan 2026-12-06): the zero-sum reward terms, set pieces handed to the AI in
+the env, and the trainer options (init_parts, critic_warmup, kl_ref, save_every)."""
+
+import numpy as np
+import pytest
+import torch
+
+from mappo import config as C
+from mappo import presets
+from mappo.distributions import NEG, ActionDist, kl_heads
+from mappo.rewards_mix import RewardMixer
+from mappo.runner import Runner
+from outfield.env import rewards as rw
+
+N = 11
+NAN = np.full(N, np.nan, np.float32)
+
+
+def raw(owner=-1, player=-1, mode=0, ours=None, theirs=None):
+    ours = np.array([[-1.0, 0.0]] + [[-0.5 + 0.1 * i, 0.0] for i in range(10)]) if ours is None else ours
+    theirs = np.array([[1.0, 0.0]] + [[0.5 - 0.1 * i, 0.2] for i in range(10)]) if theirs is None else theirs
+    return {"ball": np.array([0.0, 0.0, 0.1]), "ball_owned_team": owner, "ball_owned_player": player,
+            "game_mode": mode, "score": [0, 0], "left_team": np.asarray(ours, float),
+            "right_team": np.asarray(theirs, float)}
+
+
+P = np.ones(N, bool)
+
+
+def run(terms, seq):
+    """seq: [(raw, delta)] -> list of reward dicts."""
+    return [terms(r, 0, P, d, False, [], NAN) for r, d in seq]
+
+
+# --- rewards --------------------------------------------------------------------------------
+
+def test_holding_is_zero_sum_by_owner():
+    t = rw.RewardTerms()
+    ours, theirs, loose = run(t, [(raw(0, 3), 0), (raw(1, 4), 0), (raw(-1), 0)])
+    assert ours["holding"][1] == pytest.approx(rw.HOLDING) and theirs["holding"][1] == pytest.approx(-rw.HOLDING)
+    assert loose["holding"][1] == 0.0
+    assert t.zero_sum["holding_us"] == 1 and t.zero_sum["holding_them"] == 1
+
+
+def test_three_passes_then_our_goal_pays_point_15():
+    t = rw.RewardTerms()
+    seq = [(raw(0, 2), 0), (raw(-1), 0), (raw(0, 5), 0), (raw(0, 5), 0), (raw(-1), 0),
+           (raw(0, 7), 0), (raw(0, 9), 0), (raw(-1), +1)]
+    out = run(t, seq)
+    assert sum(o["pass_goal"][1] for o in out) == pytest.approx(3 * rw.PASS_GOAL)
+    assert all(o["pass_goal"][1] == 0 for o in out[:-1]), "paid only at the goal"
+    assert t.zero_sum["passes_us"] == 3 and t.zero_sum["goal_passes_us"] == 3
+
+
+def test_an_interception_or_a_kickoff_starts_a_new_possession():
+    t = rw.RewardTerms()
+    seq = [(raw(0, 2), 0), (raw(0, 5), 0),       # one pass...
+           (raw(1, 3), 0),                         # ...intercepted
+           (raw(0, 6), 0), (raw(0, 8), 0),       # won back, one pass
+           (raw(-1), +1)]
+    assert sum(o["pass_goal"][1] for o in run(t, seq)) == pytest.approx(rw.PASS_GOAL)
+    t = rw.RewardTerms()
+    seq = [(raw(0, 2), 0), (raw(0, 5), 0), (raw(0, 5, mode=rw.MODE_KICKOFF), 0), (raw(-1), +1)]
+    assert sum(o["pass_goal"][1] for o in run(t, seq)) == 0.0
+
+
+def test_their_goal_after_two_passes_costs_point_10_and_ours_dont_count():
+    t = rw.RewardTerms()
+    seq = [(raw(0, 2), 0), (raw(0, 5), 0), (raw(1, 3), 0), (raw(1, 4), 0), (raw(-1), 0),
+           (raw(1, 9), 0), (raw(-1), -1)]
+    out = run(t, seq)
+    assert sum(o["pass_goal"][1] for o in out) == pytest.approx(-2 * rw.PASS_GOAL)
+    assert out[-1]["goal"][1] == -1.0
+
+
+def test_grouping_and_out_of_bounds_per_player_minus_their_mean_and_zero_sum():
+    ours = np.array([[-1.0, 0.0]] + [[-0.5 + 0.1 * i, 0.0] for i in range(10)])
+    ours[2] = ours[1] + [0.02, 0.0]          # slots 1 and 2: 1.1 m apart -> both grouped
+    ours[10] = [1.05, 0.0]                   # slot 10 off the pitch
+    theirs = np.array([[1.0, 0.0]] + [[0.5 - 0.1 * i, 0.2] for i in range(10)])
+    theirs[4] = theirs[3] + [0.0, 0.01]      # two of theirs grouped (0.8 m)
+    theirs[5:8] = [0.0, 0.45]                # three of theirs off the pitch, also grouped together
+    r = rw.RewardTerms()(raw(ours=ours, theirs=theirs), 0, P, 0, False, [], NAN)
+    g, o = r["grouping"].astype(float), r["out_of_bounds"].astype(float)
+    their_g, their_o = rw.GROUPING * 5, rw.OUT_OF_BOUNDS * 3
+    assert g[1] == pytest.approx(rw.GROUPING - their_g / 10) and g[3] == pytest.approx(-their_g / 10)
+    assert o[10] == pytest.approx(rw.OUT_OF_BOUNDS - their_o / 10) and o[1] == pytest.approx(-their_o / 10)
+    assert g[0] == 0.0 and o[0] == 0.0, "the keeper gets nothing"
+    # zero-sum: our outfield total = our penalties - their penalties
+    assert g[1:].sum() == pytest.approx(2 * rw.GROUPING - their_g)
+    assert o[1:].sum() == pytest.approx(rw.OUT_OF_BOUNDS - their_o)
+
+
+def test_grouped_and_off_pitch_helpers():
+    assert rw.grouped(np.array([[0.0, 0.0], [0.06, 0.0], [0.5, 0.0]])).tolist() == [False, False, False]  # 3.3 m
+    assert rw.grouped(np.array([[0.0, 0.0], [0.02, 0.0]])).tolist() == [True, True]
+    assert rw.off_pitch(np.array([[1.01, 0.0], [0.0, -0.43], [0.99, 0.41]])).tolist() == [True, True, False]
+
+
+def test_new_keys_are_returned_and_mixable():
+    r = rw.RewardTerms()(raw(0, 1), 0, P, 0, False, [], NAN)
+    assert set(r) == set(rw.KEYS)
+    cfg = presets.get("11v11_ft")
+    mix = RewardMixer(cfg.reward, cfg.env.scenario)
+    assert mix.keys == ("goal", "holding", "pass_goal", "grouping", "out_of_bounds") and mix.beta(10**9) == 1.0
+    total, _ = mix(r, 0)
+    assert np.isfinite(total).all()
+
+
+# --- KL anchor ------------------------------------------------------------------------------
+
+def test_kl_heads_is_zero_at_the_reference_and_matches_a_direct_sum():
+    torch.manual_seed(0)
+    sizes = {"move": 17, "speed": 3, "ball": 8, "defend": 5}
+    masks = {h: torch.rand(6, n) > 0.3 for h, n in sizes.items()}
+    a = {h: torch.randn(6, n) for h, n in sizes.items()}
+    b = {h: torch.randn(6, n) for h, n in sizes.items()}
+    one = torch.ones(6)
+    da, db = ActionDist(a, masks, one, one), ActionDist(b, masks, one, one)
+    assert kl_heads(da, da).abs().max() < 1e-6
+    kl = kl_heads(da, db)
+    assert (kl >= -1e-6).all() and kl.sum() > 0
+    h = "ball"
+    legal = da.logp[h] > NEG / 2
+    direct = (da.logp[h].exp() * (da.logp[h] - db.logp[h]) * legal).sum(-1)
+    torch.testing.assert_close(kl[:, 2], direct)
+
+
+# --- trainer on the mock env ----------------------------------------------------------------
+
+def _mock_cfg(tmp_path, *over):
+    cfg = presets.get("mock")
+    cfg.env.n_envs = 4
+    cfg.ppo.rollout = 30
+    cfg.run.out_dir = str(tmp_path)
+    cfg.run.tensorboard = False
+    return C.apply_overrides(cfg, list(over))
+
+
+def test_init_parts_actor_only_leaves_a_fresh_critic(tmp_path):
+    a = Runner(_mock_cfg(tmp_path, "run.name=a"))
+    try:
+        a.train(2, final=False)
+        a.save(tmp_path / "ck.pt")
+    finally:
+        a.close()
+    fresh = Runner(_mock_cfg(tmp_path, "run.name=fresh"))
+    b = Runner(_mock_cfg(tmp_path, "run.name=b", f"run.init_from='{tmp_path / 'ck.pt'}'",
+                         "run.init_parts=['actor']"))
+    for pa, pb in zip(a.actor.parameters(), b.actor.parameters()):
+        torch.testing.assert_close(pa, pb, rtol=0, atol=0)
+    for pf, pb in zip(fresh.critic.parameters(), b.critic.parameters()):
+        torch.testing.assert_close(pf, pb, rtol=0, atol=0)
+    assert any((pa - pb).abs().max() > 0 for pa, pb in zip(a.critic.parameters(), b.critic.parameters()))
+    with pytest.raises(ValueError):
+        Runner(_mock_cfg(tmp_path, "run.name=c", f"run.init_from='{tmp_path / 'ck.pt'}'",
+                         "run.init_parts=['actr']"))
+
+
+def test_critic_warmup_freezes_the_actor_then_releases_it(tmp_path):
+    r = Runner(_mock_cfg(tmp_path, "ppo.critic_warmup=2", "ppo.kl_ref=0.1"))
+    try:
+        actor0 = [p.detach().clone() for p in r.actor.parameters()]
+        critic0 = [p.detach().clone() for p in r.critic.parameters()]
+        rows = r.train(2, final=False)
+        for p0, p in zip(actor0, r.actor.parameters()):
+            torch.testing.assert_close(p0, p, rtol=0, atol=0)
+        assert any((p0 - p).abs().max() > 0 for p0, p in zip(critic0, r.critic.parameters()))
+        assert all(row["warmup"] for row in rows) and all(row["kl_ref_value"] < 1e-6 for row in rows)
+        rows += r.train(5, final=False)
+    finally:
+        r.close()
+    assert not rows[-1]["warmup"]
+    assert any((p0 - p).abs().max() > 0 for p0, p in zip(actor0, r.actor.parameters()))
+    assert rows[-1]["kl_ref_value"] > 0, "the actor has moved from the reference"
+    for p0, p in zip(actor0, r.ppo.ref_actor.parameters()):
+        torch.testing.assert_close(p0, p, rtol=0, atol=0)
+
+
+def test_kl_ref_keeps_the_actor_closer_to_the_copy(tmp_path):
+    def drift(kl):
+        r = Runner(_mock_cfg(tmp_path, f"run.name=k{kl}", "ppo.kl_ref=" + str(kl), "ppo.lr_actor=0.005"))
+        try:
+            return r.train(6, final=False)[-1]["kl_ref_value"]
+        finally:
+            r.close()
+    free = drift(1e-9)
+    held = drift(50.0)
+    assert held < free
+
+
+def test_save_every_keeps_numbered_checkpoints(tmp_path):
+    r = Runner(_mock_cfg(tmp_path, "run.name=s", "run.save_every=2"))
+    try:
+        r.train(5, final=False)
+    finally:
+        r.close()
+    assert sorted(p.name for p in (tmp_path / "mock" / "s").glob("checkpoint_u*.pt")) == \
+        ["checkpoint_u2.pt", "checkpoint_u4.pt"]
+
+
+def test_finetune_preset():
+    cfg = presets.get("11v11_ft")
+    assert cfg.env.scenario == "11_vs_11_stochastic" and cfg.env.set_pieces_ai and not cfg.env.ai_on_ball
+    assert cfg.env.config == {"left_team_difficulty": 0.95, "right_team_difficulty": 0.95}
+    assert cfg.env.mask_rules == ["shot_zone", "slide_near", "touchline"]
+    assert cfg.run.init_from == presets.RUN7 and cfg.run.init_parts == ["actor"]
+    assert cfg.ppo.critic_warmup == 50 and cfg.ppo.kl_ref == 0.1 and not cfg.ppo.lr_decay
+    assert cfg.run.eval_every == 0 and cfg.run.save_every == 100
+
+
+# --- set pieces in the real engine ----------------------------------------------------------
+
+def test_set_pieces_are_handed_to_the_ai_and_open_play_is_not():
+    """The AI plays our team until the first set piece; then our idle team: with the flag,
+    set-piece steps come back overridden for every outfield slot and open-play steps don't."""
+    from outfield.env import OutfieldEnv
+
+    idle = {h: np.zeros(N, int) for h in ("move", "speed", "ball", "defend")}
+    idle["power"] = np.zeros(N, np.float32)
+    seen = {}
+    for flag in (True, False):
+        env = OutfieldEnv("11_vs_11_stochastic", seed=7, ai_on_ball=False, sampler=None,
+                          set_pieces_ai=flag, config={"left_team_difficulty": 0.95,
+                                                      "right_team_difficulty": 0.95})
+        try:
+            env.reset()
+            everyone = env.present.copy()
+            everyone[0] = False
+            for _ in range(3000):
+                if int(env.raw_list[0]["game_mode"]) != 0:
+                    break
+                env.step(idle, teacher=everyone)
+            assert int(env.raw_list[0]["game_mode"]) != 0, "no set piece in a whole match"
+            rows = []
+            for _ in range(150):
+                mode = int(env.raw_list[0]["game_mode"])
+                _, rewards, term, trunc, info = env.step(idle)
+                rows.append((mode, info["overridden"].copy()))
+                assert "zero_sum" in info["ball_stats"] and "holding" in rewards
+                if term or trunc:
+                    break
+        finally:
+            env.close()
+        seen[flag] = rows
+    set_piece = [o for m, o in seen[True] if m != 0]
+    open_play = [o for m, o in seen[True] if m == 0]
+    assert set_piece and open_play, "a set piece, then open play"
+    assert all(o[1:].all() for o in set_piece)
+    assert not any(o[1:].any() for o in open_play)
+    assert not any(o[1:].any() for _, o in seen[False]), "flag off: nothing handed"
+
+
+def test_mask_rules_run_in_the_engine_and_are_counted():
+    from outfield.env import OutfieldEnv
+    from outfield.env import actions as act
+
+    env = OutfieldEnv("11_vs_11_stochastic", seed=3, ai_on_ball=False, sampler=None, set_pieces_ai=True,
+                      mask_rules=act.RULES, config={"left_team_difficulty": 0.95, "right_team_difficulty": 0.95})
+    try:
+        obs = env.reset()
+        rng = np.random.default_rng(0)
+        for _ in range(200):
+            acts = {h: np.array([rng.choice(np.flatnonzero(r)) for r in obs["masks"][h]])
+                    for h in ("move", "speed", "ball", "defend")}
+            acts["power"] = np.full(N, 0.5, np.float32)
+            obs, _, term, trunc, info = env.step(acts)
+            assert all(obs["masks"][h].any(axis=1).all() for h in obs["masks"])
+        assert set(info["ball_stats"]["rules"]) == set(act.RULES)
+    finally:
+        env.close()
+    with pytest.raises(ValueError):
+        OutfieldEnv("11_vs_11_stochastic", mask_rules=("nope",))
+
+
+# --- mappo.compare_ft ----------------------------------------------------------------------
+
+def test_compare_summary_is_paired_against_the_first_player():
+    from mappo import compare_ft as cf
+    zs = {k: 0 for k in ("holding_us", "holding_them", "passes_us", "passes_them", "goal_passes_us",
+                         "goal_passes_them", "grouped_us", "grouped_them", "off_pitch_us", "off_pitch_them")}
+
+    def ep(gd, ga, hold_us):
+        return {"gd": gd, "goals_for": gd + ga, "goals_against": ga, "zs": {**zs, "holding_us": hold_us}}
+    s = cf.summarise({"a": [ep(-3, 3, 0), ep(-1, 1, 10)], "b": [ep(-1, 2, 100), ep(0, 1, 200)]})
+    assert s["b"]["minus_first"]["gd"][0] == pytest.approx(1.5)
+    assert s["a"]["mean"]["holding"][0] == pytest.approx(5 * rw.HOLDING)
+    assert "minus_first" not in s["a"]
+    assert cf.zero_sum_totals({**zs, "grouped_us": 10, "grouped_them": 4})["grouping"] == pytest.approx(6 * rw.GROUPING)

@@ -16,7 +16,7 @@ import numpy as np
 import torch
 from torch import nn
 
-from mappo.distributions import HEADS, ActionDist, head_weights, joint
+from mappo.distributions import HEADS, ActionDist, head_weights, joint, kl_heads
 
 HEAD_NAMES = HEADS + ("power",)
 
@@ -41,6 +41,7 @@ class PPO:
         self.actor, self.critic, self.vn, self.cfg, self.device = actor, critic, value_norm, cfg, device
         self.opt_actor = torch.optim.Adam(actor.parameters(), lr=cfg.lr_actor, eps=cfg.adam_eps)
         self.opt_critic = torch.optim.Adam(critic.parameters(), lr=cfg.lr_critic, eps=cfg.adam_eps)
+        self.ref_actor = None   # frozen initial actor for kl_ref (set by the Runner)
 
     def set_lr_fraction(self, frac: float) -> None:
         for opt, lr in ((self.opt_actor, self.cfg.lr_actor), (self.opt_critic, self.cfg.lr_critic)):
@@ -63,7 +64,9 @@ class PPO:
         }
         return out
 
-    def update(self, buf, adv: np.ndarray, returns: np.ndarray) -> dict:
+    def update(self, buf, adv: np.ndarray, returns: np.ndarray, actor_frozen: bool = False) -> dict:
+        """actor_frozen: critic warm-up, the actor is not stepped (its losses are still
+        computed and logged)."""
         cfg, d = self.cfg, self.device
         critic_rows = buf.present & buf.trained
         actor_rows = critic_rows & ~buf.overridden & buf.alive
@@ -82,7 +85,7 @@ class PPO:
 
         n = len(A)
         stats = {k: [] for k in ("actor_loss", "critic_loss", "approx_kl", "clip_frac",
-                                 "grad_actor", "grad_critic")}
+                                 "grad_actor", "grad_critic", "kl_ref_value")}
         ent = {h: [] for h in HEAD_NAMES}
         ent_kicks: list[float] = []   # ball head where a kick is allowed (entropy_ball's term)
         first = None
@@ -109,11 +112,19 @@ class PPO:
                 ent_cat = (H[..., :4].sum(-1) * m).sum() / denom
                 ent_pow = (H[..., 4] * m).sum() / denom
                 actor_loss = pg - cfg.entropy * ent_cat - cfg.power_entropy * ent_pow
+                if self.ref_actor is not None:
+                    with torch.no_grad():
+                        r_logits, r_alpha, r_beta = self.ref_actor(b["actor"])
+                    ref = ActionDist(r_logits, b["masks"], r_alpha, r_beta)
+                    kl_r = (kl_heads(ref, dist) * w[..., :4]).sum(-1)
+                    kl_r = (kl_r * m).sum() / denom
+                    actor_loss = actor_loss + cfg.kl_ref * kl_r
+                    stats["kl_ref_value"].append(float(kl_r.detach()))
                 kick_ok = (b["masks"]["ball"].sum(-1) > 1).float() * m
                 ent_kick = (H[..., 2] * kick_ok).sum() / kick_ok.sum().clamp(min=1.0)
                 if cfg.entropy_ball:
                     actor_loss = actor_loss - cfg.entropy_ball * ent_kick
-                if am.any():
+                if am.any() and not actor_frozen:
                     self.opt_actor.zero_grad(set_to_none=True)
                     actor_loss.backward()
                     ga = nn.utils.clip_grad_norm_(self.actor.parameters(), cfg.max_grad_norm)

@@ -32,8 +32,8 @@ def _worker(conn, kwargs):
             if cmd == "reset":
                 conn.send(("ok", env.reset(seed=data)))
             elif cmd == "step":
-                actions, instructions = data
-                obs, rewards, terminated, truncated, info = env.step(actions, instructions)
+                actions, instructions, teacher = data
+                obs, rewards, terminated, truncated, info = env.step(actions, instructions, teacher)
                 info = {k: v for k, v in info.items() if k != "raw"}  # raw obs stay in the worker
                 if terminated or truncated:
                     info["final_obs"] = obs
@@ -88,10 +88,13 @@ class VecEnv:
             conn.send(("reset", seed))
         return _stack(self._gather())
 
-    def step(self, actions: dict[str, np.ndarray], instructions: np.ndarray | None = None):
+    def step(self, actions: dict[str, np.ndarray], instructions: np.ndarray | None = None,
+             teacher: np.ndarray | None = None):
+        """teacher: optional bool [n, 11], DAgger hand-off requests (OutfieldEnv.step)."""
         for k, conn in enumerate(self.conns):
             per_env = {head: np.asarray(v)[k] for head, v in actions.items()}
-            conn.send(("step", (per_env, None if instructions is None else instructions[k])))
+            conn.send(("step", (per_env, None if instructions is None else instructions[k],
+                                None if teacher is None else np.asarray(teacher[k], bool))))
         results = self._gather()
         obs = _stack([r[0] for r in results])
         rewards = _stack([r[1] for r in results])

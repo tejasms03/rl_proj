@@ -83,6 +83,22 @@ same number for every present player and are never scaled by team size.
                         matches: there a goal is a goal.
     duty          own   +0.002 per step while duty_ok == 1.0 (NaN-safe)
 
+Zero-sum terms (PPO fine-tune in 11 v 11, 2026-12-06). Each key already holds our part minus
+theirs, so our team's total per step is minus their team's total. Their part of a per-player
+term is their team's sum spread over our ten outfield players (minus their mean).
+
+    holding       team  +0.0001 while one of ours has the ball (raw owner), -0.0001 while
+                        one of theirs has it
+    pass_goal     team  at our goal: +0.05 x completed passes in the possession that ended in
+                        it; at theirs: -0.05 x their completed passes in that possession. A
+                        completed pass = the raw owner goes from one player to a different one
+                        of the same team with only loose steps between; the other team touching
+                        the ball, a kick-off or a goal starts a new possession
+    grouping      own   -0.001 if one of our outfield teammates is within GROUP_M of this
+                        outfield player; + the mean of the same penalty over their outfield
+    out_of_bounds own   -0.001 if this outfield player is off the pitch (raw |x| > 1 or
+                        |y| > 0.42); + the mean of the same penalty over their outfield
+
 Which "who has the ball": checkpoint uses the raw owner (as upstream);
 progression and turnover use the 1 s possession memory, so a dribble's
 touches don't reset or penalise anything; progression settles held-back metres
@@ -97,7 +113,9 @@ import numpy as np
 
 N = 11
 KEYS = ("goal", "result", "checkpoint", "advance", "progression", "shot_quality", "turnover", "attack_fail",
-        "chase", "pass", "loose", "on_target", "out", "pass_first", "lost", "hurry", "far_goal", "duty")
+        "chase", "pass", "loose", "on_target", "out", "pass_first", "lost", "hurry", "far_goal", "duty",
+        "holding", "pass_goal", "grouping", "out_of_bounds")
+OWN_KEYS = ("duty", "grouping", "out_of_bounds")   # per player; the rest are team terms
 
 CHECKPOINTS, CHECKPOINT_REWARD = 10, 0.1
 ADVANCE_TOTAL = 1.0                  # = the goal's value; the term can't pay more
@@ -132,6 +150,13 @@ STEP_S = 0.1             # one env step (outfield/config.py)
 DUTY_BONUS = 0.002
 X_M = 54.4
 Y_M = 83.6
+HOLDING = 0.0001         # zero-sum terms (2026-12-06)
+PASS_GOAL = 0.05
+GROUPING = -0.001
+GROUP_M = 3.0
+OUT_OF_BOUNDS = -0.001
+PITCH_X, PITCH_Y = 1.0, 0.42   # raw units
+MODE_KICKOFF = 1
 
 
 def xg(x_m: float, y_m: float) -> float:
@@ -161,6 +186,23 @@ def chase_potential(raw) -> float:
         return 0.0
     d = np.hypot((ours[:, 0] - float(raw["ball"][0])) * X_M, (ours[:, 1] - float(raw["ball"][1])) * Y_M)
     return -CHASE_PER_M * float(d.min())
+
+
+def grouped(pos: np.ndarray) -> np.ndarray:
+    """pos: [n, 2] raw positions of one team's outfield players -> bool[n], True where
+    another of them is within GROUP_M."""
+    if len(pos) < 2:
+        return np.zeros(len(pos), bool)
+    m = np.asarray(pos, np.float64) * np.array([X_M, Y_M])
+    d = np.hypot(m[:, None, 0] - m[None, :, 0], m[:, None, 1] - m[None, :, 1])
+    np.fill_diagonal(d, np.inf)
+    return d.min(axis=1) < GROUP_M
+
+
+def off_pitch(pos: np.ndarray) -> np.ndarray:
+    """pos: [n, 2] raw positions -> bool[n], True outside the pitch lines."""
+    p = np.asarray(pos, np.float64).reshape(-1, 2)
+    return (np.abs(p[:, 0]) > PITCH_X) | (np.abs(p[:, 1]) > PITCH_Y)
 
 
 class RewardTerms:
@@ -199,6 +241,29 @@ class RewardTerms:
         self.shot_scale = 1.0       # share of ON_TARGET that shot would earn (its distance)
         self.shot_dist = None       # metres from their goal of our last shot this episode
         self.shots = {"attempted": 0, "on_target": 0}
+        self.chain_owner = None     # (team, player) last on the ball in this possession
+        self.chain_passes = 0       # completed passes of chain_owner's team in it
+        self.zero_sum = {k: 0 for k in ("holding_us", "holding_them", "passes_us", "passes_them",
+                                        "goal_passes_us", "goal_passes_them", "grouped_us",
+                                        "grouped_them", "off_pitch_us", "off_pitch_them")}
+        if raw is not None:
+            self._chain(raw)
+
+    def _chain(self, raw) -> None:
+        """Follow the raw owner: count completed passes, start a new possession when the
+        other team has it or at a kick-off."""
+        if int(raw["game_mode"]) == MODE_KICKOFF:
+            self.chain_owner, self.chain_passes = None, 0
+        owner = (int(raw["ball_owned_team"]), int(raw.get("ball_owned_player", -1)))
+        if owner[0] == -1:
+            return
+        last = self.chain_owner
+        if last is None or last[0] != owner[0]:
+            self.chain_passes = 0
+        elif last[1] != owner[1]:
+            self.chain_passes += 1
+            self.zero_sum["passes_us" if owner[0] == 0 else "passes_them"] += 1
+        self.chain_owner = owner
 
     def __call__(self, raw, memory_team: int, present: np.ndarray, delta: int, whistle: bool,
                  kicks: list[dict], duty_ok: np.ndarray,
@@ -208,8 +273,23 @@ class RewardTerms:
         whistle: the episode ended at a real final whistle; attack_failed: a
         drill ended on a lost ball or the ball going out (see attack_fail);
         terminal: the episode terminated here (not truncated), so chase's phi' = 0."""
-        team = {k: 0.0 for k in KEYS if k != "duty"}
+        team = {k: 0.0 for k in KEYS if k not in OWN_KEYS}
         team["goal"] = float(delta)
+
+        # Zero-sum team terms: holding, and passes in a possession that ends in a goal.
+        zs = self.zero_sum
+        held_by = int(raw["ball_owned_team"])
+        if held_by in (0, 1):
+            team["holding"] = HOLDING if held_by == 0 else -HOLDING
+            zs["holding_us" if held_by == 0 else "holding_them"] += 1
+        if delta != 0:
+            scorer = 0 if delta > 0 else 1
+            if self.chain_owner is not None and self.chain_owner[0] == scorer:
+                team["pass_goal"] = PASS_GOAL * self.chain_passes * (1 if scorer == 0 else -1)
+                zs["goal_passes_us" if scorer == 0 else "goal_passes_them"] += self.chain_passes
+            self.chain_owner, self.chain_passes = None, 0
+        else:
+            self._chain(raw)
 
         # Hurry: an exponentially decaying cost per step, at most HURRY_TOTAL per episode.
         self.t += 1
@@ -333,6 +413,29 @@ class RewardTerms:
         out = {k: (v * p).astype(np.float32) for k, v in team.items()}
         duty = np.asarray(duty_ok, np.float32)
         out["duty"] = np.where((duty == 1.0) & present, DUTY_BONUS, 0.0).astype(np.float32)
+        out.update(self._own_zero_sum(raw, present))
+        return out
+
+    def _own_zero_sum(self, raw, present: np.ndarray) -> dict[str, np.ndarray]:
+        """grouping / out_of_bounds: our outfield player's own penalty, plus minus the mean
+        of their outfield players' (their team's sum spread over our outfield)."""
+        ours = np.asarray(raw["left_team"], np.float64).reshape(-1, 2)[1:, :2]
+        theirs = np.asarray(raw.get("right_team", np.zeros((0, 2))), np.float64).reshape(-1, 2)[1:, :2]
+        n = len(ours)
+        out = {}
+        for key, test, penalty, name in (("grouping", grouped, GROUPING, "grouped"),
+                                         ("out_of_bounds", off_pitch, OUT_OF_BOUNDS, "off_pitch")):
+            own = np.zeros(N, np.float64)
+            hit_us = test(ours) if n else np.zeros(0, bool)
+            own[1:1 + n] = penalty * hit_us
+            hit_them = test(theirs) if len(theirs) else np.zeros(0, bool)
+            their_sum = penalty * float(hit_them.sum())
+            spread = their_sum / max(1, n)
+            v = own.copy()
+            v[1:1 + n] -= spread
+            out[key] = np.where(present, v, 0.0).astype(np.float32)
+            self.zero_sum[f"{name}_us"] += int(hit_us.sum())
+            self.zero_sum[f"{name}_them"] += int(hit_them.sum())
         return out
 
     def _shot_scale(self, raw) -> float:

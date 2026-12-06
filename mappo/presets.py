@@ -164,7 +164,28 @@ def full_11v11() -> Config:
         run=RunCfg(updates=5000, eval_every=100, eval_episodes=20))
 
 
-PRESETS = {"mock": mock, "finish_1v0": finish_1v0, "finish_near": finish_near, "finish_v3": finish_v3, "finish_close": finish_close, "pass_2v1": pass_2v1, "3v2_attack": attack_3v2, "3v2_pass": pass_3v2, "3v3_attack": attack_3v3, "4v4_match": match_4v4, "11v11": full_11v11}
+RUN7 = "runs/dagger/11v11_thr_s0/checkpoint.pt"   # DAgger run 7: the copy the fine-tune starts from
+
+
+def finetune_11v11() -> Config:
+    """PPO fine-tune of the DAgger copy (run 7) in full matches against the game's AI, with the
+    zero-sum reward (outfield/env/rewards.py; plan 2026-12-06). Our side at 0.95 like the copy's
+    data; their level is the ladder setting (env.config.right_team_difficulty). Fresh critic
+    trained alone first, actor anchored to the copy by kl_ref; set pieces to the AI."""
+    return Config(
+        preset="11v11_ft",
+        env=EnvCfg(scenario="11_vs_11_stochastic", n_envs=8, ai_on_ball=False, sampler=False,
+                   keeper="builtin", set_pieces_ai=True, strict_kick_mask=True,
+                   mask_rules=["shot_zone", "slide_near", "touchline"],   # rule check 2026-12-06
+                   config={"left_team_difficulty": 0.95, "right_team_difficulty": 0.95}),
+        ppo=PPOCfg(rollout=400, epochs=5, minibatches=4, clip=0.1, gamma=0.995, lam=0.95,
+                   lr_actor=1e-4, lr_critic=5e-4, lr_decay=False, entropy=0.003, entropy_ball=0.02,
+                   critic_warmup=50, kl_ref=0.1),
+        reward=RewardCfg(keys=["goal", "holding", "pass_goal", "grouping", "out_of_bounds"], fade_steps=0),
+        run=RunCfg(updates=1500, eval_every=0, save_every=100, init_from=RUN7, init_parts=["actor"]))
+
+
+PRESETS = {"mock": mock, "finish_1v0": finish_1v0, "finish_near": finish_near, "finish_v3": finish_v3, "finish_close": finish_close, "pass_2v1": pass_2v1, "3v2_attack": attack_3v2, "3v2_pass": pass_3v2, "3v3_attack": attack_3v3, "4v4_match": match_4v4, "11v11": full_11v11, "11v11_ft": finetune_11v11}
 
 
 def get(name: str) -> Config:

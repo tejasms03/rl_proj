@@ -8,6 +8,7 @@ seed env.seed * 1000 + k; evaluation seeds start at run.eval_seed (bug F2).
 
 from __future__ import annotations
 
+import copy
 import datetime as dt
 import json
 import pickle
@@ -46,7 +47,9 @@ def make_envs(cfg: C.Config, n: int, seeds: list[int]):
         engine.setdefault("ss_difficulty", cfg.env.difficulty)
     return VecEnv(n, scenario=cfg.env.scenario, seeds=seeds, ai_on_ball=cfg.env.ai_on_ball,
                   fetch_first_touch=cfg.env.fetch_first_touch,
-                  keeper=cfg.env.keeper, sampler="default" if cfg.env.sampler else None, config=engine)
+                  keeper=cfg.env.keeper, sampler="default" if cfg.env.sampler else None, config=engine,
+                  reseed=cfg.env.reseed, strict_kick_mask=cfg.env.strict_kick_mask,
+                  set_pieces_ai=cfg.env.set_pieces_ai, mask_rules=tuple(cfg.env.mask_rules))
 
 
 def stack_infos(infos: list[dict], key: str, default) -> np.ndarray:
@@ -198,6 +201,11 @@ class Runner:
         self.mixer = RewardMixer(cfg.reward, cfg.env.scenario)
         if cfg.run.init_from:
             self.init_weights(Path(cfg.run.init_from))
+        if cfg.ppo.kl_ref > 0:   # anchor: the actor as it starts (the warm-started copy)
+            ref = copy.deepcopy(self.actor).eval()
+            for prm in ref.parameters():
+                prm.requires_grad_(False)
+            self.ppo.ref_actor = ref
         if cfg.env.keeper != "agent" and cfg.ppo.train_keeper:
             raise ValueError("ppo.train_keeper needs env.keeper='agent'")
         self.update_i, self.env_steps = 0, 0
@@ -289,7 +297,9 @@ class Runner:
                 self.episodes.append({"return": float(self.ep_return[k]), "length": int(self.ep_len[k]),
                                       "outcome": infos[k].get("outcome"), "parts": dict(p),
                                       "terminated": bool(term[k]),
-                                      "env_return": infos[k].get("episode_return")})
+                                      "env_return": infos[k].get("episode_return"),
+                                      "zero_sum": (infos[k].get("ball_stats") or {}).get("zero_sum"),
+                                      "rules": (infos[k].get("ball_stats") or {}).get("rules")})
                 self.ep_return[k], self.ep_parts[k], self.ep_len[k] = 0.0, {}, 0
 
     # --- training ------------------------------------------------------------------------------
@@ -308,10 +318,11 @@ class Runner:
             roll = self.collect()
             adv, ret = self.buf.gae(cfg.ppo.gamma, cfg.ppo.lam)
             t0 = time.time()
-            stats = self.ppo.update(self.buf, adv, ret)
+            frozen = self.update_i < cfg.ppo.critic_warmup
+            stats = self.ppo.update(self.buf, adv, ret, actor_frozen=frozen)
             self.update_i += 1
             row = {"update": self.update_i, "env_steps": self.env_steps, **roll,
-                   "update_s": time.time() - t0, **stats, **self._episode_summary(),
+                   "update_s": time.time() - t0, "warmup": frozen, **stats, **self._episode_summary(),
                    "beta": self.mixer.beta(self.env_steps), "reward_keys": list(self.mixer.keys),
                    "scenario": cfg.env.scenario, "difficulty": cfg.env.difficulty,
                    "sampler": cfg.env.sampler, "stage": cfg.reward.stage,
@@ -320,6 +331,8 @@ class Runner:
                 row["eval"] = self.evaluate()
             self.logger.log(row, self.env_steps)
             rows.append(row)
+            if cfg.run.save_every and self.update_i % cfg.run.save_every == 0:
+                self.save(self.folder / f"checkpoint_u{self.update_i}.pt")
             if time.time() - self.last_ckpt > cfg.run.checkpoint_minutes * 60:
                 self.save(self.folder / "checkpoint.pt")
                 self.last_ckpt = time.time()
@@ -343,6 +356,12 @@ class Runner:
             out["goal_rate"] = float(np.mean([e["parts"].get("goals_for", 0.0) > 0 for e in eps]))
             out["goal_diff"] = float(np.mean([e["parts"].get("goals_for", 0.0) - e["parts"].get("goals_against", 0.0)
                                               for e in eps]))
+        zs = [e["zero_sum"] for e in eps if e.get("zero_sum")]
+        if zs:   # per episode: holding steps, passes, grouped / off-pitch player-steps, us and them
+            out["zero_sum"] = {k: float(np.mean([z[k] for z in zs])) for k in zs[0]}
+        rl = [e["rules"] for e in eps if e.get("rules")]
+        if rl:   # per episode: player-steps each mask rule restricted
+            out["rules"] = {k: float(np.mean([r[k] for r in rl])) for k in rl[0]}
         outcomes = [e["outcome"] for e in eps if e["outcome"]]
         out["outcomes"] = {o: outcomes.count(o) / len(eps) for o in sorted(set(outcomes))}
         return out
@@ -395,13 +414,20 @@ class Runner:
 
     def init_weights(self, path: Path) -> None:
         """Warm start from another run's checkpoint (e.g. 3v2_attack -> 3v3_attack): actor,
-        critic and value norm only. The optimisers, update / step counters (so the reward
+        critic and value norm (those in run.init_parts; the rest stay fresh). The optimisers, update / step counters (so the reward
         fade and lr decay restart) and the config are this run's own. The model settings
         must match, or loading fails on the shapes."""
         d = torch.load(path, map_location=self.device, weights_only=False)
-        self.actor.load_state_dict(d["actor"])
-        self.critic.load_state_dict(d["critic"])
-        self.vn.load_state_dict(d["value_norm"])
+        parts = set(self.cfg.run.init_parts)
+        unknown = parts - {"actor", "critic", "value_norm"}
+        if unknown:
+            raise ValueError(f"run.init_parts: unknown {sorted(unknown)}")
+        if "actor" in parts:
+            self.actor.load_state_dict(d["actor"])
+        if "critic" in parts:
+            self.critic.load_state_dict(d["critic"])
+        if "value_norm" in parts:
+            self.vn.load_state_dict(d["value_norm"])
 
     def export_actor(self, path: Path) -> None:
         """Actor only, for the manager phase (players frozen) and G's joint matches."""

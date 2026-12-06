@@ -98,15 +98,126 @@ def ball_reachable(raw, present: np.ndarray) -> np.ndarray:
     return near & present
 
 
+def ball_kickable(raw, present: np.ndarray) -> np.ndarray:
+    """[11] bool: ball_reachable, and the ball is this player's own or loose. A press while
+    an opponent or a teammate has the ball never becomes a kick: the wind-up drops it at
+    once if they have it, else waits up to 1 s (2026-12-05: 146 of 153 pass presses of a
+    DAgger copy were made without the ball, none struck)."""
+    team, player = int(raw["ball_owned_team"]), int(raw["ball_owned_player"])
+    own = np.zeros(N, bool)
+    if team == -1:
+        own[:] = True
+    elif team == 0 and 0 <= player < N:
+        own[player] = True
+    return ball_reachable(raw, present) & own
+
+
+RULES = ("shot_zone", "slide_near", "recover", "leash", "touchline")
+SHOT_ZONE_X, SHOT_ZONE_Y = 0.4, 0.3      # raw: shots only from x >= 0.4 and |y| <= 0.3
+SLIDE_M = 2.7                            # slides only with the ball this close
+RECOVER_AHEAD_X = 0.05                   # raw: this far ahead of the ball...
+RECOVER_DEEPER = 2                       # ...with fewer outfield teammates deeper than him
+LEASH_X, LEASH_Y = 0.75, 0.5             # raw distance to the ball that pulls a player back to it
+EDGE, EDGE_BALL = 0.03, 0.05             # raw margins to a line, without / with the ball
+PITCH_X, PITCH_Y = 1.0, 0.42
+_VEC = np.array([move_vector(k) for k in range(MOVE_N)])   # [17, 2] team frame, row 0 = idle
+
+
+def _sectors_toward(dx: float, dy: float, spread: int = 2) -> np.ndarray:
+    """bool[17]: the move sectors within `spread` (22.5° each) of the direction (dx, dy),
+    team frame; idle excluded."""
+    out = np.zeros(MOVE_N, bool)
+    k = direction_index(dx, dy)
+    if k == 0:
+        return out
+    for d in range(-spread, spread + 1):
+        out[1 + (k - 1 + d) % 16] = True
+    return out
+
+
+def rule_masks(m: dict[str, np.ndarray], raw, present: np.ndarray, rules,
+               counts: dict | None = None) -> None:
+    """Hard-coded masks borrowed from OpenRL's football wrapper (plan F1b, 2026-12-06), applied
+    in place to the outfield rows. shot_zone / slide_near remove choices; touchline removes
+    moves that leave the pitch; leash and recover force a sprint in a 90° cone (toward the
+    ball / straight back to our goal), recover winning. Open play only for the move rules;
+    the player on the ball is exempt from leash and recover. counts[rule] += rows changed."""
+    rules = set(rules)
+    unknown = rules - set(RULES)
+    if unknown:
+        raise ValueError(f"unknown mask rules {sorted(unknown)}; known: {RULES}")
+    if not rules:
+        return
+    left = np.asarray(raw["left_team"], np.float64)[:, :2]
+    n = len(left)
+    ball = np.asarray(raw["ball"], np.float64)
+    owner = (int(raw["ball_owned_team"]), int(raw["ball_owned_player"]))
+    open_play = int(raw["game_mode"]) == 0
+
+    def count(rule, i):
+        if counts is not None:
+            counts[rule] = counts.get(rule, 0) + 1
+
+    for i in range(1, n):
+        if not present[i]:
+            continue
+        x, y = left[i]
+        on_ball = owner == (0, i)
+        if "shot_zone" in rules and m["ball"][i, 4:7].any() and not (x >= SHOT_ZONE_X and abs(y) <= SHOT_ZONE_Y):
+            m["ball"][i, 4:7] = False
+            count("shot_zone", i)
+        if "slide_near" in rules and m["defend"][i, 3]:
+            d = np.hypot(*((ball[:2] - left[i]) * METRES))
+            if d > SLIDE_M or owner[0] == 0:
+                m["defend"][i, 3] = False
+                count("slide_near", i)
+        if not open_play:
+            continue
+        allowed = m["move"][i].copy()
+        if "touchline" in rules:
+            margin = EDGE_BALL if on_ball else EDGE
+            out_x = -1 if x <= -PITCH_X + margin else (1 if x >= PITCH_X - margin else 0)
+            out_y = 0   # team frame y = -raw y
+            if y >= PITCH_Y - margin:
+                out_y = -1
+            elif y <= -PITCH_Y + margin:
+                out_y = 1
+            if out_x or out_y:
+                leaving = (_VEC[:, 0] * out_x > 1e-9) | (_VEC[:, 1] * out_y > 1e-9)
+                if (allowed & leaving).any():
+                    allowed &= ~leaving
+                    count("touchline", i)
+        forced = None
+        if "leash" in rules and not on_ball:
+            dx, dy = ball[0] - x, ball[1] - y
+            if abs(dx) > LEASH_X or abs(dy) > LEASH_Y:
+                forced, rule = _sectors_toward(dx * METRES[0], dy * METRES[1]), "leash"
+        if "recover" in rules and not on_ball and owner[0] != 0 and x > ball[0] + RECOVER_AHEAD_X:
+            deeper = int((left[1:, 0] < x).sum())
+            if deeper < RECOVER_DEEPER:
+                forced, rule = _sectors_toward(-1.0, 0.0), "recover"
+        if forced is not None:
+            both = forced & allowed
+            allowed = both if both.any() else forced
+            m["speed"][i] = False
+            m["speed"][i, 1] = True                       # sprint
+            count(rule, i)
+        m["move"][i] = allowed
+
+
 def masks(raw, possession_team: int, present: np.ndarray, keeper_agent: bool,
-          ai_slots=()) -> dict[str, np.ndarray]:
-    """Which choices each head allows next step. Absent players: only index 0."""
+          ai_slots=(), strict_kick_mask: bool = True, rules=(),
+          rule_counts: dict | None = None) -> dict[str, np.ndarray]:
+    """Which choices each head allows next step. Absent players: only index 0.
+    strict_kick_mask: kicks only on one's own or a loose ball (ball_kickable); False is the
+    mask before 2026-12-05 (any ball within reach, whoever has it). rules: rule_masks names
+    (none by default: today's masks)."""
     m = {name: np.zeros((N, size), bool) for name, size in HEADS.items()}
     for name in m:
         m[name][:, 0] = True
     m["move"][present] = True
     m["speed"][present] = True
-    reach = ball_reachable(raw, present)
+    reach = (ball_kickable if strict_kick_mask else ball_reachable)(raw, present)
     m["ball"][reach, 1:] = True
     if possession_team == 1:  # they have it (possession memory)
         rows = present.copy()
@@ -123,6 +234,7 @@ def masks(raw, possession_team: int, present: np.ndarray, keeper_agent: bool,
     m["defend"][0, 2] = False                             # no team pressure
     m["defend"][0, 3] = False                             # no sliding
     m["defend"][0, 4] = False                             # no keeper rush: it calls the *AI* keeper out
+    rule_masks(m, raw, present, rules, rule_counts)
     if not keeper_agent:                                  # slot 0 is the game's AI: nothing to choose
         for name in m:
             m[name][0, 1:] = False
@@ -161,15 +273,23 @@ class Adapter:
         self.kicks = {}
         self.touched = False
         self.executed = {head: np.zeros(N, bool) for head in (*HEADS, "power")}
+        self.handed = np.zeros(N, bool)
 
     def commands(self, raw_list, actions: dict[str, np.ndarray], mask: dict[str, np.ndarray],
-                 present: np.ndarray, step: int):
+                 present: np.ndarray, step: int, teacher: np.ndarray | None = None):
         """Engine actions for our n players, plus per-player bookkeeping:
         overridden [11], the button class pressed ([11] of None / 'pass' /
         'shot' / 'defend') and kick events. `self.executed` then holds, per
         head, bool[11]: False where that head's choice did not reach the
         engine this step (overridden, or a held-button change deferred
-        because a kick, a slide or another change took the step's button)."""
+        because a kick, a slide or another change took the step's button).
+
+        teacher (DAgger, optional bool[11]): hand these players to the game's AI
+        this step, after the kick wind-up (handing over mid wind-up would cancel
+        the kick) and before ai_on_ball. Held buttons are released first, one per
+        step, so a request can take a few steps to become a hand-off.
+        `self.handed` [11] is True only where builtin_ai was actually sent
+        because of the request."""
         n = len(raw_list)
         raw = raw_list[0]
         owner = (int(raw["ball_owned_team"]), int(raw["ball_owned_player"]))
@@ -182,6 +302,7 @@ class Adapter:
         pressed: list[str | None] = [None] * N
         events: list[dict] = []
         self.executed = {head: np.zeros(N, bool) for head in (*HEADS, "power")}
+        self.handed = np.zeros(N, bool)
         for i in range(n):
             if not present[i]:
                 continue
@@ -204,6 +325,10 @@ class Adapter:
                 del self.kicks[i]
                 events.append(dict(slot=i, button=kick.button, power=kick.power, step=step,
                                    event="left_foot" if left_foot else "expired"))
+            if teacher is not None and teacher[i]:
+                out[i], overridden[i] = _hand_to_ai(held), True
+                self.handed[i] = out[i] == ACTION["builtin_ai"]
+                continue
             if self.ai_on_ball and owner == (0, i):
                 out[i], overridden[i] = _hand_to_ai(held), True
                 continue

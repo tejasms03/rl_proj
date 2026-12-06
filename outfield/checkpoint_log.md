@@ -210,6 +210,215 @@ Unchanged: entropy 0.01 for the other choices, fetch 0.5, start depth [0, 0.7], 
 
 ---
 
+## Run 4: DAgger with the game's AI as teacher, 11 v 11: `runs/dagger/11v11_20261205_s0`
+
+Branch `DAgger`, 2026-12-05. Imitation, not PPO: the student plays and each outfield player is
+handed to the game's built-in AI in short bursts (`OutfieldEnv.step(teacher=...)`). The AI's
+command on those steps (`get_last_commands`) is the label for the state the student led it
+into. Code: `mappo/dagger.py`, `mappo/dagger_eval.py`, `mappo/imitate_labels.py`.
+
+Command:
+```bash
+python -m mappo.dagger --init runs/3v2_attack/20261201_215850_s1/checkpoint.pt --scene 11v11 \
+    --betas 1.0 0.5 0.3 0.2 0.2 0.2 --matches 8 --eval-matches 8 --final-matches 32 --envs 8 \
+    --out runs/dagger/11v11_20261205_s0
+```
+
+**Why 11 v 11: the teacher gate failed in the 3v2 drill.** Same 200 seeds, first-touch fetch off
+(`runs/dagger/gate_20261205`): run 2 greedy scored in 21.5% ± 2.9 of attacks, the AI in
+3.0% ± 1.2. The AI plays the drill like a full match: it keeps the ball until the 30 s run out
+(69% time-outs), so copying it there would cost goals. In 11 v 11 at equal strength the gate
+passes (`runs/dagger/gate11_20261205`, 32 matches):
+
+| 11_vs_11_stochastic, both teams 0.95 | Goal difference per match |
+|---|---|
+| Run 2 actor, greedy | −3.56 ± 0.49 (0 goals scored in 32 matches) |
+| Run 2 actor, sampled | −5.16 ± 0.39 |
+| Game AI as our team | +0.03 ± 0.21 (brief's reference: +0.00 ± 0.22) |
+
+**Hyperparameters that affect learning**
+
+| Group | Setting | Value |
+|---|---|---|
+| Start | Weights | run 2 checkpoint: actor trained here; critic and value norm copied unchanged |
+| | Model | as run 2 (own 128, set 64, trunk 256, meanmax pooling, `stack_frames` 1) |
+| Scene | Scenario | `11_vs_11_stochastic`, left and right difficulty 0.95 (also scales player stats) |
+| | Ball | `ai_on_ball=False`: our players carry it themselves |
+| | Instructions | none (sampler off, columns 0–84 zero) |
+| | Keeper | built-in AI |
+| | Set pieces | `game_mode != 0`: all our outfield players handed to the AI, never labelled. Without this the run 2 actor froze a match on a free kick for 2,930 of 3,000 steps |
+| | Engine seed per game | `reseed=True` (new seed every reset; `env.reseed=False` restores the old behaviour) |
+| Mixing | Teacher share β per iteration | 1.0, 0.5, 0.3, 0.2, 0.2, 0.2 (β = 1: the AI plays all match, plain behaviour cloning) |
+| | Burst request | probability β / (8 · (1 − β)) per student step, per player |
+| | Off-ball burst | 8 steps from the first real hand-off |
+| | On-ball burst | until the AI chooses a kick or he loses the ball, at most 40 steps |
+| | Hand-off wait | a request with no hand-off in 20 steps is dropped (held buttons are released first, one per step) |
+| | Student while collecting | sampled actions |
+| | Matches per iteration | 8 (collection seeds 1000–1047) |
+| Labels | Row kept only if | requested, handed, engine `external` = 0, and this burst already had a fresh AI choice |
+| | Move | idle below velocity 1.0; else the command's direction (no flip) |
+| | Speed | sprint ≥ 6.5, close control 2.5–4.25, else walk; not trained where the command has no movement |
+| | Ball / defend | a kick (short, long, high pass, shot) or slide only on the step of a new choice; ball head unused for 10 steps after a kick; unused on headers, traps, deflections etc. |
+| | Never labelled | curl shot, chip, through ball, pressure, team pressure, keeper rush, kick power |
+| | Labels outside the student's masks | dropped (ball 76 in total, others 0) |
+| | Input rebuild | sprint / dribble input bits on labelled rows set from the teacher's previous speed label (a hand-off releases them, so they read 0 otherwise) |
+| Training | Loss | sum over move, speed, ball, defend of masked cross-entropy, **no class weights** |
+| | Optimiser | Adam, lr 3e-4, eps 1e-5, batch 1024, gradient clip 10, kept across iterations |
+| | Epochs | 4 per iteration over all rows gathered so far (DAgger aggregation) |
+| | Row cap | 1.5 M (not reached: 534 k rows at the end) |
+| | Held out | one match in eight, by match |
+| | Chosen iteration | lowest label loss on the final held-out set (iteration 5) |
+| Evaluation | Per iteration | 8 matches, seeds 920000–920007, greedy, set pieces to the AI |
+| | Final | 32 matches, seeds 930000–930031, original and chosen actor on the same seeds |
+
+**Results**
+
+| Iteration | β | Rows (new) | Kick labels | Held-out move top-1 (±1 sector) | Speed top-1 | Eval goal difference (8 matches) |
+|---|---|---|---|---|---|---|
+| before | — | — | — | — | — | −5.12 ± 1.19 |
+| 0 | 1.0 | 235,607 | 405 | 41% (69%) | 86% | −5.12 ± 0.95 |
+| 1 | 0.5 | 109,526 | 75 | 46% (72%) | 88% | −2.62 ± 0.91 |
+| 2 | 0.3 | 63,654 | 35 | 48% (73%) | 89% | −2.88 ± 0.79 |
+| 3 | 0.2 | 42,407 | 19 | 48% (73%) | 89% | −3.25 ± 0.65 |
+| 4 | 0.2 | 41,877 | 20 | 49% (73%) | 90% | −4.12 ± 0.72 |
+| 5 | 0.2 | 41,165 | 9 | 48% (73%) | 90% | −2.62 ± 0.60 |
+
+Final, 32 matches on the same seeds: chosen actor −4.03 ± 0.35, original −3.19 ± 0.36, paired
+difference **−0.84 ± 0.54**. Neither scored a goal.
+
+**Conclusions**
+- **DAgger as run here does not help.** The paired final difference is negative and within noise.
+  The per-iteration evaluations swing by ±1.5 goals on 8 matches, so they can't rank iterations.
+- **The copy never kicks.** Kicks are about 0.2% of labelled rows. With an unweighted loss the
+  ball head learned "none" everywhere: held-out pass recall 0, no pass or shot requested in any
+  evaluation match (the original actor at least shot 280 times in the final 32). This is the
+  first thing to fix: weight kick classes on rows where a kick is allowed (the brief allows it),
+  or train the ball head only on those rows.
+- **Movement is copied only partly.** Move top-1 48% (73% within one sector), below the
+  brief's proposed 60% / 85%, and flat after iteration 2. Possibly the action-space ceiling
+  (brief trap 3.14), possibly too little data for 10 different roles.
+- **The hand-off works as designed.** `external` matched the hand-off on every step; requests
+  reached the AI in about 1 step; on-ball bursts ended in a kick 33–43% of the time.
+- **Inputs:** after the rebuild, sprint / dribble means still differ between labelled and
+  student rows (largest gap 0.43 → 0.19 over the iterations). The gap closes as the student
+  copies the teacher's sprinting.
+- **The critic was not trained.** A PPO fine-tune from this checkpoint would start with a critic
+  that doesn't match the actor (brief trap 3.11).
+
+**Checkpoint:** `runs/dagger/11v11_20261205_s0/checkpoint.pt` (iteration 5). It is not better than
+run 2 in 11 v 11, so don't use it as a base yet.
+
+---
+
+## Runs 5–7: DAgger with weighted kicks, a strict kick mask and a kick threshold (11 v 11)
+
+Branch `DAgger`, 2026-12-05/06. Same set-up as run 4 except the rows below. Labelled data is now
+saved per iteration (`<run>/data/iter<i>.npz`, with `meta.json`), and `--retrain <data>` replays
+training without playing.
+
+**Hyperparameters that changed from run 4**
+
+| Setting | Run 5 `11v11_kw100_s0` | Run 6 `11v11_strict_kw100_s0` | Run 7 `11v11_thr_s0` |
+|---|---|---|---|
+| Ball-head loss | kick labels ×100 on rows where a kick is allowed (weighted mean) | same | same |
+| Kick mask | any ball within 2 m (as before) | **strict**: only one's own or a loose ball (`strict_kick_mask=True`, now the env default) | strict |
+| Kick decision | argmax | argmax | **shift of the "none" logit chosen for the best kick F1 on calibration matches** (folded into the weights) |
+| Matches | 8 per iteration | 8 per iteration | **40 at β = 1**, then 8 per iteration |
+| Epochs per iteration | 4 | 4 | **10** |
+| Split by match id % 8 | 7 held out | 7 held out | **6 calibration** (shift, iteration choice), **7 test** |
+| Iteration choice | weighted held-out loss | same | weighted calibration loss |
+
+**Results** (held-out / test labels on rows where a kick is allowed; play: final 32 matches on
+seeds 930000–930031, paired with the original run 2 actor)
+
+| | Run 4 | Run 5 | Run 6 | Run 7 |
+|---|---|---|---|---|
+| Pass precision / recall | — / 0 | 5% / 65% | 5% / 70% | 9% / 37% |
+| Pass within ±3 steps P / R | — | — | — | 30% / 48% |
+| Predicted / labelled kick rate | 0 / 2.4% | 29% / 2.4% | 33% / 2.4% | 12% / 3.0% |
+| Move top-1 (±1 sector) | 48% (73%) | — | 47% (73%) | 51% (75%) |
+| Pass requests / strikes / completed | 0 / 0 / 0 | 1,075 / 70 / 9 | 652 / 84 / 13 | 261 / 71 / 8 |
+| Shot requests | 0 | — | 2 | 0 |
+| Goals for / against | 0 / 129 | 0 / — | 1 / 129 | 0 / 122 |
+| Paired goal difference vs original | −0.84 ± 0.54 | −0.75 ± 0.63 | −0.25 ± 0.57 | −0.06 ± 0.42 |
+
+Run 7 chose iteration 2 (shift −1.75); calibration loss was best there and rose afterwards (10
+epochs per iteration over the whole aggregate: the β = 1 rows are seen ~60 times). DAgger
+iterations after the first added 1–48 kick labels each.
+
+**Kick diagnostics (Step 5c, on 8 β = 1 matches, run-5 actor)**
+
+| Test | Result | Reading |
+|---|---|---|
+| Timing | exact-step pass precision 5% (random at the same count 2.5%); the model's top-55 rows hit a real kick within ±3 steps 58% of the time | ranks kick moments; weight 100 + argmax over-fires |
+| Ranking / data | held-out ROC-AUC 0.77, PR-AUC 0.11 (base 0.025); ROC 0.50 / 0.60 / 0.67 at 2 / 4 / 7 training matches | more data helps; no over-fitting |
+| Scope | ball loss on has-ball rows only: no gain | dropped |
+| Inputs | teammates and opponents zeroed: ROC 0.69 → 0.69 | the kick decision barely uses them |
+| Direction | move top-1 on kick rows 36% | kicks often go the wrong way |
+| Wind-up | 4 matches: 146 of 153 pass presses without the ball, none struck; all 7 with the ball struck | led to the strict kick mask (presses 153 → 70, strikes 7 → 15) |
+
+Weight sweep on 40 β = 1 matches (16 epochs, test): kick weight 1 / 10 / 100 → F1 0.137 / 0.140 /
+0.163, PR-AUC 0.08 / 0.08 / 0.11, pass P / R 9% / 33%, 9% / 32%, 11% / 24%. Accuracy levels off
+by ~epoch 10.
+
+**Defence report** (`python -m mappo.defence_report`, `runs/dagger/defence_20261205`, 16 matches
+each on seeds 950000–950015, open play while they have the ball)
+
+| | Game AI | Run 2 actor | Run 6 copy |
+|---|---|---|---|
+| Goals against per match | 0.56 | 4.00 | 3.12 |
+| Share of open play defending | 26% | 45% | 54% |
+| Our nearest player to their carrier | 2.7 m | 18.1 m | 8.4 m |
+| Someone within 5 m | 87% | 12% | 20% |
+| Our players goal-side of the ball | 3.7 | 1.8 | 2.7 |
+| Lane carrier → goal blocked | 71% | 23% | 44% |
+| Back-line height / team length | 38 m / 30 m | 46 m / 47 m | 34 m / 31 m |
+| After a loss, players ahead of the ball running back | 61% | 1% | 46% |
+| Their possessions we win back | 83% | 4% | 9% |
+
+The copy learned the AI's shape but not its ball-winning. Smoke tests (8 matches each, our player(s)
+nearest their carrier changed):
+
+| | Copy | Pressure button | Pressure, no direction | Sprint at the carrier | AI on nearest 1 | AI on nearest 2 |
+|---|---|---|---|---|---|---|
+| Someone within 5 m | 19–23% | 30% | 21% | 59% | 43% | 57% |
+| Possessions won back | 7–9% | 9% | 14% | 29% | 21% | 23% |
+| Goals against per match | 3.1–3.8 | 2.75 | 4.75 | 4.38 | 3.88 | 3.25 |
+
+The pressure button barely closes down; movement does; but even closing down with the AI itself
+on two players doesn't lower goals against: the AI defends as a whole team, and the copy also
+loses the ball fast (17.5% of their possessions end in a goal against, 1.9% for the AI).
+
+Weighting the move / speed loss ×3 or ×10 within 15 m of their carrier (`--carrier-weight`):
+near-carrier move top-1 0.50 / 0.50 / 0.49 for weight 1 / 3 / 10. No gain.
+
+**Imitation ceiling near their carrier** (37,244 calibration and test rows, β = 1):
+
+| Predictor of the AI's move label | Top-1 |
+|---|---|
+| run straight at the ball | 0.13 |
+| keep moving as now (own velocity, an input) | 0.49 |
+| the copy | 0.50 |
+| the AI's own previous command (not an input) | 0.77 |
+
+The AI points within 45° of the ball only 41% of the time (it takes angles, gets goal-side).
+The copy has learned momentum, not the AI's decisions; its single-frame input can't show which
+way the AI is about to turn.
+
+**Conclusions**
+- **The copy plays a little better but doesn't win more.** Run 7 is level with the run 2 actor
+  (−0.06 ± 0.42), passes better (27% of presses strike, 8 of 71 strikes completed vs ~57% for the
+  AI) and never shoots or scores.
+- **The gains came from data volume, the strict mask and the threshold, not from DAgger's
+  later iterations.** Those add few kick labels and over-train.
+- **Three limits are structural:** the AI's pressure is invisible to the labels, kick timing is
+  ambiguous at the step level, and the AI's off-ball turns aren't predictable from one frame.
+
+**Checkpoint:** `runs/dagger/11v11_thr_s0/checkpoint.pt` (run 7, iteration 2, kick shift −1.75
+in the weights): the best copy so far, level with run 2 in 11 v 11.
+
+---
+
 ## Possible improvements
 
 *(Item 2, rewarding passing, is being tested in run 3.)*

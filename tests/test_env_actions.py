@@ -86,12 +86,40 @@ def test_masks():
         # Even while they have the ball and it is at his feet.
         raw =dict(k.raw_list[0], ball=np.asarray(k.raw_list[0]["left_team"][0]).tolist() + [0.1],
                    ball_owned_team=1, ball_owned_player=1)
-        m2 = act.masks(raw, 1, k.present, keeper_agent=True)
+        m2 = act.masks(raw, 1, k.present, keeper_agent=True, strict_kick_mask=False)
         assert m2["ball"][0, 1:4].all() and not m2["ball"][0, 4:].any()
         assert m2["defend"][0].tolist() == [True, False, False, False, False]
         assert m2["defend"][1].all(), "outfield players keep every defensive action"
+        # Strict kick mask (default): not while they have it; passes once it is his own.
+        assert not act.masks(raw, 1, k.present, keeper_agent=True)["ball"][0, 1:].any()
+        own = dict(raw, ball_owned_team=0, ball_owned_player=0)
+        m3 = act.masks(own, 0, k.present, keeper_agent=True)
+        assert m3["ball"][0, 1:4].all() and not m3["ball"][0, 4:].any()
     finally:
         k.close()
+
+
+def _raw_two_near_ball(team, player):
+    """Players 1 and 2 both 1 m from a still ball; the others far away."""
+    left = np.full((11, 2), -0.9)
+    left[1], left[2] = [0.0, 0.0], [0.0, 1.0 / 83.6 * 2]   # 2 m apart, ball between them
+    return {"left_team": left.tolist(), "ball": [0.0, 1.0 / 83.6, 0.1],
+            "ball_direction": [0.0, 0.0, 0.0], "ball_owned_team": team, "ball_owned_player": player}
+
+
+def test_strict_kick_mask_needs_own_or_loose_ball():
+    present = np.ones(11, bool)
+    loose = act.ball_kickable(_raw_two_near_ball(-1, -1), present)
+    assert loose[1] and loose[2] and not loose[3:].any(), "a loose ball: anyone within reach"
+    mine = act.ball_kickable(_raw_two_near_ball(0, 1), present)
+    assert mine[1] and not mine[2], "a teammate's ball is not mine to kick"
+    assert not act.ball_kickable(_raw_two_near_ball(1, 4), present).any(), "theirs: no kicks"
+    # The earlier mask allowed all three (any ball within reach).
+    for team, player in ((-1, -1), (0, 1), (1, 4)):
+        assert act.ball_reachable(_raw_two_near_ball(team, player), present)[[1, 2]].all()
+        m = act.masks(_raw_two_near_ball(team, player), max(team, 0), present, False,
+                      strict_kick_mask=False)
+        assert m["ball"][[1, 2], 1:].all()
 
 
 def test_kick_waits_for_the_wind_up(env):
@@ -144,3 +172,99 @@ def test_ai_plays_the_ball():
         assert seen > 0
     finally:
         e.close()
+
+
+# --- rule masks borrowed from OpenRL (plan F1b, 2026-12-06) -------------------------------------
+
+def _rule_raw(ball=(0.0, 0.0), owner=(1, 5), mode=0, ours=None):
+    left = np.array([[-1.0, 0.0]] + [[-0.6 + 0.1 * i, 0.0] for i in range(10)]) if ours is None else ours
+    return {"left_team": np.asarray(left, float), "ball": np.array([*ball, 0.1]),
+            "ball_direction": np.zeros(3), "ball_owned_team": owner[0], "ball_owned_player": owner[1],
+            "game_mode": mode}
+
+
+def _m(raw, rules, possession=1):
+    counts = {}
+    m = act.masks(raw, possession, np.ones(11, bool), False, rules=rules, rule_counts=counts)
+    return m, counts
+
+
+def test_no_rules_gives_todays_masks_and_unknown_rules_fail():
+    raw = _rule_raw()
+    plain = act.masks(raw, 1, np.ones(11, bool), False)
+    same, counts = _m(raw, ())
+    assert all((plain[h] == same[h]).all() for h in plain) and counts == {}
+    with pytest.raises(ValueError):
+        _m(raw, ("nope",))
+
+
+def test_shot_zone_only_near_their_goal():
+    ours = np.array([[-1.0, 0.0]] + [[0.0, 0.0]] * 10)
+    ours[1] = [0.5, 0.0]                                   # in the zone, on the ball
+    ours[2] = [0.2, 0.0]                                   # too far out, near a loose ball
+    raw_in = _rule_raw(ball=(0.5, 0.0), owner=(0, 1), ours=ours)
+    m, c = _m(raw_in, ("shot_zone",), possession=0)
+    assert m["ball"][1, 4:7].all() and c.get("shot_zone", 0) == 0
+    raw_out = _rule_raw(ball=(0.2, 0.0), owner=(-1, -1), ours=ours)
+    m, c = _m(raw_out, ("shot_zone",), possession=0)
+    assert not m["ball"][2, 4:7].any() and m["ball"][2, 1:4].all() and c["shot_zone"] >= 1
+
+
+def test_slide_only_close_to_the_ball():
+    ours = np.array([[-1.0, 0.0]] + [[-0.6 + 0.1 * i, 0.0] for i in range(10)])
+    ours[3] = [0.02, 0.0]                                  # 1.1 m from the ball
+    m, _ = _m(_rule_raw(ball=(0.0, 0.0), owner=(1, 5), ours=ours), ("slide_near",))
+    assert m["defend"][3, 3] and not m["defend"][1, 3] and m["defend"][1, 1]
+
+
+def test_recover_forces_a_sprint_back_for_a_beaten_last_defender():
+    ours = np.array([[-1.0, 0.0]] + [[0.3, 0.1 * i - 0.4] for i in range(10)])
+    ours[1] = [0.1, 0.0]                                   # deepest outfield player, ahead of the ball
+    ours[2] = [0.2, 0.1]                                   # second deepest: 1 deeper than him
+    raw = _rule_raw(ball=(-0.3, 0.0), owner=(1, 5), ours=ours)
+    m, c = _m(raw, ("recover",))
+    back = np.zeros(17, bool)
+    back[[7, 8, 9, 10, 11]] = True                         # 180° ± 45°: toward our goal
+    assert (m["move"][1] == back).all() and (m["move"][2] == back).all()
+    assert m["speed"][1].tolist() == [False, True, False]
+    assert m["move"][3].all(), "a third player with 2 deeper is free"
+    assert c["recover"] == 2
+    m, _ = _m(_rule_raw(ball=(-0.3, 0.0), owner=(0, 4), ours=ours), ("recover",), possession=0)
+    assert m["move"][1].all(), "not when we have the ball"
+    m, _ = _m(_rule_raw(ball=(-0.3, 0.0), owner=(1, 5), mode=3, ours=ours), ("recover",))
+    assert m["move"][1].all(), "not in a set piece"
+
+
+def test_leash_pulls_a_far_player_toward_the_ball():
+    ours = np.array([[-1.0, 0.0]] + [[0.0, 0.0]] * 10)
+    ours[4] = [-0.9, 0.0]                                  # 0.9 raw behind the ball
+    m, c = _m(_rule_raw(ball=(0.0, 0.0), owner=(1, 5), ours=ours), ("leash",))
+    toward = np.zeros(17, bool)
+    toward[[16, 15, 1, 2, 3]] = True                       # 0° ± 45°: toward their goal = the ball
+    assert (m["move"][4] == toward).all() and m["speed"][4].tolist() == [False, True, False]
+    assert c["leash"] == 1
+
+
+def test_touchline_never_lets_a_player_leave_the_pitch():
+    ours = np.array([[-1.0, 0.0]] + [[0.0, 0.0]] * 10)
+    ours[5] = [0.2, 0.41]                                  # raw y +0.41: the bottom line (team frame y < 0)
+    ours[6] = [0.98, -0.1]                                 # by their goal line
+    m, c = _m(_rule_raw(ball=(0.0, 0.0), owner=(1, 5), ours=ours), ("touchline",))
+    for i, (dx_sign, dy_sign) in ((5, (0, -1)), (6, (1, 0))):
+        allowed = np.flatnonzero(m["move"][i])
+        for k in allowed:
+            vx, vy = act.move_vector(int(k))
+            assert vx * dx_sign <= 1e-9 and vy * dy_sign <= 1e-9
+        assert m["move"][i, 0], "standing still stays allowed"
+    assert c["touchline"] == 2
+
+
+def test_every_row_keeps_a_legal_choice_with_all_rules():
+    rng = np.random.default_rng(0)
+    for _ in range(200):
+        ours = np.column_stack([rng.uniform(-1.05, 1.05, 11), rng.uniform(-0.45, 0.45, 11)])
+        owner = [(-1, -1), (0, int(rng.integers(1, 11))), (1, 3)][int(rng.integers(3))]
+        raw = _rule_raw(ball=tuple(rng.uniform(-1, 1, 2) * [1, 0.42]), owner=owner, ours=ours)
+        m, _ = _m(raw, act.RULES, possession=max(owner[0], 0))
+        for h in m:
+            assert m[h].any(axis=1).all(), h

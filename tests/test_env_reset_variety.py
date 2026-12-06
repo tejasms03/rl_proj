@@ -5,8 +5,8 @@ import numpy as np
 from outfield.env import OutfieldEnv
 
 
-def _openings(seed, n=4):
-    env = OutfieldEnv("academy_3_vs_1_with_keeper", seed=seed, sampler=None)
+def _openings(seed, n=4, reseed=True):
+    env = OutfieldEnv("academy_3_vs_1_with_keeper", seed=seed, sampler=None, reseed=reseed)
     lengths = []
     for k in range(n):
         obs = env.reset(seed=seed) if k == 0 else env.reset()
@@ -27,3 +27,9 @@ def test_games_differ_and_repeat_run_to_run():
     a = _openings(3)
     assert len(set(a)) > 1, a            # not the same game every reset
     assert _openings(3) == a             # same seed, same sequence of games
+
+
+def test_reseed_off_keeps_the_engine_seed():
+    """reseed=False: the behaviour before 2026-12-02, the same game every reset."""
+    a = _openings(3, reseed=False)
+    assert len(set(a)) == 1, a

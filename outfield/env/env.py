@@ -55,9 +55,26 @@ class OutfieldEnv:
     def __init__(self, scenario: str = "11_vs_11_easy_stochastic", seed: int = 0, *,
                  ai_on_ball: bool = True, fetch_first_touch: float = 0.0, keeper: str = "builtin",
                  sampler: ins.Sampler | None | str = "default", render: bool = False,
-                 config: dict | None = None, keeper_check=None, ai_slots=()):
+                 config: dict | None = None, keeper_check=None, ai_slots=(), reseed: bool = True,
+                 strict_kick_mask: bool = True, set_pieces_ai: bool = False, mask_rules=()):
         global _ENGINE_TICKS
         assert keeper in ("builtin", "agent")
+        # reset() with no seed: True (default) draws a new engine seed per game (ppo branch,
+        # 2026-12-02); False keeps the engine's own seed, as the runs before that change did.
+        self.reseed = reseed
+        # Kicks only on one's own or a loose ball (actions.ball_kickable, 2026-12-05); False is
+        # the earlier mask (any ball within reach, whoever has it).
+        self.strict_kick_mask = strict_kick_mask
+        # During set pieces (game_mode != 0 after the last step) hand every present outfield
+        # player to the game's AI (the paired_eval rule, 2026-12-06); those steps come back
+        # overridden. Without it a learned team can freeze a match on a free kick (run 4).
+        self.set_pieces_ai = set_pieces_ai
+        # Hard-coded masks borrowed from OpenRL (actions.RULES, plan F1b); none by default.
+        self.mask_rules = tuple(mask_rules)
+        unknown = set(self.mask_rules) - set(act.RULES)
+        if unknown:
+            raise ValueError(f"unknown mask_rules {sorted(unknown)}; known: {act.RULES}")
+        self.rule_counts: dict[str, int] = {}
         self.scenario, self.seed, self.render = scenario, seed, render
         self.config = {**TRAINING_CONFIG, **(config or {})}
         ticks = int(self.config.get("physics_steps_per_frame", 10))
@@ -102,13 +119,14 @@ class OutfieldEnv:
 
     def reset(self, seed: int | None = None) -> dict:
         """seed: replay that exact game (a fresh engine); None: the next game
-        of this engine, on a new engine seed drawn from a generator started
-        from the env's seed (reproducible run to run). Without that the engine
-        replayed the identical game on every reset (2026-12-02)."""
+        of this engine. With reseed=True (default) that game gets a new engine seed
+        drawn from a generator started from the env's seed (reproducible run to run);
+        with reseed=False the engine keeps its seed, which replays the
+        identical game unless the scenario varies by episode number (2026-12-02)."""
         if self._env is None or seed is not None:
             self._make(self.seed if seed is None else seed)
             self._seed_rng = np.random.default_rng(self._env_seed)
-        else:
+        elif self.reseed:
             next_seed = int(self._seed_rng.integers(1, 2**31 - 1))
             cfg = self._env.unwrapped._config
             cfg["game_engine_random_seed"] = next_seed
@@ -132,6 +150,7 @@ class OutfieldEnv:
                                               (self.fetch_p > 0.0 and self._fetch_rng.random() < self.fetch_p))
         self.duties.reset()
         self.touched = int(raw_list[0]["ball_owned_team"]) == 0
+        self.rule_counts = {r: 0 for r in self.mask_rules}
         self.reward_terms.reset(raw_list[0])
         if self.sampler is not None:
             self.sampler.reset(None if seed is None else seed)
@@ -149,9 +168,22 @@ class OutfieldEnv:
 
     # --- stepping ------------------------------------------------------------------------------
 
-    def step(self, actions: dict[str, np.ndarray], instructions: np.ndarray | None = None):
+    def step(self, actions: dict[str, np.ndarray], instructions: np.ndarray | None = None,
+             teacher: np.ndarray | None = None):
+        """teacher (DAgger, optional bool[11]): request the game's AI for these players this
+        step (actions.Adapter.commands). When given, info also holds teacher_requested,
+        teacher_handed (bool[11]), commands (float32[11, 7], get_last_commands after the
+        step, zero rows past our players) and owner_before / owner (raw ball owner
+        (team, player) before and after the step)."""
+        owner_before = _owner(self.raw_list[0])
+        handoff = teacher
+        if self.set_pieces_ai and int(self.raw_list[0]["game_mode"]) != 0:
+            handoff = self.present.copy()
+            handoff[0] = False
+            if teacher is not None:
+                handoff |= np.asarray(teacher, bool)
         commands, overridden, pressed, kicks = self.adapter.commands(
-            self.raw_list, actions, self.masks, self.present, self.steps)
+            self.raw_list, actions, self.masks, self.present, self.steps, handoff)
         raw_list, _, done, _ = self._env.step(commands)
         self.raw_list = raw_list
         self.steps += 1
@@ -181,18 +213,29 @@ class OutfieldEnv:
                 "duty_active": duty_active, "duty_target": duty_target, "kicks": kicks,
                 "outcome": outcome, "ball_stats": self._ball_stats(raw),
                 "plan": self.plan_name, "raw": raw_list}
+        if teacher is not None:
+            cmds = np.zeros((N, 7), np.float32)
+            last = self._env.unwrapped.get_last_commands("left")
+            cmds[:len(last)] = last
+            info.update(teacher_requested=np.asarray(teacher, bool) & self.present,
+                        teacher_handed=self.adapter.handed.copy(), commands=cmds,
+                        owner_before=owner_before, owner=_owner(raw),
+                        game_mode=int(raw["game_mode"]), pitch=_pitch(raw))
         return obs, rewards, terminated, truncated, info
 
     def _ball_stats(self, raw) -> dict:
         """Behaviour numbers for evaluation (raw observations stay in VecEnv workers):
         touched = one of ours has had the ball this episode; loose = nobody has it in open
         play; heading = our nearest outfield player's heading vs the ball while loose;
-        passes = this episode's passes so far {attempted, completed, failed} (rewards.py)."""
+        passes = this episode's passes so far {attempted, completed, failed}; zero_sum = the
+        zero-sum terms' counts so far (rewards.py)."""
         self.touched |= int(raw["ball_owned_team"]) == 0
         loose = int(raw["ball_owned_team"]) == -1 and int(raw["game_mode"]) == 0
         return {"touched": bool(self.touched), "loose": bool(loose),
                 "heading": _heading_to_ball(raw) if loose else float("nan"),
-                "passes": dict(self.reward_terms.passes)}
+                "passes": dict(self.reward_terms.passes),
+                "zero_sum": dict(self.reward_terms.zero_sum),
+                "rules": dict(self.rule_counts)}
 
     def _observe(self, pressed, instructions) -> dict:
         raw = self.raw_list[0]
@@ -220,11 +263,25 @@ class OutfieldEnv:
         self.manager_part = manager
 
         self.masks = act.masks(raw, self.possession.team, self.present, self.keeper_agent,
-                               self.ai_slots)
+                               self.ai_slots, self.strict_kick_mask, self.mask_rules, self.rule_counts)
         return {"actor": np.concatenate([actor, block], axis=1),
                 "state": self.encoder.state(raw, us, them, ball, self.possession.team, block),
                 "present": self.present.copy(),
                 "masks": {k: v.copy() for k, v in self.masks.items()}}
+
+
+def _owner(raw) -> tuple[int, int]:
+    return int(raw["ball_owned_team"]), int(raw["ball_owned_player"])
+
+
+PITCH_KEYS = ("left_team", "left_team_direction", "right_team", "right_team_direction", "ball",
+              "ball_owned_team", "ball_owned_player", "game_mode", "score")
+
+
+def _pitch(raw) -> dict:
+    """The raw observation's positions, ball, owner, mode and score (raw units), for
+    evaluation hooks: info["raw"] stays inside VecEnv workers."""
+    return {k: (np.array(raw[k], np.float32) if np.ndim(raw[k]) else raw[k]) for k in PITCH_KEYS}
 
 
 def _heading_to_ball(raw) -> float:
