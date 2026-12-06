@@ -1,7 +1,7 @@
 # Pre-registration: PPO fine-tune of the DAgger copy in 11 v 11
 
 Written 2026-12-06, before any fine-tune training or evaluation. Code: commit `8630ba8` (branch
-`DAgger`). Anything changed after looking at a fine-tune's play is reported as such and judged
+`DAgger`); warm-up gate amendment in the next commit, also before any actor training. Anything changed after looking at a fine-tune's play is reported as such and judged
 again on fresh seeds.
 
 ## Question
@@ -19,16 +19,23 @@ zero-sum reward, play better full matches than run 7 against the game's AI at eq
   outfield player's distance to a loose ball − ours), γ 0.995). No fade.
 - PPO: rollout 400, epochs 5, minibatches 4, clip 0.1, γ 0.995, λ 0.95, lr actor 1e-4 /
   critic 5e-4 constant, entropy 0.003, ball-head entropy 0.02 where a kick is allowed.
-- Start: run 7's actor; fresh critic and value norm; critic alone for the first 50 updates;
+- Start: run 7's actor; fresh critic and value norm; critic alone at first (warm-up gate below);
   `kl_ref` 0.1 (KL to run 7's actor).
+- Warm-up gate (amended 2026-12-06, before any actor training): the actor stays frozen for at
+  least 100 updates, then until the mean explained variance of the last 10 updates is ≥ 0.25,
+  and at most until update 150 (`ppo.critic_warmup=100 ppo.critic_warmup_ev=0.25
+  ppo.critic_warmup_max=150`). The release update R is printed ("actor released at update R")
+  and reported. Reason: a 60-update critic-only smoke run (`runs/11v11_ft/smoke_chase`) levelled
+  off at explained variance ≈ 0.22 (updates 41–60), below the earlier 0.3 criterion, and was
+  still creeping up.
 
 ## Runs
 
 - **Run A:** 3,000 updates (~10 M env steps, ~7.5 h at the measured 8.8 s per update),
   seed 1, checkpoint every 100 updates.
-- **Stop rule:** if after 300 actor updates (update 350) `kl_ref_value` keeps rising and the
+- **Stop rule:** if after 300 actor updates (update R + 300) `kl_ref_value` keeps rising and the
   training goal difference per match hasn't improved on its first 50 actor updates, stop and
-  restart from run 7 with `kl_ref` 0.3. Reported either way.
+  restart from run 7 with `kl_ref` 0.3 (same warm-up gate). Reported either way.
 - **Run B (conditional):** if run A's chosen checkpoint has a better selection GD than run 7
   (point estimate), continue from it (actor, critic, value norm; no warm-up) for up to 3,000
   more updates with `kl_ref` 0.05; else restart from run 7 with `kl_ref` 0.3.

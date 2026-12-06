@@ -214,6 +214,8 @@ class Runner:
         if cfg.env.keeper != "agent" and cfg.ppo.train_keeper:
             raise ValueError("ppo.train_keeper needs env.keeper='agent'")
         self.update_i, self.env_steps = 0, 0
+        self.actor_released = False   # critic warm-up over (stays over once reached)
+        self.ev_recent: list[float] = []
         stamp = dt.datetime.now().strftime("%Y%m%d_%H%M%S")
         self.folder = folder or Path(cfg.run.out_dir) / cfg.preset / (cfg.run.name or f"{stamp}_s{seed}")
         self.envs = None
@@ -323,9 +325,11 @@ class Runner:
             roll = self.collect()
             adv, ret = self.buf.gae(cfg.ppo.gamma, cfg.ppo.lam)
             t0 = time.time()
-            frozen = self.update_i < cfg.ppo.critic_warmup
+            frozen = self._actor_frozen()
             stats = self.ppo.update(self.buf, adv, ret, actor_frozen=frozen)
             self.update_i += 1
+            ev = stats.get("explained_variance", float("nan"))
+            self.ev_recent = (self.ev_recent + [ev if np.isfinite(ev) else 0.0])[-10:]
             row = {"update": self.update_i, "env_steps": self.env_steps, **roll,
                    "update_s": time.time() - t0, "warmup": frozen, **stats, **self._episode_summary(),
                    "beta": self.mixer.beta(self.env_steps), "reward_keys": list(self.mixer.keys),
@@ -344,6 +348,22 @@ class Runner:
         if final:
             self.finish()
         return rows
+
+    def _actor_frozen(self) -> bool:
+        """Critic warm-up: frozen for the first critic_warmup updates; with critic_warmup_ev > 0
+        also until the last 10 updates' mean explained variance reaches it, at most until
+        critic_warmup_max. Once released, never frozen again."""
+        p = self.cfg.ppo
+        if self.actor_released:
+            return False
+        frozen = self.update_i < p.critic_warmup
+        if not frozen and p.critic_warmup_ev > 0 and self.update_i < p.critic_warmup_max:
+            frozen = len(self.ev_recent) < 10 or float(np.mean(self.ev_recent)) < p.critic_warmup_ev
+        if not frozen:
+            self.actor_released = True
+            print(f"actor released at update {self.update_i} (explained variance, last 10: "
+                  f"{np.mean(self.ev_recent) if self.ev_recent else float('nan'):.2f})", flush=True)
+        return frozen
 
     def finish(self) -> None:
         self.save(self.folder / "checkpoint.pt")
@@ -387,6 +407,7 @@ class Runner:
              "value_norm": self.vn.state_dict(), "opt_actor": self.ppo.opt_actor.state_dict(),
              "opt_critic": self.ppo.opt_critic.state_dict(), "update": self.update_i,
              "env_steps": self.env_steps, "config": C.to_dict(self.cfg),
+             "actor_released": self.actor_released, "ev_recent": list(self.ev_recent),
              "rng": {"numpy": np.random.get_state(), "torch": torch.get_rng_state(),
                      "python": random.getstate()}}
         if self.cfg.env.mock and self.envs is not None:  # in-process: the games themselves can be saved
@@ -406,6 +427,8 @@ class Runner:
         self.ppo.opt_actor.load_state_dict(d["opt_actor"])
         self.ppo.opt_critic.load_state_dict(d["opt_critic"])
         self.update_i, self.env_steps = d["update"], d["env_steps"]
+        self.actor_released = d.get("actor_released", self.update_i >= self.cfg.ppo.critic_warmup)
+        self.ev_recent = list(d.get("ev_recent", []))
         np.random.set_state(d["rng"]["numpy"])
         torch.set_rng_state(d["rng"]["torch"])
         random.setstate(d["rng"]["python"])

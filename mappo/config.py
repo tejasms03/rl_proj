@@ -66,6 +66,9 @@ class PPOCfg:
     entropy_ball: float = 0.0         # extra bonus on the ball head, averaged only over rows where
                                       # a kick is allowed (elsewhere "none" is its only choice)
     critic_warmup: int = 0            # first N updates: critic and value norm only, actor not stepped
+    critic_warmup_ev: float = 0.0     # > 0: after critic_warmup, keep the actor frozen until the mean
+                                      # explained variance of the last 10 updates reaches this...
+    critic_warmup_max: int = 0        # ...or this many updates have passed (then release anyway)
     kl_ref: float = 0.0               # weight of KL(initial actor || actor) on actor rows, categorical
                                       # heads (anchors a fine-tune to the copy it starts from)
     huber: bool = True

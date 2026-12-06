@@ -349,3 +349,18 @@ def test_potential_terms_need_shaping_gamma_equal_to_ppo_gamma(tmp_path):
         Runner(cfg)
     cfg.ppo.gamma = 0.995
     Runner(cfg)
+
+
+def test_warmup_ev_gate_holds_the_actor_until_the_cap_and_never_refreezes(tmp_path):
+    r = Runner(_mock_cfg(tmp_path, "run.name=g", "ppo.critic_warmup=1", "ppo.critic_warmup_ev=2.0",
+                         "ppo.critic_warmup_max=4"))
+    try:
+        rows = r.train(6, final=False)
+        r.save(tmp_path / "g.pt")
+    finally:
+        r.close()
+    assert [row["warmup"] for row in rows] == [True, True, True, True, False, False]
+    b = Runner(_mock_cfg(tmp_path, "run.name=h", "ppo.critic_warmup=1", "ppo.critic_warmup_ev=2.0",
+                         "ppo.critic_warmup_max=4"))
+    b.load(tmp_path / "g.pt", restore_env=False)
+    assert b.actor_released and not b._actor_frozen()
