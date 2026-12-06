@@ -73,6 +73,10 @@ New measurement: **save %** = saves ÷ (saves + goals) on shots on target, plus 
 - The clearest difference left is **claiming the ball** (crosses / loose balls): 0.02 vs 0.27 per cross in the drill, 0.00 vs 0.11 per match in 11v11.
 - In the through-ball drill, **claims don't depend on the keeper** (every keeper, even random, claims 0.62-0.65 per attack). Goals conceded there do depend on him (keeper group's evaluation: untrained 49% vs 2% for the game's keeper).
 
+## Final check: v3 vs trial C, 100 matches (keeper group, 2026-12-06)
+
+The 9-match gap (v3 0.89 vs trial C 0.78 goals per match) was within noise, so we ran both on the same 100 11v11 matches (seeds 1001–1100, both teams at difficulty 0.95, greedy, paired by seed). v3 conceded 0.75 per match, trial C 0.68: difference −0.07 ± 0.13, within 2 SE. Save % was 44% for both (difference +0.001, 95% interval −0.11 to +0.12). Neither passed the pass mark set beforehand, so **v3 stays the keeper of record**. Full table: 07_results_tables.md, K3.
+
 ## Not done yet
 
 - Crosses claimed (learning it); distribution quality; sweeping (D8) learned rather than scripted.

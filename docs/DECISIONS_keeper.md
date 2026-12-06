@@ -44,9 +44,8 @@ Newest at the bottom. If a decision is overturned, the old row stays and a new r
 | 2026-12-06 | Rename this log to DECISIONS_keeper.md | docs/DECISIONS_keeper.md | Tejas has docs/DECISIONS.md on ppo; same path would conflict on merge |
 | 2026-12-06 | Final keeper: v3 unless a larger 11v11 eval says trial C is better | v3 vs trial C, ~50–100 matches, both teams at 0.95 | 9-match result 0.89 vs 0.78 is within noise (Tejas's eval); Tejas agreed ("Sort") |
 | 2026-12-06 | Note in report: keeper drills used default difficulty | attackers at 72% stats (0.3 + 0.7 × 0.6) | Tejas's engine_patches.pdf; drill scenarios don't set difficulty; all keepers faced the same setting |
+| 2026-12-06 | v3 stays the final keeper: trial C not better over 100 matches | v3 0.75 vs trial C 0.68 goals/match; diff −0.07 ± 0.13 (within 2 SE); save % 44% vs 44%, diff +0.001 (95% CI −0.11 to +0.12) | 100 seeds (1001–1100), 11_vs_11_stochastic, both teams 0.95, greedy; eval_keeper + keeper_paired.py, keeper_final.log |
 
 ## Open (waiting on a person)
 
 - Will the team pack add the v4/v4b numbers and word through balls as "claims don't depend on the keeper"? Tejas to decide.
-- Who runs the v3 vs trial C eval, and where (HPC)? Need Tejas's eval script and the trial C file. Bernard / Tejas.
-- Tejas's ppo branch also has docs/DECISIONS.md: rename this one (e.g. docs/DECISIONS_keeper.md) before merging? Bernard to decide.

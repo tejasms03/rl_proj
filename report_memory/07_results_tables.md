@@ -98,6 +98,23 @@ Trials D and E (approach reward, weights 0.1 and 0.5): balls won stayed ~5-13 pe
 
 **Observation, not a result of record:** in these trials the drill numbers reached the game's keeper while full matches still conceded ~3.5× as many (0.78 vs 0.22 per match; 9-match samples, so noisy); the likely cause is not claiming crosses and loose balls. The keeper of record for the report is the keeper group's v3 (table K0).
 
+## K3. Final keeper check: v3 vs trial C over 100 matches (keeper group, 2026-12-06)
+
+100 seeds (1001–1100), one 11v11 match per seed (`11_vs_11_stochastic`), both teams at difficulty 0.95, top choice (greedy). Same matches for both keepers, paired by seed (`ppo/examples/eval_keeper` + `ppo/examples/keeper_paired.py`, log `keeper_final.log`).
+
+| | v3 | Trial C (update 260) |
+|---|---|---|
+| 11v11 goals against per match | 0.75 | 0.68 |
+| Save % on shots on target | 44% (133 saves, 58 goals) | 44% (121 saves, 53 goals) |
+| Claims per match | 0.02 | 0.02 |
+
+Pass mark set before the run: a keeper wins if the goals difference is beyond 2 SE or the save % interval excludes 0.
+
+- Goals per match, trial C − v3: −0.07 ± 0.13 (within 2 SE)
+- Save %, trial C − v3: +0.001, 95% interval −0.11 to +0.12 (includes 0)
+
+**Result: no difference, so v3 stays the keeper of record.** This replaces the 9-match 0.89 vs 0.78 comparison above. The game's keeper was not in this run, and the settings differ from K1 (difficulty 0.95 on both sides), so 0.75 is not directly comparable to K1's 0.22.
+
 ## M1. Tactic check: rule-based team, six tactics fixed per match vs the game's AI (32 matches each, 2026-12-02)
 
 | Team | Goal diff | Goals for | Goals against | Shots for–against | Possession | Balls won back | Defend at (m from our goal) | Back line (m) | Width in possession (m) | Duty met |
