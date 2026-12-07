@@ -165,6 +165,7 @@ The sections and sizes come from `docs/training_plan.md` §2.1. **The order insi
 | `out_of_bounds` | own | zero-sum: −0.001 if this outfield player is off the pitch (raw \|x\| > 1 or \|y\| > 0.42), plus −their mean of the same; keeper 0 (added 2026-12-06) | — |
 
 | `chase_zs` | team | zero-sum `chase`: Φ = 0.005 × (metres from their nearest outfield player to the ball − metres from ours) while it is loose in open play, else 0; pays γ Φ′ − Φ (Φ′ = 0 on a terminal step). Winning the race to a loose ball pays, losing it costs the same, any loop nets zero; their team's version is exactly minus ours (added 2026-12-06) | raw owner |
+| `recovery` | team | +0.05 when we win the ball from them, −0.05 when they win it from us: the raw owner's team changes from the possession's last team, only loose steps between, with no step in game mode ≠ 0 since the last touch. A kick-off or goal starts a new possession; restarts after the ball goes out or a foul don't count (a shot wide or a clearance into touch costs nothing). Counted as `won_us` / `won_them` (added 2026-12-07) | raw owner |
 
 **γ of the potential terms** (`chase`, `chase_zs`): the env config key `shaping_gamma` (default 0.99); the trainer refuses to start unless it equals `ppo.gamma` (0.995 in `11v11_ft`), since only then is the shaping policy-invariant.
 

@@ -105,6 +105,12 @@ term is their team's sum spread over our ten outfield players (minus their mean)
                         terminal step). Winning the race to a loose ball pays, losing it costs
                         the same; any loop nets zero, and their team's version is exactly minus
                         ours.
+    recovery      team  +0.05 when we win the ball from them, -0.05 when they win it from us
+                        (2026-12-07): the raw owner's team changes from the possession's last
+                        team to the other, with only loose open-play steps between (no step
+                        with game mode != 0 since the last touch). A kick-off or a goal starts a
+                        new possession; a restart after the ball goes out or a foul doesn't
+                        count, so a shot wide or a clearance into touch costs nothing.
 
 Which "who has the ball": checkpoint uses the raw owner (as upstream);
 progression and turnover use the 1 s possession memory, so a dribble's
@@ -121,7 +127,7 @@ import numpy as np
 N = 11
 KEYS = ("goal", "result", "checkpoint", "advance", "progression", "shot_quality", "turnover", "attack_fail",
         "chase", "pass", "loose", "on_target", "out", "pass_first", "lost", "hurry", "far_goal", "duty",
-        "holding", "pass_goal", "grouping", "out_of_bounds", "chase_zs")
+        "holding", "pass_goal", "grouping", "out_of_bounds", "chase_zs", "recovery")
 OWN_KEYS = ("duty", "grouping", "out_of_bounds")   # per player; the rest are team terms
 
 CHECKPOINTS, CHECKPOINT_REWARD = 10, 0.1
@@ -164,6 +170,7 @@ GROUP_M = 3.0
 OUT_OF_BOUNDS = -0.001
 PITCH_X, PITCH_Y = 1.0, 0.42   # raw units
 MODE_KICKOFF = 1
+RECOVERY = 0.05          # zero-sum ball winning (2026-12-07)
 
 
 def xg(x_m: float, y_m: float) -> float:
@@ -275,27 +282,38 @@ class RewardTerms:
         self.shots = {"attempted": 0, "on_target": 0}
         self.chain_owner = None     # (team, player) last on the ball in this possession
         self.chain_passes = 0       # completed passes of chain_owner's team in it
+        self.stopped = False        # play stopped (game mode != 0) since the last touch
         self.zero_sum = {k: 0 for k in ("holding_us", "holding_them", "passes_us", "passes_them",
                                         "goal_passes_us", "goal_passes_them", "grouped_us",
-                                        "grouped_them", "off_pitch_us", "off_pitch_them")}
+                                        "grouped_them", "off_pitch_us", "off_pitch_them",
+                                        "won_us", "won_them")}
         if raw is not None:
             self._chain(raw)
 
-    def _chain(self, raw) -> None:
+    def _chain(self, raw) -> int:
         """Follow the raw owner: count completed passes, start a new possession when the
-        other team has it or at a kick-off."""
-        if int(raw["game_mode"]) == MODE_KICKOFF:
+        other team has it or at a kick-off. Returns +1 when we won the ball from them in open
+        play this step, -1 when they won it from us, else 0 (recovery)."""
+        mode = int(raw["game_mode"])
+        if mode == MODE_KICKOFF:
             self.chain_owner, self.chain_passes = None, 0
+        self.stopped |= mode != 0
         owner = (int(raw["ball_owned_team"]), int(raw.get("ball_owned_player", -1)))
         if owner[0] == -1:
-            return
+            return 0
         last = self.chain_owner
+        won = 0
+        if last is not None and last[0] != owner[0] and not self.stopped:
+            won = 1 if owner[0] == 0 else -1
+            self.zero_sum["won_us" if won > 0 else "won_them"] += 1
         if last is None or last[0] != owner[0]:
             self.chain_passes = 0
         elif last[1] != owner[1]:
             self.chain_passes += 1
             self.zero_sum["passes_us" if owner[0] == 0 else "passes_them"] += 1
         self.chain_owner = owner
+        self.stopped = False
+        return won
 
     def __call__(self, raw, memory_team: int, present: np.ndarray, delta: int, whistle: bool,
                  kicks: list[dict], duty_ok: np.ndarray,
@@ -321,7 +339,7 @@ class RewardTerms:
                 zs["goal_passes_us" if scorer == 0 else "goal_passes_them"] += self.chain_passes
             self.chain_owner, self.chain_passes = None, 0
         else:
-            self._chain(raw)
+            team["recovery"] = RECOVERY * self._chain(raw)
 
         # Hurry: an exponentially decaying cost per step, at most HURRY_TOTAL per episode.
         self.t += 1

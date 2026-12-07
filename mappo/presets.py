@@ -187,7 +187,29 @@ def finetune_11v11() -> Config:
         run=RunCfg(updates=1500, eval_every=0, save_every=100, init_from=RUN7, init_parts=["actor"]))
 
 
-PRESETS = {"mock": mock, "finish_1v0": finish_1v0, "finish_near": finish_near, "finish_v3": finish_v3, "finish_close": finish_close, "pass_2v1": pass_2v1, "3v2_attack": attack_3v2, "3v2_pass": pass_3v2, "3v3_attack": attack_3v3, "4v4_match": match_4v4, "11v11": full_11v11, "11v11_ft": finetune_11v11}
+FT_A = "runs/11v11_ft/ft_A/checkpoint_u3000.pt"   # run A's last checkpoint (2026-12-07)
+DEFEND_PRIOR = [0.7, 0.12, 0.08, 0.08, 0.02]       # none, pressure, team pressure, sliding, keeper rush
+
+
+def finetune_11v11_b() -> Config:
+    """Run A's fixes (diagnosis 2026-12-07: the team never wins the ball; run 7's defend head
+    was stuck on "none"; the actor barely moved): the defend head re-initialised to
+    DEFEND_PRIOR and left out of kl_ref, the zero-sum `recovery` reward (+0.05 win the ball,
+    -0.05 lose it), lr_actor 3e-4 and kl_ref 0.03. Starts from run A's last checkpoint with its
+    critic and value norm; a short critic warm-up for the new reward term."""
+    cfg = finetune_11v11()
+    cfg.preset = "11v11_ft_b"
+    cfg.reward.keys = cfg.reward.keys + ["recovery"]
+    cfg.ppo.lr_actor, cfg.ppo.kl_ref = 3e-4, 0.03
+    cfg.ppo.kl_ref_heads = ["move", "speed", "ball"]
+    cfg.ppo.critic_warmup = 20
+    cfg.run.head_priors = {"defend": list(DEFEND_PRIOR)}
+    cfg.run.init_from, cfg.run.init_parts = FT_A, ["actor", "critic", "value_norm"]
+    cfg.run.updates = 300
+    return cfg
+
+
+PRESETS = {"mock": mock, "finish_1v0": finish_1v0, "finish_near": finish_near, "finish_v3": finish_v3, "finish_close": finish_close, "pass_2v1": pass_2v1, "3v2_attack": attack_3v2, "3v2_pass": pass_3v2, "3v3_attack": attack_3v3, "4v4_match": match_4v4, "11v11": full_11v11, "11v11_ft": finetune_11v11, "11v11_ft_b": finetune_11v11_b}
 
 
 def get(name: str) -> Config:

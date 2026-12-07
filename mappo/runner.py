@@ -206,6 +206,7 @@ class Runner:
                              f"({shaping_gamma}) must equal ppo.gamma ({cfg.ppo.gamma})")
         if cfg.run.init_from:
             self.init_weights(Path(cfg.run.init_from))
+        self.apply_head_priors(cfg.run.head_priors)
         if cfg.ppo.kl_ref > 0:   # anchor: the actor as it starts (the warm-started copy)
             ref = copy.deepcopy(self.actor).eval()
             for prm in ref.parameters():
@@ -456,6 +457,24 @@ class Runner:
             self.critic.load_state_dict(d["critic"])
         if "value_norm" in parts:
             self.vn.load_state_dict(d["value_norm"])
+
+    def apply_head_priors(self, priors: dict) -> None:
+        """Re-initialise the named actor heads' output layers so they start at the given
+        probabilities, whatever the state: weights orthogonal x 0.01 (as a fresh head), bias =
+        log p. For a head the warm start saturated (2026-12-07: run 7's defend head had
+        P(none) > 0.998 everywhere, so PPO never sampled anything else). A resumed run's
+        load() overwrites this with its saved weights."""
+        from mappo.model import init_layer
+        for head, p in (priors or {}).items():
+            if head not in SIZES:
+                raise ValueError(f"run.head_priors: unknown head {head!r}")
+            p = torch.as_tensor(p, dtype=torch.float32)
+            if p.shape != (SIZES[head],) or (p <= 0).any():
+                raise ValueError(f"run.head_priors[{head!r}]: need {SIZES[head]} positive probabilities")
+            layer = self.actor.heads[head]
+            with torch.no_grad():
+                init_layer(layer, 0.01)
+                layer.bias.copy_(torch.log(p / p.sum()).to(layer.bias.device))
 
     def export_actor(self, path: Path) -> None:
         """Actor only, for the manager phase (players frozen) and G's joint matches."""

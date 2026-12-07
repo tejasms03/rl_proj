@@ -212,6 +212,66 @@ def test_finetune_preset():
     assert cfg.run.eval_every == 0 and cfg.run.save_every == 100
 
 
+def test_recovery_pays_open_play_ball_winning_both_ways():
+    t = rw.RewardTerms()
+    seq = [(raw(0, 2), 0), (raw(-1), 0), (raw(1, 4), 0),     # they win it (after a loose step)
+           (raw(1, 5), 0), (raw(0, 3), 0),                    # their pass; we win it back
+           (raw(-1), 0), (raw(-1, mode=3), 0), (raw(1, 6), 0),  # out; their restart: not counted
+           (raw(0, 8), 0)]                                    # we win it in open play
+    r = [o["recovery"][1] for o in run(t, seq)]
+    assert r == pytest.approx([0, 0, -rw.RECOVERY, 0, rw.RECOVERY, 0, 0, 0, rw.RECOVERY])
+    assert t.zero_sum["won_us"] == 2 and t.zero_sum["won_them"] == 1
+    t = rw.RewardTerms()                                       # a kick-off starts afresh
+    seq = [(raw(1, 4), 0), (raw(-1), -1), (raw(0, 9, mode=rw.MODE_KICKOFF), 0), (raw(0, 7), 0)]
+    assert sum(o["recovery"][1] for o in run(t, seq)) == 0.0
+    t = rw.RewardTerms()                                       # mirrored: their team's version is minus ours
+    seq = [(raw(0, 2), 0), (raw(1, 4), 0), (raw(0, 3), 0)]
+    mir = [(raw(1, 2), 0), (raw(0, 4), 0), (raw(1, 3), 0)]
+    a = [o["recovery"][1] for o in run(t, seq)]
+    b = [o["recovery"][1] for o in run(rw.RewardTerms(), mir)]
+    assert a == pytest.approx([-x for x in b])
+
+
+def test_head_priors_reset_a_head_to_the_prior_and_kl_ref_heads_skip_it(tmp_path):
+    prior = [0.7, 0.12, 0.08, 0.08, 0.02]
+    r = Runner(_mock_cfg(tmp_path, "run.name=hp", f"run.head_priors={{'defend': {prior}}}",
+                         "ppo.kl_ref=0.1", "ppo.kl_ref_heads=['move','speed','ball']"))
+    try:
+        x = torch.randn(64, r.actor.heads["defend"].in_features)
+        p = torch.softmax(r.actor.heads["defend"](x), -1)
+        torch.testing.assert_close(p.mean(0), torch.tensor(prior), atol=0.02, rtol=0)
+        # the reference was taken after the reset
+        torch.testing.assert_close(r.ppo.ref_actor.heads["defend"].bias, r.actor.heads["defend"].bias)
+        rows = r.train(3, final=False)
+        assert rows[-1]["kl_ref_value"] >= 0
+    finally:
+        r.close()
+    with pytest.raises(ValueError):
+        Runner(_mock_cfg(tmp_path, "run.name=hq", "run.head_priors={'defend': [0.5, 0.5]}"))
+
+
+def test_kl_ref_heads_exclude_a_head_from_the_anchor(tmp_path):
+    """Only the defend head moves (others' logits pinned): with defend excluded, kl_ref is 0."""
+    from mappo.distributions import ActionDist as AD
+    torch.manual_seed(0)
+    masks = {h: torch.ones(4, n, dtype=torch.bool) for h, n in (("move", 17), ("speed", 3), ("ball", 8), ("defend", 5))}
+    base = {h: torch.randn(4, m.shape[1]) for h, m in masks.items()}
+    moved = {**base, "defend": base["defend"] + torch.randn(4, 5)}
+    one = torch.ones(4)
+    kl = kl_heads(AD(base, masks, one, one), AD(moved, masks, one, one))
+    hm = torch.tensor([1.0, 1.0, 1.0, 0.0])
+    assert (kl * hm).sum() == pytest.approx(0.0, abs=1e-6) and kl[:, 3].sum() > 0
+
+
+def test_finetune_b_preset():
+    cfg = presets.get("11v11_ft_b")
+    assert "recovery" in cfg.reward.keys and cfg.ppo.kl_ref_heads == ["move", "speed", "ball"]
+    assert cfg.run.head_priors == {"defend": presets.DEFEND_PRIOR}
+    assert cfg.ppo.lr_actor == 3e-4 and cfg.ppo.kl_ref == 0.03
+    assert cfg.run.init_from == presets.FT_A and cfg.run.init_parts == ["actor", "critic", "value_norm"]
+    assert cfg.env.config["shaping_gamma"] == cfg.ppo.gamma
+
+
 # --- set pieces in the real engine ----------------------------------------------------------
 
 def test_set_pieces_are_handed_to_the_ai_and_open_play_is_not():

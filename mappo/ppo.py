@@ -116,7 +116,8 @@ class PPO:
                     with torch.no_grad():
                         r_logits, r_alpha, r_beta = self.ref_actor(b["actor"])
                     ref = ActionDist(r_logits, b["masks"], r_alpha, r_beta)
-                    kl_r = (kl_heads(ref, dist) * w[..., :4]).sum(-1)
+                    kl_hm = torch.tensor([float(h in cfg.kl_ref_heads) for h in HEADS], device=d)
+                    kl_r = (kl_heads(ref, dist) * w[..., :4] * kl_hm).sum(-1)
                     kl_r = (kl_r * m).sum() / denom
                     actor_loss = actor_loss + cfg.kl_ref * kl_r
                     stats["kl_ref_value"].append(float(kl_r.detach()))

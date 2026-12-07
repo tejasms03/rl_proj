@@ -71,6 +71,8 @@ class PPOCfg:
     critic_warmup_max: int = 0        # ...or this many updates have passed (then release anyway)
     kl_ref: float = 0.0               # weight of KL(initial actor || actor) on actor rows, categorical
                                       # heads (anchors a fine-tune to the copy it starts from)
+    kl_ref_heads: list = field(default_factory=lambda: ["move", "speed", "ball", "defend"])
+                                      # heads kl_ref covers (drop one whose reference is degenerate)
     huber: bool = True
     huber_delta: float = 10.0
     value_clip: bool = True
@@ -107,6 +109,10 @@ class RunCfg:
                                       # and value norm only; fresh optimiser, counters and config)
     init_parts: list = field(default_factory=lambda: ["actor", "critic", "value_norm"])
                                       # which of them init_from loads (the rest start fresh)
+    head_priors: dict = field(default_factory=dict)
+                                      # {head: [p per choice]}: after the warm start, that head's output
+                                      # layer is re-initialised (weights ~0, bias = log p), so it starts
+                                      # at these probabilities (renormalised over the legal choices)
     save_every: int = 0               # updates; also keep checkpoint_u<n>.pt every n (0 = never)
     debug: bool = False               # assert legal sampled actions and finite outputs
     tensorboard: bool = True

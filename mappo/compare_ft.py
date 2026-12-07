@@ -30,12 +30,13 @@ DEFENCE = ("within5", "goal_side", "lane_blocked", "ends_won", "defending_share"
 
 
 def zero_sum_totals(z: dict) -> dict:
-    """A match's zero-sum counts (info["ball_stats"]["zero_sum"]) -> the four terms' team totals
+    """A match's zero-sum counts (info["ball_stats"]["zero_sum"]) -> the count terms' team totals
     over our outfield players, plus the counts."""
     return {"holding": rw.HOLDING * (z["holding_us"] - z["holding_them"]),
             "pass_goal": rw.PASS_GOAL * (z["goal_passes_us"] - z["goal_passes_them"]),
             "grouping": rw.GROUPING * (z["grouped_us"] - z["grouped_them"]),
             "out_of_bounds": rw.OUT_OF_BOUNDS * (z["off_pitch_us"] - z["off_pitch_them"]),
+            "recovery": rw.RECOVERY * (z.get("won_us", 0) - z.get("won_them", 0)),
             **z}
 
 
@@ -94,7 +95,7 @@ def play(path: str, cfg_base, seeds: list[int], right: float, rules: list[str], 
 def print_table(summary: dict, title: str) -> None:
     print(f"\n{title}")
     cols = ("gd", "goals_for", "goals_against", "shots", "holding", "pass_goal", "grouping",
-            "out_of_bounds", *DEFENCE)
+            "out_of_bounds", "won_us", "won_them", *DEFENCE)
     print(f"{'player':38} {'GD - first':>14} " + " ".join(f"{c[:10]:>10}" for c in cols))
     for name, s in summary.items():
         d = s.get("minus_first", {}).get("gd")
