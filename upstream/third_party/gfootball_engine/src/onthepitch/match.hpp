@@ -155,6 +155,7 @@ class Match {
     void SetShadowMode(int mode) { DO_VALIDATION; shadowMode = mode; }
     int GetShadowMode() const { return shadowMode; }
     std::vector<float> GetShadowCommands(int team_id);
+    std::vector<float> GetOracle(int team_id);  // rl_project: read-only AI internals
     void GetState(SharedInfo* state);
     void ProcessState(EnvState* state);
     bool Process();

@@ -225,6 +225,10 @@ class FootballEnv(gym.Env):
     """rl_project (2026-12-05): FootballEnvCore.get_shadow_commands, side 'left' or 'right'."""
     return self._env.get_shadow_commands(side == 'left')
 
+  def get_oracle(self, side):
+    """rl_project (2026-12-06): FootballEnvCore.get_oracle, side 'left' or 'right'."""
+    return self._env.get_oracle(side == 'left')
+
   def set_team_tactics(self, side, tactics):
     """rl_project (2026-12-03): game AI team tactics mid-game, side 'left' or
     'right' (FootballEnvCore.set_team_tactics; {} clears)."""

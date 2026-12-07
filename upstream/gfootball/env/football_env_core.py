@@ -470,6 +470,21 @@ class FootballEnvCore(object):
     v = np.asarray(self._env.get_shadow_commands(left_team), np.float32)
     return v.reshape(-1, len(self.SHADOW_COLUMNS))
 
+  # rl_project (2026-12-06): oracle test. Columns of get_oracle (engine metres).
+  ORACLE_COLUMNS = ('form_static_x', 'form_static_y', 'form_dyn_x', 'form_dyn_y',
+                    'dyn_role', 'marking', 'marked_x', 'marked_y', 'time_to_ball_ms',
+                    'designated', 'team_designated', 'team_pressure', 'attacking_run',
+                    'team_fading_possession', 'ctrl_fading_possession', 'offside_trap_x',
+                    'ball_avg3000_x', 'ball_avg3000_y', 'ball_avg3500_x', 'ball_avg3500_y',
+                    'pos_x', 'pos_y')
+
+  def get_oracle(self, left_team):
+    """rl_project: per player (observation order) values the game's AI reads
+    when it chooses (formation spot, marking, time to ball, who presses / runs,
+    smoothed possession, offside line, the ball's average position). Read only."""
+    v = np.asarray(self._env.get_oracle(left_team), np.float32)
+    return v.reshape(-1, len(self.ORACLE_COLUMNS))
+
   def _convert_players_observation(self, players, name, result):
     """Converts internal players representation to the public one.
 

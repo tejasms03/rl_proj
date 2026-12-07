@@ -97,6 +97,13 @@ class GameEnv_Python : public GameEnv {
     for (float v : GetGameTask()->GetMatch()->GetShadowCommands(left_team ? 0 : 1)) result.append(v);
     return result;
   }
+  // rl_project (2026-12-06): read-only AI internals per player (oracle test), Match::GetOracle.
+  bp::list get_oracle_python(bool left_team) {
+    ContextHolder c(this);
+    bp::list result;
+    for (float v : GetGameTask()->GetMatch()->GetOracle(left_team ? 0 : 1)) result.append(v);
+    return result;
+  }
   void set_shadow_mode_python(int mode) {
     ContextHolder c(this);
     GetGameTask()->GetMatch()->SetShadowMode(mode);
@@ -200,6 +207,7 @@ BOOST_PYTHON_MODULE(_gameplayfootball) {
       .def("set_team_tactic", &GameEnv_Python::set_team_tactic_python)
       .def("get_last_commands", &GameEnv_Python::get_last_commands_python)
       .def("get_shadow_commands", &GameEnv_Python::get_shadow_commands_python)
+      .def("get_oracle", &GameEnv_Python::get_oracle_python)
       .def("set_shadow_mode", &GameEnv_Python::set_shadow_mode_python)
       .def("get_frame", &GameEnv_Python::get_frame_python)
       .def("perform_action", &GameEnv_Python::action)
