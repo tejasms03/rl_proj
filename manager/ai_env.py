@@ -105,6 +105,7 @@ class AIManagerEnv(ManagerEnv):
         self.win = _Window()
         self.win.xg = [0.0, 0.0]
         self.match_xg = [0.0, 0.0]
+        self.shots_against, self.unmatched_goals_against = [], 0
         return self._obs()
 
     def _keeper_actions(self) -> dict:
@@ -162,9 +163,23 @@ class AIManagerEnv(ManagerEnv):
                 p = self.xg(sign * b[0] * MX, sign * b[1] * MY)
                 self.win.xg[self.owner] += p
                 self.match_xg[self.owner] += p
+                if self.owner == 1:            # behind-the-line check (manager.behind_check)
+                    us = np.asarray(raw["left_team"])[:, :2]
+                    bx = float(raw["ball"][0])
+                    self.shots_against.append({
+                        "step": self.env.steps, "style": NAMES[max(self.tactic, 0)],
+                        "goal_side": int((us[1:, 0] < bx).sum()),
+                        "keeper_m": round(float((us[0, 0] + 1.0) * MX), 2),
+                        "xg": round(float(p), 4), "goal": False})
         if team != -1:
             self.last_ball[team] = (float(raw["ball"][0]), float(raw["ball"][1]))
+        against = int(raw["score"][1]) - self._score[1]
         super()._track(raw)
+        if against > 0:
+            if self.shots_against and not self.shots_against[-1]["goal"]:
+                self.shots_against[-1]["goal"] = True
+            else:                              # a goal with no recorded shot (own goal, deflection)
+                self.unmatched_goals_against += 1
 
     def _obs(self) -> dict:
         raw, w = self.raw, self.win
@@ -199,7 +214,8 @@ def play_fixed(seed: int, policy, opponent: str | None = None) -> dict:
             break
     env.close()
     return {"seed": seed, "score": info["score"], "gd": info["score"][0] - info["score"][1],
-            "xg": info["xg"], "opponent": info["opponent"], "styles": used}
+            "xg": info["xg"], "opponent": info["opponent"], "styles": used,
+            "shots_against": env.shots_against, "unmatched_goals_against": env.unmatched_goals_against}
 
 
 def bench(seed: int = 1):
