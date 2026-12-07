@@ -83,7 +83,10 @@ def match_config(cfg: C.Config) -> C.Config:
     stats), our players carry the ball themselves, zero instructions, the AI keeper."""
     cfg = copy.deepcopy(cfg)
     cfg.env.scenario = "11_vs_11_stochastic"
-    cfg.env.config = dict(DIFFICULTY)
+    # shaping_gamma only shapes the reward, not play; kept so a fine-tune's checkpoint
+    # (potential-based terms, shaping_gamma == ppo.gamma) still passes the runner's check.
+    keep = {k: cfg.env.config[k] for k in ("shaping_gamma",) if k in cfg.env.config}
+    cfg.env.config = {**DIFFICULTY, **keep}
     cfg.env.ai_on_ball = False
     cfg.env.sampler = False
     cfg.env.keeper = "builtin"

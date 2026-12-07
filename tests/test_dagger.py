@@ -193,6 +193,18 @@ def test_match_config_is_equal_strength_11v11():
         de.eval_config(bad)
 
 
+def test_match_config_keeps_a_fine_tunes_shaping_gamma():
+    from mappo import dagger_eval as de
+    from mappo import presets
+    from mappo.runner import Runner
+    ft = presets.get("11v11_ft")
+    ft.run.init_from = ""
+    cfg = de.match_config(ft)
+    assert cfg.env.config == {"left_team_difficulty": 0.95, "right_team_difficulty": 0.95,
+                              "shaping_gamma": 0.995}
+    Runner(cfg)                                   # the gamma check passes (no engine started)
+
+
 def _sched_info(handed_slot=None, before=(0, 2), after=(0, 2)):
     h = np.zeros(N, bool)
     if handed_slot is not None:
