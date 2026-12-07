@@ -63,6 +63,37 @@ same number for every present player and are never scaled by team size.
     attack_fail   team  -0.1 on the last step of an episode that a drill ends because
                         we lost the ball or it went out of play (terminated, outcome
                         lost_ball / out_of_play: attack scenes). Never fires in matches.
+    on_target     team  +0.1 when a shot of ours (shot / curl shot / chip leaving the foot) is
+                        on target: it goes in, their keeper is next on the ball (raw owner),
+                        or it goes behind for a corner (a save; only the keeper can have
+                        touched it in a drill without defenders). Paid for the first
+                        ON_TARGET_PAID_MAX shots on target of an episode. With
+                        on_target_range_m set (env config key of that name) the +0.1 is
+                        scaled by max(0, 1 - d / range), d = metres from the ball to the
+                        centre of their goal when the shot leaves the foot: nothing from
+                        the range or beyond, rising linearly to the full +0.1 at the goal.
+                        Unset (the default): every shot on target pays the full +0.1. A shot stops
+                        counting once one of ours has the ball again, play stops for
+                        anything but a corner, or SHOT_FLIGHT_S have passed.
+    out           team  -0.05 on the last step of an episode that a drill ends because the
+                        ball went out of play (terminated, no goal), except the corner won
+                        by a shot on target. Never fires in matches (they don't end there).
+    lost          team  -0.3 on the last step of an episode that a drill ends because they
+                        took the ball in open play (terminated, outcome lost_ball), except
+                        their keeper saving a shot of ours that counted as on target.
+                        Never fires in matches.
+    hurry         team  a time cost that pushes the attack to finish: step t of the episode
+                        (t = 1, 2, ...) costs -0.2 x (e^(-(t-1)/tau) - e^(-t/tau)), tau =
+                        hurry_tau_s (env config key, default 10 s) in steps. The cost per
+                        step decays exponentially and the total after T steps is
+                        -0.2 x (1 - e^(-T/tau)): -0.05 after 3 s, -0.13 after 10 s, -0.17
+                        after 20 s with the default, never more than -0.2.
+    far_goal      team  a drill rule against long-range goals: -0.7 on a goal of ours whose
+                        last shot left the foot further than FAR_SHOT_M (or on_target_range_m
+                        when set) from the centre of their goal, so that goal nets +0.3
+                        instead of +1. Goals from inside the range, and goals without a shot
+                        of ours (carried in, an own goal of theirs), are not touched. Not for
+                        matches: there a goal is a goal.
     duty          own   +0.002 per step while duty_ok == 1.0 (NaN-safe)
 
 Curriculum keys (2026-12-03). Each is an indicator: 1 on the step its event happens, else 0
@@ -122,7 +153,8 @@ N = 11
 KEYS = ("goal", "result", "checkpoint", "advance", "approach", "progression", "shot_quality", "turnover", "attack_fail",
         "chase", "pass", "pass_fail", "loose", "hold", "duty",
         "shot_on_target", "shot_wide", "out_off_us", "timeout", "pass_first", "lose_ball", "win_ball", "foul",
-        "advance_attack", "duty_pot")
+        "advance_attack", "duty_pot",
+        "on_target", "out", "lost", "hurry", "far_goal")
 OWN_KEYS = ("duty", "duty_pot")      # per player; every other key is a team term
 
 CHECKPOINTS, CHECKPOINT_REWARD = 10, 0.1
@@ -150,6 +182,15 @@ HOLD_RAMP_S = 2.0         # ...then the hold penalty ramps to HOLD_MAX over this
 HOLD_MAX = -0.03          # per step
 HOLD_EPISODE_MAX = -1.0
 HOLD_GAP_M = 0.9          # loose but this close to the holder: still his (touch gaps)
+ON_TARGET = 0.1
+ON_TARGET_PAID_MAX = 1   # shots on target paid per episode
+SHOT_FLIGHT_S = 3.0      # a shot counts as "in flight" at most this long
+OUT_PENALTY = -0.05
+LOST_PENALTY = -0.3
+FAR_GOAL = -0.7          # with the goal's +1: a long-range goal is worth 0.3
+FAR_SHOT_M = 27.2        # the last quarter of the pitch; on_target_range_m replaces it when set
+HURRY_TOTAL = -0.2       # the most the time cost takes in one episode
+HURRY_TAU_S = 10.0       # its default time constant
 STEP_S = 0.1             # one env step (outfield/config.py)
 DUTY_BONUS = 0.002
 GOAL_KICK, FREE_KICK, CORNER, THROW_IN, PENALTY = 2, 3, 4, 5, 6   # the engine's game modes (0 = open play)
@@ -225,7 +266,17 @@ def duty_potential(raw, duty_active, duty_target) -> np.ndarray:
 class RewardTerms:
     """Per-episode state lives here; reset() at every episode start."""
 
-    def __init__(self):
+    def __init__(self, on_target_range_m: float | None = None, hurry_tau_s: float | None = None):
+        """on_target_range_m: None pays every shot on target in full; a distance in metres
+        scales the payment by how close to their goal the shot was taken (see on_target).
+        hurry_tau_s: the time constant of the hurry cost in seconds (None: HURRY_TAU_S)."""
+        if on_target_range_m is not None and not float(on_target_range_m) > 0.0:
+            raise ValueError(f"on_target_range_m must be positive, got {on_target_range_m}")
+        self.on_target_range_m = None if on_target_range_m is None else float(on_target_range_m)
+        tau = HURRY_TAU_S if hurry_tau_s is None else float(hurry_tau_s)
+        if not tau > 0.0:
+            raise ValueError(f"hurry_tau_s must be positive, got {hurry_tau_s}")
+        self.hurry_tau_steps = tau / STEP_S
         self.reset()
 
     def reset(self, raw=None):
@@ -258,6 +309,11 @@ class RewardTerms:
         self.foul_paid = False            # a foul already counted in this stoppage
         self.attack_best = 0.0 if raw is None else advance_value(raw)  # advance_attack paid or given; None: set at our next touch
         self.duty_phi = None              # duty_pot's potential of the last state; None: first call sets it
+        self.t = 0                  # steps played this episode (the hurry clock)
+        self.shot_steps = None      # steps our last shot has been in flight (None: no shot)
+        self.shot_scale = 1.0       # share of ON_TARGET that shot would earn (its distance)
+        self.shot_dist = None       # metres from their goal of our last shot this episode
+        self.shots = {"attempted": 0, "on_target": 0}
 
     def __call__(self, raw, memory_team: int, present: np.ndarray, delta: int, whistle: bool,
                  kicks: list[dict], duty_ok: np.ndarray,
@@ -273,6 +329,11 @@ class RewardTerms:
         (duties.py), for duty_pot (None: no duties, the term is 0)."""
         team = {k: 0.0 for k in KEYS if k not in OWN_KEYS}
         team["goal"] = float(delta)
+
+        # Hurry: an exponentially decaying cost per step, at most HURRY_TOTAL per episode.
+        self.t += 1
+        team["hurry"] = HURRY_TOTAL * (math.exp(-(self.t - 1) / self.hurry_tau_steps)
+                                       - math.exp(-self.t / self.hurry_tau_steps))
 
         if whistle:
             diff = int(raw["score"][0]) - int(raw["score"][1])
@@ -334,6 +395,10 @@ class RewardTerms:
         for e in kicks:
             if e["event"] == "left_foot" and e["button"] in SHOT_BUTTONS:
                 team["shot_quality"] += SHOT_SCALE * xg(ball_x, -float(raw["ball"][1]) * Y_M)
+                self.shot_steps = 0
+                self.shot_scale = self._shot_scale(raw)
+                self.shot_dist = math.hypot(X_M - float(raw["ball"][0]) * X_M, float(raw["ball"][1]) * Y_M)
+                self.shots["attempted"] += 1
             if e["event"] == "left_foot" and e["button"] in PASS_BUTTONS:
                 if self.pass_from is not None:   # a second pass before the first landed
                     self._settle_pass(team, None)
@@ -349,6 +414,33 @@ class RewardTerms:
                 self._settle_pass(team, True)
             elif owner[0] == 1 or not open_play or terminal:
                 self._settle_pass(team, False)
+
+        # On target: our shot in flight goes in, reaches their keeper or is saved behind.
+        saved_behind = saved = False
+        if self.shot_steps is not None:
+            self.shot_steps += 1
+            saved_behind = delta == 0 and int(raw["game_mode"]) == CORNER
+            if delta > 0 or owner == (1, 0) or saved_behind:
+                saved = delta == 0 and owner == (1, 0)
+                self.shots["on_target"] += 1
+                if self.shots["on_target"] <= ON_TARGET_PAID_MAX:
+                    team["on_target"] = ON_TARGET * self.shot_scale
+                self.shot_steps = None
+            elif owner[0] != -1 or not open_play or self.shot_steps * STEP_S > SHOT_FLIGHT_S:
+                self.shot_steps = None   # ours again, a defender's, wide, or too long ago
+
+        # Far goal: our goal came from a shot taken outside the range.
+        far = FAR_SHOT_M if self.on_target_range_m is None else self.on_target_range_m
+        if delta > 0 and self.shot_dist is not None and self.shot_dist > far:
+            team["far_goal"] = FAR_GOAL
+
+        # Out: a drill that ends with the ball out of play (not the corner a save gave us).
+        if terminal and not whistle and delta == 0 and not open_play and not saved_behind:
+            team["out"] = OUT_PENALTY
+
+        # Lost: a drill that ends with their player on the ball (not a save of our shot).
+        if attack_failed and open_play and not saved:
+            team["lost"] = LOST_PENALTY
 
         # Hold: a penalty rising with how long one of ours has kept the ball without kicking.
         kicked = any(e["event"] == "left_foot" for e in kicks)
@@ -496,6 +588,14 @@ class RewardTerms:
         me = np.asarray(team[self.hold_player][:2], np.float64)
         d = (np.asarray(raw["ball"][:2], np.float64) - me) * (X_M, Y_M)
         return float(np.hypot(*d)) < HOLD_GAP_M
+
+    def _shot_scale(self, raw) -> float:
+        """1 without a range; else max(0, 1 - d / range), d = metres from the ball to the
+        centre of their goal."""
+        if self.on_target_range_m is None:
+            return 1.0
+        d = math.hypot(X_M - float(raw["ball"][0]) * X_M, float(raw["ball"][1]) * Y_M)
+        return max(0.0, 1.0 - d / self.on_target_range_m)
 
     def _settle_pass(self, team: dict, completed: bool | None) -> None:
         """completed: True reached a teammate, False they got it / it went out / the
