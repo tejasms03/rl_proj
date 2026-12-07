@@ -44,8 +44,10 @@ Newest at the bottom. If a decision is overturned, the old row stays and a new r
 | 2026-12-06 | Rename this log to DECISIONS_keeper.md | docs/DECISIONS_keeper.md | Tejas has docs/DECISIONS.md on ppo; same path would conflict on merge |
 | 2026-12-06 | Final keeper: v3 unless a larger 11v11 eval says trial C is better | v3 vs trial C, ~50–100 matches, both teams at 0.95 | 9-match result 0.89 vs 0.78 is within noise (Tejas's eval); Tejas agreed ("Sort") |
 | 2026-12-06 | Note in report: keeper drills used default difficulty | attackers at 72% stats (0.3 + 0.7 × 0.6) | Tejas's engine_patches.pdf; drill scenarios don't set difficulty; all keepers faced the same setting |
-| 2026-12-06 | v3 stays the final keeper: trial C not better over 100 matches | v3 0.75 vs trial C 0.68 goals/match; diff −0.07 ± 0.13 (within 2 SE); save % 44% vs 44%, diff +0.001 (95% CI −0.11 to +0.12) | 100 seeds (1001–1100), 11_vs_11_stochastic, both teams 0.95, greedy; eval_keeper + keeper_paired.py, keeper_final.log |
+| 2026-12-06 | v3 stays the final keeper: trial C not better over 100 matches | v3 0.75 vs trial C 0.68 goals/match; diff −0.07 ± 0.13 (within 2 SE); save % 44% vs 44%, diff +0.001 (95% CI −0.11 to +0.12) | 100 seeds (1001–1100), 11_vs_11_stochastic, both teams 0.95, greedy; eval_keeper + keeper_paired.py, keeper_final.log; Tejas agreed ("works") |
+| 2026-12-06 | Outfield: DAgger dropped; run 7's copy used only as PPO starting point, judged by play not label accuracy | frame stacking on; no previous-action input; shadow labels for kicks only | Team finding: AI's decisions not in 4-frame history or team state (runs at formation target 17%, at marked player 3%); likely inside each player's AI controller (their guess, not measured). Not a keeper decision |
 
 ## Open (waiting on a person)
 
 - Will the team pack add the v4/v4b numbers and word through balls as "claims don't depend on the keeper"? Tejas to decide.
+- Outfield: progressive drills one after another (Rolando/Rodrigo) or one mixed drill pool with shifting odds (Tejas's idea)? Team to decide at this week's meeting.
