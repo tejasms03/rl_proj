@@ -111,6 +111,17 @@ term is their team's sum spread over our ten outfield players (minus their mean)
                         with game mode != 0 since the last touch). A kick-off or a goal starts a
                         new possession; a restart after the ball goes out or a foul doesn't
                         count, so a shot wide or a clearance into touch costs nothing.
+    territory_zs  team  potential phi = TERRITORY x raw ball x (our frame: -1 our goal line, +1
+                        theirs), paid gamma x phi' - phi (phi' = 0 on a terminal step). Already
+                        zero-sum: their version is exactly minus ours. Pushing the ball back pays,
+                        letting them carry it toward our goal costs, every step (2026-12-07)
+    press_zs      team  potential phi = PRESS_PER_M x (metres from their nearest outfield player to
+                        our carrier while we own it (raw owner), or minus the metres from our
+                        nearest outfield player to their carrier while they own it), in open play;
+                        0 when loose (chase_zs) or stopped. Closing down their carrier pays, being
+                        closed down costs; their version is exactly minus ours (2026-12-07)
+    def_outcome   team  defence drill (def_11v11): +1 on the step the episode ends because we won
+                        the ball (outcome won_ball); goals against come from `goal` (2026-12-07)
 
 Which "who has the ball": checkpoint uses the raw owner (as upstream);
 progression and turnover use the 1 s possession memory, so a dribble's
@@ -127,7 +138,8 @@ import numpy as np
 N = 11
 KEYS = ("goal", "result", "checkpoint", "advance", "progression", "shot_quality", "turnover", "attack_fail",
         "chase", "pass", "loose", "on_target", "out", "pass_first", "lost", "hurry", "far_goal", "duty",
-        "holding", "pass_goal", "grouping", "out_of_bounds", "chase_zs", "recovery")
+        "holding", "pass_goal", "grouping", "out_of_bounds", "chase_zs", "recovery",
+        "territory_zs", "press_zs", "def_outcome")
 OWN_KEYS = ("duty", "grouping", "out_of_bounds")   # per player; the rest are team terms
 
 CHECKPOINTS, CHECKPOINT_REWARD = 10, 0.1
@@ -171,6 +183,11 @@ OUT_OF_BOUNDS = -0.001
 PITCH_X, PITCH_Y = 1.0, 0.42   # raw units
 MODE_KICKOFF = 1
 RECOVERY = 0.05          # zero-sum ball winning (2026-12-07)
+TERRITORY = 0.05         # territory_zs: phi per raw unit of ball x (the pitch is 2 units long)
+PRESS_PER_M = 0.005      # press_zs, as CHASE_PER_M
+PRESSED_M = 5.0          # defence counter: one of ours this close to their carrier
+DEF_WON = 1.0            # def_outcome
+POTENTIAL_KEYS = ("chase", "chase_zs", "territory_zs", "press_zs")   # gamma must equal ppo.gamma
 
 
 def xg(x_m: float, y_m: float) -> float:
@@ -207,6 +224,42 @@ def chase_zs_potential(raw) -> float:
         return 0.0
     theirs = _nearest_m(np.asarray(raw.get("right_team", np.zeros((0, 2))), np.float64).reshape(-1, 2)[1:, :2], raw)
     return CHASE_PER_M * ((theirs if theirs is not None else 0.0) - ours)
+
+
+def territory_potential(raw) -> float:
+    """TERRITORY x the ball's raw x (our frame)."""
+    return TERRITORY * float(raw["ball"][0])
+
+
+def _to_carrier_m(team: np.ndarray, carrier: np.ndarray) -> float | None:
+    """Metres from the nearest of `team` (raw [n, 2], outfield) to `carrier` (raw [2])."""
+    if not len(team):
+        return None
+    return float(np.hypot((team[:, 0] - carrier[0]) * X_M, (team[:, 1] - carrier[1]) * Y_M).min())
+
+
+def carrier_gap(raw) -> tuple[int, float] | None:
+    """(owner team, metres from the other team's nearest outfield player to the carrier) while
+    someone has the ball in open play; None when loose, stopped or unmeasurable."""
+    team, player = int(raw["ball_owned_team"]), int(raw.get("ball_owned_player", -1))
+    if team not in (0, 1) or int(raw["game_mode"]) != 0 or player < 0:
+        return None
+    ours = np.asarray(raw["left_team"], np.float64).reshape(-1, 2)[:, :2]
+    theirs = np.asarray(raw.get("right_team", np.zeros((0, 2))), np.float64).reshape(-1, 2)[:, :2]
+    carriers, chasers = (ours, theirs) if team == 0 else (theirs, ours)
+    if player >= len(carriers):
+        return None
+    d = _to_carrier_m(chasers[1:], carriers[player])
+    return None if d is None else (team, d)
+
+
+def press_potential(raw) -> float:
+    """PRESS_PER_M x (their nearest to our carrier) or -PRESS_PER_M x (our nearest to theirs)."""
+    gap = carrier_gap(raw)
+    if gap is None:
+        return 0.0
+    team, d = gap
+    return PRESS_PER_M * d if team == 0 else -PRESS_PER_M * d
 
 
 def chase_potential(raw) -> float:
@@ -269,6 +322,8 @@ class RewardTerms:
         self.pending = 0.0   # progression metres made while the ball was loose, not yet paid
         self.phi = 0.0 if raw is None else chase_potential(raw)  # chase potential of the last state
         self.phi_zs = 0.0 if raw is None else chase_zs_potential(raw)
+        self.phi_terr = 0.0 if raw is None else territory_potential(raw)
+        self.phi_press = 0.0 if raw is None else press_potential(raw)
         self.touched = raw is not None and int(raw["ball_owned_team"]) == 0  # loose clock armed
         self.loose_steps = 0        # how long the ball has been loose (clock steps)
         self.loose_paid = 0.0       # loose penalty taken this episode (<= 0)
@@ -286,7 +341,8 @@ class RewardTerms:
         self.zero_sum = {k: 0 for k in ("holding_us", "holding_them", "passes_us", "passes_them",
                                         "goal_passes_us", "goal_passes_them", "grouped_us",
                                         "grouped_them", "off_pitch_us", "off_pitch_them",
-                                        "won_us", "won_them")}
+                                        "won_us", "won_them", "their_possessions",
+                                        "their_carrier_steps", "pressed_steps")}
         if raw is not None:
             self._chain(raw)
 
@@ -308,6 +364,8 @@ class RewardTerms:
             self.zero_sum["won_us" if won > 0 else "won_them"] += 1
         if last is None or last[0] != owner[0]:
             self.chain_passes = 0
+            if owner[0] == 1:
+                self.zero_sum["their_possessions"] += 1
         elif last[1] != owner[1]:
             self.chain_passes += 1
             self.zero_sum["passes_us" if owner[0] == 0 else "passes_them"] += 1
@@ -317,12 +375,14 @@ class RewardTerms:
 
     def __call__(self, raw, memory_team: int, present: np.ndarray, delta: int, whistle: bool,
                  kicks: list[dict], duty_ok: np.ndarray,
-                 attack_failed: bool = False, terminal: bool = False) -> dict[str, np.ndarray]:
+                 attack_failed: bool = False, terminal: bool = False,
+                 outcome: str | None = None) -> dict[str, np.ndarray]:
         """raw: this step's raw left-team observation; memory_team: the
         possession memory's team; delta: goal difference change this step;
         whistle: the episode ended at a real final whistle; attack_failed: a
         drill ended on a lost ball or the ball going out (see attack_fail);
-        terminal: the episode terminated here (not truncated), so chase's phi' = 0."""
+        terminal: the episode terminated here (not truncated), so chase's phi' = 0;
+        outcome: the episode's outcome on its last step (def_outcome)."""
         team = {k: 0.0 for k in KEYS if k not in OWN_KEYS}
         team["goal"] = float(delta)
 
@@ -394,6 +454,18 @@ class RewardTerms:
         phi_zs = 0.0 if terminal else chase_zs_potential(raw)
         team["chase_zs"] = self.shaping_gamma * phi_zs - self.phi_zs
         self.phi_zs = phi_zs
+        phi_terr = 0.0 if terminal else territory_potential(raw)
+        team["territory_zs"] = self.shaping_gamma * phi_terr - self.phi_terr
+        self.phi_terr = phi_terr
+        phi_press = 0.0 if terminal else press_potential(raw)
+        team["press_zs"] = self.shaping_gamma * phi_press - self.phi_press
+        self.phi_press = phi_press
+        gap = carrier_gap(raw)
+        if gap is not None and gap[0] == 1:
+            zs["their_carrier_steps"] += 1
+            zs["pressed_steps"] += int(gap[1] <= PRESSED_M)
+        if outcome == "won_ball":
+            team["def_outcome"] = DEF_WON
         if memory_team == 1 and self.prev_team == 0 and ball_x < OUR_THIRD_X_M:
             team["turnover"] = TURNOVER_PENALTY
         if memory_team != -1:

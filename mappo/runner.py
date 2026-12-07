@@ -45,7 +45,8 @@ def make_envs(cfg: C.Config, n: int, seeds: list[int]):
     engine = {**cfg.env.config}
     if cfg.env.scenario.startswith("ss_"):
         engine.setdefault("ss_difficulty", cfg.env.difficulty)
-    return VecEnv(n, scenario=cfg.env.scenario, seeds=seeds, ai_on_ball=cfg.env.ai_on_ball,
+    scenarios = [cfg.env.scenarios[k % len(cfg.env.scenarios)] for k in range(n)] if cfg.env.scenarios else None
+    return VecEnv(n, scenario=cfg.env.scenario, seeds=seeds, scenarios=scenarios, ai_on_ball=cfg.env.ai_on_ball,
                   fetch_first_touch=cfg.env.fetch_first_touch,
                   keeper=cfg.env.keeper, sampler="default" if cfg.env.sampler else None, config=engine,
                   reseed=cfg.env.reseed, strict_kick_mask=cfg.env.strict_kick_mask,
@@ -199,7 +200,8 @@ class Runner:
         self.ppo = PPO(self.actor, self.critic, self.vn, cfg.ppo, self.device)
         self.policy = Policy(self.actor, self.critic, self.vn, self.device, cfg.model.compact, cfg.run.debug)
         self.mixer = RewardMixer(cfg.reward, cfg.env.scenario)
-        potential = {"chase", "chase_zs"} & set(self.mixer.keys)
+        from outfield.env.rewards import POTENTIAL_KEYS
+        potential = set(POTENTIAL_KEYS) & set(self.mixer.keys)
         shaping_gamma = float(cfg.env.config.get("shaping_gamma", 0.99))   # rewards.CHASE_GAMMA
         if potential and not cfg.env.mock and abs(shaping_gamma - cfg.ppo.gamma) > 1e-9:
             raise ValueError(f"{sorted(potential)} are potential-based: env.config.shaping_gamma "
@@ -229,6 +231,8 @@ class Runner:
         cfg = self.cfg
         E = cfg.env.n_envs
         self.envs = make_envs(cfg, E, [cfg.env.seed * 1000 + k for k in range(E)])
+        sc = cfg.env.scenarios
+        self.scenes = [sc[k % len(sc)] if sc else cfg.env.scenario for k in range(E)]
         self.obs = self.envs.reset()
         self.stack = FrameStack(max(1, cfg.model.stack_frames), self.obs["actor"])
         mask_sizes = {h: SIZES[h] for h in HEADS}
@@ -307,7 +311,8 @@ class Runner:
                                       "terminated": bool(term[k]),
                                       "env_return": infos[k].get("episode_return"),
                                       "zero_sum": (infos[k].get("ball_stats") or {}).get("zero_sum"),
-                                      "rules": (infos[k].get("ball_stats") or {}).get("rules")})
+                                      "rules": (infos[k].get("ball_stats") or {}).get("rules"),
+                                      "scene": self.scenes[k] if hasattr(self, "scenes") else None})
                 self.ep_return[k], self.ep_parts[k], self.ep_len[k] = 0.0, {}, 0
 
     # --- training ------------------------------------------------------------------------------
@@ -372,6 +377,14 @@ class Runner:
 
     def _episode_summary(self) -> dict:
         eps, self.episodes = self.episodes, []
+        out = self._summarise(eps)
+        scenes = sorted({e.get("scene") for e in eps if e.get("scene")})
+        if len(set(self.cfg.env.scenarios)) > 1 and eps:   # mixed games: each scene on its own too
+            out["by_scene"] = {sc: self._summarise([e for e in eps if e.get("scene") == sc]) for sc in scenes}
+        return out
+
+    @staticmethod
+    def _summarise(eps: list[dict]) -> dict:
         if not eps:
             return {"episodes": 0}
         out = {"episodes": len(eps), "episode_return": float(np.mean([e["return"] for e in eps])),

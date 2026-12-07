@@ -112,7 +112,7 @@ def ball_kickable(raw, present: np.ndarray) -> np.ndarray:
     return ball_reachable(raw, present) & own
 
 
-RULES = ("shot_zone", "slide_near", "recover", "leash", "touchline")
+RULES = ("shot_zone", "slide_near", "recover", "leash", "touchline", "press_near")
 SHOT_ZONE_X, SHOT_ZONE_Y = 0.4, 0.3      # raw: shots only from x >= 0.4 and |y| <= 0.3
 SLIDE_M = 2.7                            # slides only with the ball this close
 RECOVER_AHEAD_X = 0.05                   # raw: this far ahead of the ball...
@@ -120,6 +120,7 @@ RECOVER_DEEPER = 2                       # ...with fewer outfield teammates deep
 LEASH_X, LEASH_Y = 0.75, 0.5             # raw distance to the ball that pulls a player back to it
 EDGE, EDGE_BALL = 0.03, 0.05             # raw margins to a line, without / with the ball
 PITCH_X, PITCH_Y = 1.0, 0.42
+PRESS_K = 2                              # press_near: pressure / sliding for this many nearest the ball
 _VEC = np.array([move_vector(k) for k in range(MOVE_N)])   # [17, 2] team frame, row 0 = idle
 
 
@@ -141,7 +142,10 @@ def rule_masks(m: dict[str, np.ndarray], raw, present: np.ndarray, rules,
     in place to the outfield rows. shot_zone / slide_near remove choices; touchline removes
     moves that leave the pitch; leash and recover force a sprint in a 90° cone (toward the
     ball / straight back to our goal), recover winning. Open play only for the move rules;
-    the player on the ball is exempt from leash and recover. counts[rule] += rows changed."""
+    the player on the ball is exempt from leash and recover. press_near (2026-12-07): team
+    pressure and keeper rush never (any player's keeper rush calls our AI keeper out), pressure
+    and sliding only for the PRESS_K present outfield players nearest the ball.
+    counts[rule] += rows changed."""
     rules = set(rules)
     unknown = rules - set(RULES)
     if unknown:
@@ -153,6 +157,11 @@ def rule_masks(m: dict[str, np.ndarray], raw, present: np.ndarray, rules,
     ball = np.asarray(raw["ball"], np.float64)
     owner = (int(raw["ball_owned_team"]), int(raw["ball_owned_player"]))
     open_play = int(raw["game_mode"]) == 0
+    pressers: set[int] = set()
+    if "press_near" in rules:
+        rows = [i for i in range(1, n) if present[i]]
+        d = {i: float(np.hypot(*((ball[:2] - left[i]) * METRES))) for i in rows}
+        pressers = set(sorted(rows, key=lambda i: d[i])[:PRESS_K])
 
     def count(rule, i):
         if counts is not None:
@@ -171,6 +180,13 @@ def rule_masks(m: dict[str, np.ndarray], raw, present: np.ndarray, rules,
             if d > SLIDE_M or owner[0] == 0:
                 m["defend"][i, 3] = False
                 count("slide_near", i)
+        if "press_near" in rules:
+            before = m["defend"][i].copy()
+            m["defend"][i, 2] = m["defend"][i, 4] = False
+            if i not in pressers:
+                m["defend"][i, 1] = m["defend"][i, 3] = False
+            if (before != m["defend"][i]).any():
+                count("press_near", i)
         if not open_play:
             continue
         allowed = m["move"][i].copy()

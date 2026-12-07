@@ -209,7 +209,43 @@ def finetune_11v11_b() -> Config:
     return cfg
 
 
-PRESETS = {"mock": mock, "finish_1v0": finish_1v0, "finish_near": finish_near, "finish_v3": finish_v3, "finish_close": finish_close, "pass_2v1": pass_2v1, "3v2_attack": attack_3v2, "3v2_pass": pass_3v2, "3v3_attack": attack_3v3, "4v4_match": match_4v4, "11v11": full_11v11, "11v11_ft": finetune_11v11, "11v11_ft_b": finetune_11v11_b}
+DEFEND_PRIOR_C = [0.85, 0.10, 0.01, 0.03, 0.01]    # team pressure / keeper rush are masked anyway
+FT_C_KEYS = ["goal", "holding", "pass_goal", "grouping", "out_of_bounds", "chase_zs", "recovery",
+             "territory_zs", "press_zs"]
+
+
+def finetune_11v11_c() -> Config:
+    """The run B smoke's failure fixed (plan 2026-12-07): pressing only for the 2 players nearest
+    the ball and never team pressure / keeper rush (press_near), dense zero-sum potentials for
+    territory and closing down the carrier, a gentler defend prior, lr_actor back to 1e-4 and
+    kl_ref 0.1 on move / speed / ball. From run A's last checkpoint with its critic."""
+    cfg = finetune_11v11_b()
+    cfg.preset = "11v11_ft_c"
+    cfg.env.mask_rules = ["shot_zone", "slide_near", "touchline", "press_near"]
+    cfg.reward.keys = list(FT_C_KEYS)
+    cfg.ppo.lr_actor, cfg.ppo.kl_ref = 1e-4, 0.1
+    cfg.ppo.critic_warmup = 30
+    cfg.run.head_priors = {"defend": list(DEFEND_PRIOR_C)}
+    return cfg
+
+
+DRILL_GAMES = 6    # of 8: def_11v11 drills; the rest full matches
+
+
+def defence_11v11() -> Config:
+    """11v11_ft_c with 6 of the 8 games the defence drill def_11v11 (outfield/env/defence.py):
+    dense, short-horizon reward for winning the ball (def_outcome +1, a goal against -1), and
+    2 full matches so match play stays in the data. Rollout 800 (bigger batch)."""
+    cfg = finetune_11v11_c()
+    cfg.preset = "11v11_def"
+    cfg.env.scenarios = ["def_11v11"] * DRILL_GAMES + ["11_vs_11_stochastic"] * (cfg.env.n_envs - DRILL_GAMES)
+    cfg.reward.keys = list(FT_C_KEYS) + ["def_outcome"]
+    cfg.ppo.rollout = 800
+    cfg.run.updates = 150
+    return cfg
+
+
+PRESETS = {"mock": mock, "finish_1v0": finish_1v0, "finish_near": finish_near, "finish_v3": finish_v3, "finish_close": finish_close, "pass_2v1": pass_2v1, "3v2_attack": attack_3v2, "3v2_pass": pass_3v2, "3v3_attack": attack_3v3, "4v4_match": match_4v4, "11v11": full_11v11, "11v11_ft": finetune_11v11, "11v11_ft_b": finetune_11v11_b, "11v11_ft_c": finetune_11v11_c, "11v11_def": defence_11v11}
 
 
 def get(name: str) -> Config:

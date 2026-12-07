@@ -259,6 +259,20 @@ def test_touchline_never_lets_a_player_leave_the_pitch():
     assert c["touchline"] == 2
 
 
+def test_press_near_lets_only_the_two_nearest_press_and_nobody_call_the_keeper():
+    ours = np.array([[-1.0, 0.0]] + [[-0.6 + 0.1 * i, 0.3] for i in range(10)])
+    ours[7] = [0.01, 0.0]                                  # nearest the ball
+    ours[2] = [-0.05, 0.02]                                # second nearest, 3.2 m away
+    m, c = _m(_rule_raw(ball=(0.0, 0.0), owner=(1, 5), ours=ours), ("press_near", "slide_near"))
+    for i in range(1, 11):
+        assert not m["defend"][i, 2] and not m["defend"][i, 4], "team pressure / keeper rush"
+        assert m["defend"][i, 1] == (i in (2, 7)), i
+    assert m["defend"][7, 3] and not m["defend"][2, 3], "sliding: nearest two and within 2.7 m"
+    assert c["press_near"] == 10
+    m, c = _m(_rule_raw(ball=(0.0, 0.0), owner=(0, 7), ours=ours), ("press_near",), possession=0)
+    assert c.get("press_near", 0) == 0, "with our ball defend has only 'none' anyway"
+
+
 def test_every_row_keeps_a_legal_choice_with_all_rules():
     rng = np.random.default_rng(0)
     for _ in range(200):

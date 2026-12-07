@@ -83,6 +83,7 @@ actions = {"move": int[11], "speed": int[11], "ball": int[11], "defend": int[11]
     - `shot_zone`: shot, curl shot and chip only from raw x ≥ 0.4 and |y| ≤ 0.3 (within ~33 m of their goal line, 25 m of the centre).
     - `slide_near`: sliding only within 2.7 m of the ball and not while one of ours has it.
     - `touchline` (open play): within 1.6 m of a line (2.7 m on the ball), moves that would leave the pitch are removed; standing still stays allowed.
+    - `press_near` (2026-12-07): team pressure and keeper rush are never legal for outfield players (any player's keeper-rush button calls our AI keeper out); pressure and sliding only for the 2 present outfield players nearest the ball.
     - `leash` (open play, not on the ball): more than 40.8 m (x) or 41.8 m (y) from the ball → sprint, moving within 45° of the direction to the ball.
     - `recover` (open play, not our ball): a player 2.7 m or more ahead of the ball with fewer than 2 outfield teammates deeper → sprint, moving within 45° of straight back to our goal. Wins over `leash`; both keep `touchline`'s limit when that leaves a choice.
     - `info["ball_stats"]["rules"]`: per episode so far, the player-steps each rule changed.
@@ -166,8 +167,11 @@ The sections and sizes come from `docs/training_plan.md` §2.1. **The order insi
 
 | `chase_zs` | team | zero-sum `chase`: Φ = 0.005 × (metres from their nearest outfield player to the ball − metres from ours) while it is loose in open play, else 0; pays γ Φ′ − Φ (Φ′ = 0 on a terminal step). Winning the race to a loose ball pays, losing it costs the same, any loop nets zero; their team's version is exactly minus ours (added 2026-12-06) | raw owner |
 | `recovery` | team | +0.05 when we win the ball from them, −0.05 when they win it from us: the raw owner's team changes from the possession's last team, only loose steps between, with no step in game mode ≠ 0 since the last touch. A kick-off or goal starts a new possession; restarts after the ball goes out or a foul don't count (a shot wide or a clearance into touch costs nothing). Counted as `won_us` / `won_them` (added 2026-12-07) | raw owner |
+| `territory_zs` | team | potential Φ = 0.05 × the ball's raw x (our frame), paid γ Φ′ − Φ (Φ′ = 0 on a terminal step); their version is exactly minus ours. Pushing the ball back pays, letting them carry it toward our goal costs (added 2026-12-07) | — |
+| `press_zs` | team | potential Φ = 0.005 × (metres from their nearest outfield player to our carrier while we own it, or minus the metres from our nearest outfield player to their carrier while they own it), open play only, 0 when loose; paid γ Φ′ − Φ; zero-sum by symmetry (added 2026-12-07) | raw owner |
+| `def_outcome` | team | defence drill `def_11v11`: +1 on the step the episode ends because we won the ball (outcome `won_ball`); goals against come from `goal` (added 2026-12-07) | raw owner |
 
-**γ of the potential terms** (`chase`, `chase_zs`): the env config key `shaping_gamma` (default 0.99); the trainer refuses to start unless it equals `ppo.gamma` (0.995 in `11v11_ft`), since only then is the shaping policy-invariant.
+**γ of the potential terms** (`chase`, `chase_zs`, `territory_zs`, `press_zs`): the env config key `shaping_gamma` (default 0.99); the trainer refuses to start unless it equals `ppo.gamma` (0.995 in `11v11_ft`), since only then is the shaping policy-invariant.
 
 The zero-sum terms (PPO fine-tune, preset `11v11_ft`) make our team's total each step minus theirs. `info["ball_stats"]["zero_sum"]` counts, per episode so far: holding steps, completed passes and passes paid at a goal, grouped and off-pitch player-steps, ours and theirs; the trainer logs their per-episode means as `zero_sum/*`.
 
@@ -241,3 +245,7 @@ Measured with `python -m outfield.env.bench` on a 10-core Mac (4 performance cor
 - Our team on the right (mirroring).
 - Opponents other than the game's AI (the scripted team, self-play).
 - Outcome scoring for ball-winning duties (balls won, time to win), and checks for non-v1 duties (NaN for now).
+
+## Defence drill `def_11v11` (2026-12-07)
+
+`outfield/env/defence.py`: 11 v 11 in the `11_vs_11_stochastic` shape, shifted to where the ball starts (raw x in [−0.3, 0.3], y in [−0.15, 0.15]; config `def_x`, `def_y`). Their central midfielder is ~1 m behind the ball, facing our goal, and our side is goal-side. One defensive phase per episode: it ends when we win the ball (`won_ball`), they score, the ball goes out (terminated) or after 30 s (truncated). With the AI defending for us, 14 of 20 episodes end in `won_ball`; with our side idle, 2 of 20, and 4 goals against. `EnvCfg.scenarios` mixes it with full matches (`11v11_def`: 6 drill games + 2 matches); the trainer logs each scene's episodes under `by_scene`. `info["ball_stats"]["zero_sum"]` also counts `their_possessions`, `their_carrier_steps` and `pressed_steps` (one of ours within 5 m of their carrier).

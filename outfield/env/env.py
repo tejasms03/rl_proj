@@ -207,7 +207,8 @@ class OutfieldEnv:
         attack_failed = terminated and outcome in ("lost_ball", "out_of_play")
         rewards = {"score": np.where(self.present, float(delta), 0.0).astype(np.float32),
                    **self.reward_terms(raw, self.possession.team, self.present, delta, whistle,
-                                       kicks, duty_ok, attack_failed, terminated)}
+                                       kicks, duty_ok, attack_failed, terminated,
+                                       outcome if terminated else None)}
         executed = {head: v & self.present for head, v in self.adapter.executed.items()}
         info = {"overridden": overridden, "executed": executed, "duty_ok": duty_ok,
                 "duty_strict": duty_strict,
@@ -310,6 +311,8 @@ def _outcome(raw, delta, possession_team) -> str:
         return "time"
     if raw["game_mode"] != 0:
         return "out_of_play"
+    if raw["ball_owned_team"] == 0:
+        return "won_ball"     # the defence drill ends on our first touch (raw owner)
     if raw["ball_owned_team"] == 1 or possession_team == 1:
         return "lost_ball"
     return "other"

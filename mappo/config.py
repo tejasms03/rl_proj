@@ -33,6 +33,8 @@ class EnvCfg:
                                       # loose ball (False = the mask before 2026-12-05)
     set_pieces_ai: bool = False       # OutfieldEnv(set_pieces_ai=): outfield players to the game's AI
                                       # during set pieces (game_mode != 0); rows come back overridden
+    scenarios: list = field(default_factory=list)   # one scene per game (mixed drill + match);
+                                      # cycled over n_envs; empty = `scenario` for all
     mask_rules: list = field(default_factory=list)   # OutfieldEnv(mask_rules=): actions.RULES names
     mock: bool = False                # mock_env.MockVecEnv instead of real games
     mock_agents: int = 3

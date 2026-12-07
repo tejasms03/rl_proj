@@ -424,3 +424,153 @@ def test_warmup_ev_gate_holds_the_actor_until_the_cap_and_never_refreezes(tmp_pa
                          "ppo.critic_warmup_max=4"))
     b.load(tmp_path / "g.pt", restore_env=False)
     assert b.actor_released and not b._actor_frozen()
+
+
+# --- run C / D: press potentials, territory, defence counters, the drill (2026-12-07) --------
+
+def _carried(owner, ball_x, ours_x, theirs_x, mode=0):
+    """Player 3 of `owner` on the ball at ball_x; one chaser of the other side at *_x."""
+    r = _loose(ball_x, ours_x, theirs_x, owner=owner, mode=mode)
+    carriers = "left_team" if owner == 0 else "right_team"
+    r[carriers][3] = [ball_x, 0.0]
+    return r
+
+
+def test_press_and_territory_potentials_mirror_to_minus():
+    r = _carried(1, 0.0, -0.1, 0.3)                  # their carrier, our chaser 5.44 m away
+    assert rw.press_potential(r) == pytest.approx(-rw.PRESS_PER_M * 0.1 * rw.X_M, rel=1e-6)
+    assert rw.press_potential(_mirror(r)) == pytest.approx(-rw.press_potential(r))
+    r0 = _carried(0, 0.2, -0.5, 0.25)               # our carrier, their chaser 2.72 m away
+    assert rw.press_potential(r0) == pytest.approx(rw.PRESS_PER_M * 0.05 * rw.X_M, rel=1e-6)
+    assert rw.press_potential(_carried(1, 0.0, -0.1, 0.3, mode=3)) == 0.0
+    assert rw.press_potential(_loose(0.0, -0.1, 0.3)) == 0.0, "loose: chase_zs's job"
+    assert rw.territory_potential(r0) == pytest.approx(rw.TERRITORY * 0.2)
+    assert rw.territory_potential(_mirror(r0)) == pytest.approx(-rw.territory_potential(r0))
+
+
+def test_press_and_territory_are_zero_sum_per_step_and_loops_net_zero():
+    path = [_carried(1, 0.0, -0.3, 0.3), _carried(1, -0.1, -0.2, 0.3), _carried(1, -0.3, -0.31, 0.3),
+            _loose(-0.3, -0.31, 0.3), _carried(0, -0.3, -0.5, 0.0), _carried(1, 0.0, -0.3, 0.3)]
+    for key in ("press_zs", "territory_zs"):
+        us, them = rw.RewardTerms(shaping_gamma=0.995), rw.RewardTerms(shaping_gamma=0.995)
+        us.reset(path[0])
+        them.reset(_mirror(path[0]))
+        for st in path[1:]:
+            a = us(st, 0, P, 0, False, [], NAN)[key][1]
+            b = them(_mirror(st), 0, P, 0, False, [], NAN)[key][1]
+            assert a == pytest.approx(-b, abs=1e-7), key
+        loop = rw.RewardTerms(shaping_gamma=1.0)
+        loop.reset(path[0])
+        assert sum(loop(st, 0, P, 0, False, [], NAN)[key][1] for st in path[1:]) == pytest.approx(0.0, abs=1e-7)
+
+
+def test_defence_counters_and_def_outcome():
+    t = rw.RewardTerms()
+    seq = [_carried(1, 0.0, -0.05, 0.3), _carried(1, 0.0, -0.5, 0.3), _carried(0, 0.0, -0.5, 0.3)]
+    out = [t(r, 0, P, 0, False, [], NAN) for r in seq[:2]]
+    last = t(seq[2], 0, P, 0, False, [], NAN, terminal=True, outcome="won_ball")
+    z = t.zero_sum
+    assert z["their_possessions"] == 1 and z["their_carrier_steps"] == 2 and z["pressed_steps"] == 1
+    assert z["won_us"] == 1
+    assert all(o["def_outcome"][1] == 0 for o in out) and last["def_outcome"][1] == rw.DEF_WON
+
+
+def test_potential_keys_all_need_the_gamma_check(tmp_path):
+    cfg = presets.get("11v11_ft_c")
+    cfg.run.out_dir, cfg.run.init_from = str(tmp_path), ""
+    cfg.reward.keys = ["goal", "territory_zs"]
+    cfg.ppo.gamma = 0.99
+    with pytest.raises(ValueError, match="territory_zs"):
+        Runner(cfg)
+
+
+def test_run_c_and_drill_presets():
+    c = presets.get("11v11_ft_c")
+    assert "press_near" in c.env.mask_rules and {"territory_zs", "press_zs", "recovery"} <= set(c.reward.keys)
+    assert c.ppo.lr_actor == 1e-4 and c.ppo.kl_ref == 0.1 and c.ppo.kl_ref_heads == ["move", "speed", "ball"]
+    assert c.run.head_priors == {"defend": presets.DEFEND_PRIOR_C}
+    d = presets.get("11v11_def")
+    assert d.env.scenarios.count("def_11v11") == presets.DRILL_GAMES and len(d.env.scenarios) == d.env.n_envs
+    assert "def_outcome" in d.reward.keys and d.ppo.rollout == 800
+
+
+def test_episode_summary_splits_mixed_scenes():
+    from mappo.runner import Runner as R
+    eps = [{"return": 1.0, "length": 10, "outcome": "won_ball", "parts": {"goals_for": 0, "goals_against": 0},
+            "zero_sum": None, "rules": None, "scene": "def_11v11"},
+           {"return": -1.0, "length": 3000, "outcome": "time", "parts": {"goals_for": 0, "goals_against": 2},
+            "zero_sum": None, "rules": None, "scene": "11_vs_11_stochastic"}]
+    s = R._summarise(eps)
+    assert s["episodes"] == 2 and s["goal_diff"] == pytest.approx(-1.0)
+    m = R._summarise([e for e in eps if e["scene"] == "11_vs_11_stochastic"])
+    assert m["goal_diff"] == -2.0
+
+
+def test_compare_summary_has_error_bars_and_paired_differences_for_every_column():
+    from mappo import compare_ft as cf
+    zs = {k: 0 for k in ("holding_us", "holding_them", "passes_us", "passes_them", "goal_passes_us",
+                         "goal_passes_them", "grouped_us", "grouped_them", "off_pitch_us", "off_pitch_them",
+                         "won_us", "won_them", "their_possessions", "their_carrier_steps", "pressed_steps")}
+
+    def ep(gd, won, poss):
+        return {"gd": gd, "goals_for": 0, "goals_against": -gd,
+                "zs": {**zs, "won_us": won, "their_possessions": poss, "their_carrier_steps": 10, "pressed_steps": won}}
+    s = cf.summarise({"a": [ep(-3, 1, 10), ep(-1, 2, 10), ep(-2, 0, 10)],
+                      "b": [ep(-1, 3, 10), ep(0, 4, 10), ep(-2, 2, 10)]})
+    b = s["b"]
+    assert b["n"] == 3 and b["mean"]["won_back_share"][0] == pytest.approx(0.3)
+    assert b["minus_first"]["won_back_share"][0] == pytest.approx(0.2)
+    assert b["minus_first"]["gd"] == pytest.approx((1.0, 1 / np.sqrt(3)))
+    lo, hi = b["minus_first_ci95"]["gd"]
+    assert lo < 1.0 < hi and hi - 1.0 == pytest.approx(4.302653 / np.sqrt(3), rel=1e-5)   # t(0.975, 2)
+    assert all(k in s["a"]["ci95"] for k in s["a"]["mean"])
+
+
+def test_train_summary_se_uses_matches_not_updates():
+    from mappo import train_summary as ts
+    rng = np.random.default_rng(0)
+    matches = rng.normal(-4, 2, size=(400, 8))           # 400 updates of 8 matches each
+    m, se = ts.weighted_mean_se(matches.mean(1), np.full(400, 8))
+    assert m == pytest.approx(matches.mean()) and se == pytest.approx(2 / np.sqrt(3200), rel=0.1)
+
+
+def test_defence_drill_in_the_engine_ends_on_a_ball_win():
+    from outfield.env import OutfieldEnv
+    env = OutfieldEnv("def_11v11", seed=7, ai_on_ball=False, keeper="builtin", sampler=None,
+                      config={"left_team_difficulty": 0.95, "right_team_difficulty": 0.95})
+    acts = {h: np.zeros(11, np.int64) for h in ("move", "speed", "ball", "defend")}
+    acts["power"] = np.zeros(11, np.float32)
+    outcomes = []
+    try:
+        for _ in range(4):
+            obs = env.reset()
+            raw0 = env.raw_list[0]
+            assert np.asarray(raw0["right_team"]).shape[0] == 11 and obs["present"].sum() == 11
+            while True:
+                teach = obs["present"].copy()
+                teach[0] = False                          # the AI defends for us
+                obs, r, term, trunc, info = env.step(acts, teacher=teach)
+                if term or trunc:
+                    outcomes.append(info["outcome"])
+                    if info["outcome"] == "won_ball":
+                        assert r["def_outcome"][1] == pytest.approx(rw.DEF_WON)
+                    break
+    finally:
+        env.close()
+    assert "won_ball" in outcomes and all(o in ("won_ball", "lost_ball", "goal_against", "goal_for",
+                                                "out_of_play", "time") for o in outcomes)
+
+
+def test_vecenv_mixes_a_drill_with_a_full_match():
+    from outfield.env.vec import VecEnv
+    v = VecEnv(2, scenarios=["def_11v11", "11_vs_11_stochastic"], seeds=[1, 2], ai_on_ball=False,
+               keeper="builtin", sampler=None, config={"left_team_difficulty": 0.95, "right_team_difficulty": 0.95})
+    try:
+        obs = v.reset()
+        assert obs["actor"].shape[0] == 2 and obs["present"].all()
+        acts = {h: np.zeros((2, 11), np.int64) for h in ("move", "speed", "ball", "defend")}
+        acts["power"] = np.zeros((2, 11), np.float32)
+        _, _, _, _, infos = v.step(acts)
+        assert len(infos) == 2
+    finally:
+        v.close()

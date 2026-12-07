@@ -57,16 +57,21 @@ def _stack(items):
 
 
 class VecEnv:
-    def __init__(self, n: int, scenario: str = "11_vs_11_easy_stochastic", seeds=None, **env_kwargs):
+    def __init__(self, n: int, scenario: str = "11_vs_11_easy_stochastic", seeds=None,
+                 scenarios=None, **env_kwargs):
+        """scenarios: one scene per game (mixing e.g. a drill with full matches); default
+        `scenario` for all. All must have the same player counts (the observation shapes)."""
         seeds = list(range(n)) if seeds is None else list(seeds)
         assert len(seeds) == n
+        scenarios = [scenario] * n if not scenarios else list(scenarios)
+        assert len(scenarios) == n, f"{len(scenarios)} scenarios for {n} games"
         ctx = mp.get_context("spawn")
         self.n = n
         self.conns, self.procs = [], []
         for k in range(n):
             parent, child = ctx.Pipe()
             proc = ctx.Process(target=_worker, daemon=True,
-                               args=(child, dict(scenario=scenario, seed=seeds[k], **env_kwargs)))
+                               args=(child, dict(scenario=scenarios[k], seed=seeds[k], **env_kwargs)))
             proc.start()
             child.close()
             self.conns.append(parent)
