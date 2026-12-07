@@ -59,7 +59,7 @@ def opponent_style(match_seed: int) -> int:
 class AIManagerEnv(ManagerEnv):
     def __init__(self, scenario: str = "11_vs_11_stochastic", seed: int = 0, *,
                  lam: float = LAMBDA, switch_cost: float = SWITCH_COST, keeper: str | Path = KEEPER,
-                 opponent: str | None = None):
+                 opponent: str | None = None, magnet: bool = False):
         import torch
 
         from grf_tools.keeper import KeeperNet, check_shot_position
@@ -69,7 +69,8 @@ class AIManagerEnv(ManagerEnv):
         self.seed, self.lam, self.switch_cost, self.shot_w = seed, lam, switch_cost, 0.0
         self.opponent = opponent              # None: drawn per match from the seed
         self.env = OutfieldEnv(scenario, seed=seed, keeper="agent", ai_slots=range(1, 11),
-                               sampler=None, keeper_check=check_shot_position, config=CFG)
+                               sampler=None, keeper_check=check_shot_position,
+                               config={**CFG, "ball_magnet": bool(magnet)})
         net = KeeperNet()
         net.load_state_dict(torch.load(keeper, map_location="cpu"))
         self.keeper = TupleNet(net)
@@ -200,10 +201,10 @@ class AIManagerEnv(ManagerEnv):
                 "masks": {"tactic": np.ones((1, N_STYLES), bool)}}
 
 
-def play_fixed(seed: int, policy, opponent: str | None = None) -> dict:
+def play_fixed(seed: int, policy, opponent: str | None = None, magnet: bool = False) -> dict:
     """One whole match with a policy-free manager: policy = style name or callable(env) -> index.
     Returns the score, xG, opponent style and the styles used."""
-    env = AIManagerEnv(seed=seed, opponent=opponent)
+    env = AIManagerEnv(seed=seed, opponent=opponent, magnet=magnet)
     env.reset(seed=seed)
     used = []
     while True:
