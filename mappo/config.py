@@ -67,6 +67,7 @@ class PPOCfg:
     power_entropy: float = 0.001      # the Beta head's own coefficient (bug A5)
     entropy_ball: float = 0.0         # extra bonus on the ball head, averaged only over rows where
                                       # a kick is allowed (elsewhere "none" is its only choice)
+    entropy_defend: float = 0.0       # the same for the defend head, over rows with a defend choice
     critic_warmup: int = 0            # first N updates: critic and value norm only, actor not stepped
     critic_warmup_ev: float = 0.0     # > 0: after critic_warmup, keep the actor frozen until the mean
                                       # explained variance of the last 10 updates reaches this...

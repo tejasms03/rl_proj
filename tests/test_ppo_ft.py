@@ -494,6 +494,34 @@ def test_run_c_and_drill_presets():
     assert "def_outcome" in d.reward.keys and d.ppo.rollout == 800
 
 
+def test_entropy_defend_raises_the_defend_heads_entropy(tmp_path, monkeypatch):
+    from mappo import mock_env
+    obs = mock_env.MockVecEnv._obs
+
+    def obs_with_pressure(self, k):     # the mock allows no defend choice; open "pressure"
+        o = obs(self, k)
+        o["masks"]["defend"][o["present"], 1] = True
+        return o
+    monkeypatch.setattr(mock_env.MockVecEnv, "_obs", obs_with_pressure)
+
+    def ent(coef):
+        torch.manual_seed(0)
+        np.random.seed(0)
+        r = Runner(_mock_cfg(tmp_path, f"run.name=e{coef}", f"ppo.entropy_defend={coef}",
+                             "ppo.lr_actor=0.005", "run.head_priors={'defend': [0.96, 0.01, 0.01, 0.01, 0.01]}"))
+        try:
+            return r.train(6, final=False)[-1]["entropy_defend"]
+        finally:
+            r.close()
+    assert ent(5.0) > ent(0.0)
+
+
+def test_explore_preset():
+    x = presets.get("11v11_def_x")
+    assert x.ppo.lr_actor == 3e-4 and x.ppo.kl_ref == 0.03 and x.ppo.entropy_defend == 0.01
+    assert x.run.head_priors == {"defend": presets.DEFEND_PRIOR_X} and "def_11v11" in x.env.scenarios
+
+
 def test_episode_summary_splits_mixed_scenes():
     from mappo.runner import Runner as R
     eps = [{"return": 1.0, "length": 10, "outcome": "won_ball", "parts": {"goals_for": 0, "goals_against": 0},

@@ -245,7 +245,22 @@ def defence_11v11() -> Config:
     return cfg
 
 
-PRESETS = {"mock": mock, "finish_1v0": finish_1v0, "finish_near": finish_near, "finish_v3": finish_v3, "finish_close": finish_close, "pass_2v1": pass_2v1, "3v2_attack": attack_3v2, "3v2_pass": pass_3v2, "3v3_attack": attack_3v3, "4v4_match": match_4v4, "11v11": full_11v11, "11v11_ft": finetune_11v11, "11v11_ft_b": finetune_11v11_b, "11v11_ft_c": finetune_11v11_c, "11v11_def": defence_11v11}
+DEFEND_PRIOR_X = [0.65, 0.30, 0.01, 0.03, 0.01]    # pressers try pressure ~30% of steps
+
+
+def defence_11v11_explore() -> Config:
+    """11v11_def with the actor let move (the C / D smokes: kl_ref stayed ~0.02, nothing changed;
+    2026-12-07): lr_actor 3e-4, kl_ref 0.03, a stronger pressure prior for the 2 pressers and an
+    extra entropy bonus on the defend head only where a defend choice is legal."""
+    cfg = defence_11v11()
+    cfg.preset = "11v11_def_x"
+    cfg.ppo.lr_actor, cfg.ppo.kl_ref = 3e-4, 0.03
+    cfg.ppo.entropy_defend = 0.01
+    cfg.run.head_priors = {"defend": list(DEFEND_PRIOR_X)}
+    return cfg
+
+
+PRESETS = {"mock": mock, "finish_1v0": finish_1v0, "finish_near": finish_near, "finish_v3": finish_v3, "finish_close": finish_close, "pass_2v1": pass_2v1, "3v2_attack": attack_3v2, "3v2_pass": pass_3v2, "3v3_attack": attack_3v3, "4v4_match": match_4v4, "11v11": full_11v11, "11v11_ft": finetune_11v11, "11v11_ft_b": finetune_11v11_b, "11v11_ft_c": finetune_11v11_c, "11v11_def": defence_11v11, "11v11_def_x": defence_11v11_explore}
 
 
 def get(name: str) -> Config:

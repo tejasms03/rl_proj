@@ -125,6 +125,10 @@ class PPO:
                 ent_kick = (H[..., 2] * kick_ok).sum() / kick_ok.sum().clamp(min=1.0)
                 if cfg.entropy_ball:
                     actor_loss = actor_loss - cfg.entropy_ball * ent_kick
+                if cfg.entropy_defend:   # rows with a defend choice (press_near: the pressers)
+                    def_ok = (b["masks"]["defend"].sum(-1) > 1).float() * m
+                    ent_def = (H[..., 3] * def_ok).sum() / def_ok.sum().clamp(min=1.0)
+                    actor_loss = actor_loss - cfg.entropy_defend * ent_def
                 if am.any() and not actor_frozen:
                     self.opt_actor.zero_grad(set_to_none=True)
                     actor_loss.backward()
