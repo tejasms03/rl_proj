@@ -21,7 +21,7 @@ import numpy as np
 
 
 def _run(job):
-    seed, kind, ckpt = job
+    seed, kind, ckpt, magnet = job
     from manager.ai_env import N_STYLES, play_fixed
     if kind == "compact":
         pol = "compact"
@@ -39,7 +39,7 @@ def _run(job):
             o = env._obs()
             a, _, _ = act(net, o["actor"], None, o["masks"], deterministic=True)
             return int(a["tactic"][0])
-    r = play_fixed(seed, pol)
+    r = play_fixed(seed, pol, magnet=magnet)
     r["kind"] = kind
     r["share"] = np.bincount(r.pop("styles"), minlength=N_STYLES).tolist()
     return r
@@ -52,9 +52,10 @@ def main():
     p.add_argument("--controls", action="store_true")
     p.add_argument("--jobs", type=int, default=8)
     p.add_argument("--out", required=True)
+    p.add_argument("--magnet", action="store_true", help="must match the training run")
     a = p.parse_args()
     kinds = ["manager", "compact"] + (["random"] if a.controls else [])
-    jobs = [(s, k, a.ckpt) for s in a.seeds for k in kinds]
+    jobs = [(s, k, a.ckpt, a.magnet) for s in a.seeds for k in kinds]
     rows = []
     ctx = multiprocessing.get_context("spawn")
     with concurrent.futures.ProcessPoolExecutor(a.jobs, mp_context=ctx) as pool:

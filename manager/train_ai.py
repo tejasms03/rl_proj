@@ -35,10 +35,11 @@ def main():
     p.add_argument("--save-every", type=int, default=10)
     p.add_argument("--seed", type=int, default=0)
     p.add_argument("--resume", default=None)
+    p.add_argument("--magnet", action="store_true", help="ball_magnet on (our keeper collects loose balls)")
     args = p.parse_args()
 
     torch.manual_seed(args.seed)
-    games = [partial(AIManagerEnv, seed=args.seed * 1000 + k + 1) for k in range(args.envs)]
+    games = [partial(AIManagerEnv, seed=args.seed * 1000 + k + 1, magnet=args.magnet) for k in range(args.envs)]
     venv = SubprocVecEnv(games)
     policy = MLPActorCritic(OBS_SIZE, {"tactic": N_STYLES}, power=False, hidden=(64, 64))
     group = Group("manager", policy, slots=[0], power=False)
