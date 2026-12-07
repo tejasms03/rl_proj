@@ -166,7 +166,7 @@ class AIManagerEnv(ManagerEnv):
                 self.match_xg[self.owner] += p
                 if self.owner == 1:            # behind-the-line check (manager.behind_check)
                     us = np.asarray(raw["left_team"])[:, :2]
-                    bx = float(raw["ball"][0])
+                    bx = float(b[0])           # where the shooter had the ball, not the ball in flight
                     self.shots_against.append({
                         "step": self.env.steps, "style": NAMES[max(self.tactic, 0)],
                         "goal_side": int((us[1:, 0] < bx).sum()),
