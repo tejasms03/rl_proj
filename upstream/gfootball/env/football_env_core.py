@@ -503,6 +503,22 @@ class FootballEnvCore(object):
     if not self._env.set_mindset(left_team, int(player), float(value)):
       raise ValueError('Engine rejected mindset for player %r' % (player,))
 
+  def set_press(self, left_team, chasers=0, line_m=50.0, push_m=10.0):
+    """rl_project (2026-12-08): team pressing for the game AI. When they have the
+    ball more than line_m from our goal: the closest outfield player engages the
+    carrier straight, the next chasers-1 close his goal-side angle, everyone else
+    (not the keeper) stands push_m higher. chasers=0 turns it off.
+    Not part of get_state/set_state."""
+    if not self._env.set_press(left_team, int(chasers), float(line_m), float(push_m)):
+      raise ValueError('Engine rejected press %r' % (chasers,))
+
+  def set_step_out(self, left_team, player, range_m):
+    """rl_project (2026-12-08): player `player` (observation order) engages their
+    ball carrier straight when the carrier is in front of him and within range_m.
+    range_m <= 0 removes it; player=-1 removes all. Not part of get_state/set_state."""
+    if not self._env.set_step_out(left_team, int(player), float(range_m)):
+      raise ValueError('Engine rejected step out for player %r' % (player,))
+
   # rl_project (2026-12-03): imitation labels. Columns of get_last_commands.
   COMMAND_COLUMNS = ('function_type', 'use_movement', 'dir_x', 'dir_y',
                      'velocity', 'n_choices', 'external')

@@ -492,6 +492,11 @@ Vector3 TeamAIController::GetAdaptedFormationPosition(
 
   Vector3 desiredPos = AI_GetAdaptedFormationPosition(team->GetMatch(), player, backXBound, frontXBound, lowYBound, highYBound, xFocus, xFocusStrength, yFocus, yFocusStrength, microFocus, microFocusStrength, midfieldFocus, midfieldFocusStrength, useDynamicFormationPosition);
 
+  if (pressChasers > 0 && player->GetFormationEntry().role != e_PlayerRole_GK &&
+      PressActive()) {  // rl_project: the team pushes up while pressing
+    desiredPos.coords[0] += pressPush * -team->GetDynamicSide();
+  }
+
   if (!positionOffsets.empty()) {  // rl_project: per-player formation offsets
     auto it = positionOffsets.find(player);
     if (it != positionOffsets.end()) {
@@ -1376,6 +1381,67 @@ bool TeamAIController::SetPositionOffset(int player, float att_dx, float att_dy,
     positionOffsets[ours[player]] = {att_dx, att_dy, def_dx, def_dy};
   }
   return true;
+}
+
+bool TeamAIController::SetPress(int chasers, float line_m, float push_m) {
+  DO_VALIDATION;
+  if (chasers < 0 || chasers > 10) return false;
+  pressChasers = chasers;
+  pressLine = line_m;
+  pressPush = push_m;
+  return true;
+}
+
+bool TeamAIController::SetStepOut(int player, float range_m) {
+  DO_VALIDATION;
+  if (player < 0) {
+    stepOutRange.clear();
+    return true;
+  }
+  std::vector<Player *> ours;
+  ObservationOrder(team, ours);
+  if (player >= (int)ours.size()) return false;
+  if (range_m <= 0.0f) {
+    stepOutRange.erase(ours[player]);
+  } else {
+    stepOutRange[ours[player]] = range_m;
+  }
+  return true;
+}
+
+bool TeamAIController::PressActive() {
+  if (pressChasers <= 0) return false;
+  if (!match->IsInPlay() || match->IsInSetPiece()) return false;
+  if (!match->GetTeam(abs(team->GetID() - 1))->HasPossession()) return false;
+  Player *carrier = match->GetTeam(abs(team->GetID() - 1))->GetDesignatedTeamPossessionPlayer();
+  if (!carrier) return false;
+  Vector3 ourGoal = Vector3(pitchHalfW * team->GetDynamicSide(), 0, 0);
+  return (carrier->GetPosition() - ourGoal).GetLength() > pressLine;
+}
+
+int TeamAIController::PressRank(Player *player) {
+  if (pressChasers <= 0 || !PressActive()) return -1;
+  Player *carrier = match->GetTeam(abs(team->GetID() - 1))->GetDesignatedTeamPossessionPlayer();
+  std::vector<Player *> closest;
+  AI_GetClosestPlayers(team, carrier->GetPosition() + carrier->GetMovement() * 0.1f, false,
+                       closest, pressChasers + 1);
+  int rank = 0;
+  for (unsigned int i = 0; i < closest.size() && rank < pressChasers; i++) {
+    if (closest[i]->GetFormationEntry().role == e_PlayerRole_GK) continue;
+    if (closest[i] == player) return rank;
+    rank++;
+  }
+  return -1;
+}
+
+bool TeamAIController::StepsOut(Player *player, Player *carrier) {
+  if (stepOutRange.empty() || !carrier) return false;
+  auto it = stepOutRange.find(player);
+  if (it == stepOutRange.end()) return false;
+  if (!match->GetTeam(abs(team->GetID() - 1))->HasPossession()) return false;
+  Vector3 d = carrier->GetPosition() - player->GetPosition();
+  if (d.GetLength() > it->second) return false;
+  return d.coords[0] * -team->GetDynamicSide() > -1.0f;  // carrier not behind him
 }
 
 bool TeamAIController::HasMarkingOverride(Player *player) {

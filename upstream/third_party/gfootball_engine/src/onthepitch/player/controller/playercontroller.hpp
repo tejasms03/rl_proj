@@ -56,7 +56,7 @@ class PlayerController : public IController {
     virtual void _SetPieceCommand(PlayerCommandQueue &commandQueue);
     virtual void _BallControlCommand(PlayerCommandQueue &commandQueue, bool idleTurnToOpponentGoal = false, bool knockOn = false, bool stickyRunDirection = false, bool keepCurrentBodyDirection = false);
     virtual void _TrapCommand(PlayerCommandQueue &commandQueue, bool idleTurnToOpponentGoal = false, bool knockOn = false);
-    virtual void _InterfereCommand(PlayerCommandQueue &commandQueue, bool byAnyMeans = false);
+    virtual void _InterfereCommand(PlayerCommandQueue &commandQueue, bool byAnyMeans = false, bool duty = false);
     virtual void _SlidingCommand(PlayerCommandQueue &commandQueue);
     virtual void _MovementCommand(PlayerCommandQueue &commandQueue, bool forceMagnet = false, bool extraHaste = false);
 

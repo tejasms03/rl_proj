@@ -471,15 +471,18 @@ void PlayerController::_TrapCommand(PlayerCommandQueue &commandQueue,
 }
 
 void PlayerController::_InterfereCommand(PlayerCommandQueue &commandQueue,
-                                         bool byAnyMeans) {
+                                         bool byAnyMeans, bool duty) {
   DO_VALIDATION;
   if (match->GetBall()->Predict(200).GetDistance(player->GetPosition()) > ballDistanceOptimizeThreshold) return;
   if (match->GetBallRetainer() != 0) return;
 
-  if (!teamHasBestPossession) {
+  // rl_project (2026-12-08): a pressing / stepping-out duty player challenges whenever their
+  // player has the ball (upstream waits until the other team has "best possession", which
+  // flips to us as soon as we are close, so a close defender never challenges).
+  if (!teamHasBestPossession || (duty && oppTeamHasPossession)) {
     DO_VALIDATION;
 
-    if (!byAnyMeans) {
+    if (!byAnyMeans && !duty) {
       DO_VALIDATION;
       // if dot nears 1, it means opp is somewhat between ball and me
       if (CouldWinABallDuelLikeliness() < 0.2f) return;

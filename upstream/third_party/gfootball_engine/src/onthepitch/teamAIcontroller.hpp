@@ -97,6 +97,18 @@ class TeamAIController {
     bool SetMindSet(int player, float value);
     // rl_project (2026-12-08): true if this player's marking was ordered from Python.
     bool HasMarkingOverride(Player *player);
+
+    // rl_project (2026-12-08): pressing and stepping out, set from Python. Off = upstream.
+    // Press: when they have the ball more than line_m from our goal, the closest outfield
+    // player engages the carrier straight, the next (chasers - 1) close his goal-side angle,
+    // everyone else (not the keeper) stands push_m higher. chasers 0 = off.
+    bool SetPress(int chasers, float line_m, float push_m);
+    // Step out: if their carrier is in front of this player and within range_m, he engages
+    // him straight. range_m <= 0 removes it; player -1 clears all.
+    bool SetStepOut(int player, float range_m);
+    bool PressActive();
+    int PressRank(Player *player);   // 0 engages, 1.. supports, -1 not a chaser
+    bool StepsOut(Player *player, Player *carrier);
     bool GetMindSetOverride(Player *player, float &value) const;
 
     bool SetPositionOffset(int player, float att_dx, float att_dy,
@@ -134,6 +146,10 @@ class TeamAIController {
     struct PositionOffset { float att_dx, att_dy, def_dx, def_dy; };
     std::map<Player *, PositionOffset> positionOffsets;  // rl_project
     std::map<Player *, float> mindSetOverrides;  // rl_project
+    int pressChasers = 0;      // rl_project
+    float pressLine = 50.0f;   // rl_project
+    float pressPush = 10.0f;   // rl_project
+    std::map<Player *, float> stepOutRange;  // rl_project
 
     float offensivenessBias = 0.0f;
 

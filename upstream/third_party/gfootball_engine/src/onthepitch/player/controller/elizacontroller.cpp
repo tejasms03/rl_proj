@@ -406,7 +406,12 @@ void ElizaController::RequestCommand(PlayerCommandQueue &commandQueue) {
 
     // interfere?
     bool byAnyMeans = false;
-    _InterfereCommand(commandQueue, byAnyMeans);
+    // rl_project (2026-12-08): pressing / stepping-out duty
+    Player *dutyCarrier = match->GetTeam(abs(team->GetID() - 1))->GetDesignatedTeamPossessionPlayer();
+    bool duty = oppTeamHasPossession && dutyCarrier &&
+                (team->GetController()->PressRank(CastPlayer()) == 0 ||
+                 team->GetController()->StepsOut(CastPlayer(), dutyCarrier));
+    _InterfereCommand(commandQueue, byAnyMeans, duty);
 
     // sliding?
     _SlidingCommand(commandQueue);
@@ -440,6 +445,31 @@ void ElizaController::RequestCommand(PlayerCommandQueue &commandQueue) {
         inputVelocityFloat = idleVelocity;
         inputDirection.Normalize(CastPlayer()->GetDirectionVec());
 
+      } else if (oppTeamHasPossession &&
+                 (team->GetController()->PressRank(CastPlayer()) == 0 ||
+                  team->GetController()->StepsOut(CastPlayer(), opp))) {
+        DO_VALIDATION;
+        // rl_project (2026-12-08): first presser or a defender stepping out engages the
+        // carrier straight (upstream never steps straight forward: NeedDefendingMovement).
+        forceMagnet = true;
+        extraHaste = true;
+        inputDirection = (opp->GetPosition() + opp->GetMovement() * 0.2f -
+                          CastPlayer()->GetPosition())
+                             .GetNormalized(CastPlayer()->GetDirectionVec());
+        inputVelocityFloat = sprintVelocity;
+      } else if (oppTeamHasPossession &&
+                 team->GetController()->PressRank(CastPlayer()) > 0) {
+        DO_VALIDATION;
+        // rl_project (2026-12-08): supporting presser closes the carrier's goal-side angle,
+        // straight forward if needed.
+        Vector3 defendPosition = GetDefendPosition(opp);
+        inputDirection = (defendPosition - CastPlayer()->GetPosition())
+                             .GetNormalized(CastPlayer()->GetDirectionVec());
+        inputVelocityFloat = clamp(
+            (defendPosition - CastPlayer()->GetPosition()).GetLength() *
+                distanceToVelocityMultiplier,
+            0.0f, sprintVelocity);
+        forceMagnet = true;
       } else if (GetScenarioConfig().stall_breaker && !teamHasBestPossession &&
                  CastPlayer()->GetManMarking() == opp &&
                  opp->GetPossessionDuration_ms() > 3000 &&
