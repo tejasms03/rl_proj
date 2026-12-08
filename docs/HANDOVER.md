@@ -119,6 +119,23 @@ the earlier "anchors" idea could not work as meant.
 If the scratchpad is gone (reboot): copies of every diagnosis script are in `ops/diag/` (they contain
 scratchpad paths; change `S=`). Re-run `ops/roles.sh` resumes from its jsonl.
 
+## 6b. Results that landed later on 2026-12-08
+
+- **Roles whole matches: FAIL 🔴** (`runs/roles_matches/summary.md`, 128 matches, hashes OK). Shots
+  against −0.141 ± 0.081 vs off (needed > 2 SE lower; 1.7 SE). xG for −0.016 ± 0.059. CB2 − CB3
+  height −5.68 ± 0.52 m (the mechanism works). Freezes: off 11, roles 16, roles_mind 21 matches.
+  Roles + mindset with anchors vs roles: xG for −0.114 ± 0.067, FAIL. Written decision: trace where
+  the shots against still come from, fix, re-test. So roles is NOT the base yet.
+- **Build-up breakdown** (`ops/diag/evidence/buildup_diag_summary.md`, 20 matches, 210 moments, both
+  arms with roles on): Tejas's idea moves mid 7 +3.1 ± 0.4 m up and attackers −0.9 ± 0.3 m closer to
+  the ball, but open forward options stay at 0.08 (−0.01 ± 0.02), final third −0.02 ± 0.05. Break
+  point: no free man; pushed-up players go into ground already covered. Hypothesis for a fix: a
+  decoy run or switch that creates a gap (not tested).
+- **Overlap, end-to-end proof of the method (Tejas's priority):** round 1 fixed the pass (screen:
+  passes to the full-back 0.05 → 0.21, +0.16 ± 0.04, 23 matches) but crosses / shots / xG did not
+  move. Round 2 measures what happens after he gets it: `ops/diag/overlap_diag/after.py`, seeds
+  10541-10580, result `ops/diag/evidence/overlap_after_summary.md`.
+
 ## 7. Pending decisions / next work
 
 - Report roles verdict, overlap screen, build-up breakdown (coloured, plain-named tables).

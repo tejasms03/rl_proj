@@ -1,0 +1,1978 @@
+CROSSLOG cand t=59840 mate_rating=0.679 self=0.732 thr=0.060 gate=0 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=59840 best_rating=0.000 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=59870 mate_rating=0.679 self=0.733 thr=0.060 gate=0 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=59870 best_rating=0.000 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=59880 mate_rating=0.679 self=0.733 thr=0.060 gate=0 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=59880 best_rating=0.000 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=59900 mate_rating=0.688 self=0.733 thr=0.060 gate=0 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=59900 best_rating=0.000 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=59930 mate_rating=0.688 self=0.733 thr=0.060 gate=0 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=59930 best_rating=0.000 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=59960 mate_rating=0.688 self=0.733 thr=0.060 gate=0 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=59960 best_rating=0.000 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=59990 mate_rating=0.688 self=0.733 thr=0.060 gate=0 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=59990 best_rating=0.000 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=60020 mate_rating=0.691 self=0.733 thr=0.060 gate=0 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=60020 best_rating=0.000 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=60050 mate_rating=0.691 self=0.733 thr=0.060 gate=0 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=60050 best_rating=0.000 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=60080 mate_rating=0.691 self=0.733 thr=0.060 gate=0 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=60080 best_rating=0.000 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=60110 mate_rating=0.698 self=0.733 thr=0.060 gate=0 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=60110 best_rating=0.000 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=60120 mate_rating=0.698 self=0.733 thr=0.060 gate=0 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=60120 best_rating=0.000 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=60140 mate_rating=0.698 self=0.733 thr=0.060 gate=0 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=60140 best_rating=0.000 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=60170 mate_rating=0.698 self=0.732 thr=0.060 gate=0 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=60170 best_rating=0.000 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=60200 mate_rating=0.722 self=0.732 thr=0.060 gate=0 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=60200 best_rating=0.000 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=60230 mate_rating=0.722 self=0.732 thr=0.060 gate=0 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=60230 best_rating=0.000 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=60260 mate_rating=0.722 self=0.731 thr=0.060 gate=0 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=60260 best_rating=0.000 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=60290 mate_rating=0.722 self=0.731 thr=0.060 gate=0 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=60290 best_rating=0.000 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=60320 mate_rating=0.733 self=0.731 thr=0.060 gate=0 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=60320 best_rating=0.000 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=60350 mate_rating=0.733 self=0.727 thr=0.060 gate=0 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=60350 best_rating=0.000 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=60360 mate_rating=0.733 self=0.727 thr=0.060 gate=0 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=60360 best_rating=0.000 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=60380 mate_rating=0.733 self=0.727 thr=0.060 gate=0 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=60380 best_rating=0.000 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=60410 mate_rating=0.739 self=0.727 thr=0.060 gate=0 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=60410 best_rating=0.000 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=60430 mate_rating=0.739 self=0.727 thr=0.060 gate=0 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=60430 best_rating=0.000 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=60450 mate_rating=0.739 self=0.718 thr=0.060 gate=0 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=60450 best_rating=0.000 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=60470 mate_rating=0.739 self=0.718 thr=0.060 gate=0 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=60470 best_rating=0.000 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=60490 mate_rating=0.739 self=0.718 thr=0.060 gate=0 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=60490 best_rating=0.000 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=60510 mate_rating=0.745 self=0.718 thr=0.060 gate=0 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=60510 best_rating=0.000 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=60530 mate_rating=0.745 self=0.718 thr=0.060 gate=0 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=60530 best_rating=0.000 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=60550 mate_rating=0.745 self=0.708 thr=0.060 gate=0 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=60550 best_rating=0.000 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=60570 mate_rating=0.745 self=0.708 thr=0.060 gate=0 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=60570 best_rating=0.000 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=60590 mate_rating=0.745 self=0.708 thr=0.060 gate=0 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=60590 best_rating=0.000 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=60610 mate_rating=0.751 self=0.708 thr=0.060 gate=0 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=60610 best_rating=0.000 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=60630 mate_rating=0.751 self=0.708 thr=0.060 gate=0 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=60630 best_rating=0.000 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=60650 mate_rating=0.751 self=0.697 thr=0.060 gate=0 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=60650 best_rating=0.000 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=60670 mate_rating=0.751 self=0.697 thr=0.060 gate=0 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=60670 best_rating=0.000 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=60690 mate_rating=0.751 self=0.697 thr=0.060 gate=0 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=60690 best_rating=0.000 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=60710 mate_rating=0.757 self=0.697 thr=0.060 gate=0 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=60710 best_rating=0.000 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=60730 mate_rating=0.757 self=0.697 thr=0.060 gate=0 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=60730 best_rating=0.000 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=60750 mate_rating=0.757 self=0.692 thr=0.060 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=60750 best_rating=0.000 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=60770 mate_rating=0.757 self=0.692 thr=0.060 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=60770 best_rating=0.000 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=61220 mate_rating=0.748 self=0.648 thr=0.045 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=61220 best_rating=0.000 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=61230 mate_rating=0.748 self=0.648 thr=0.045 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=61230 best_rating=0.000 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=61250 mate_rating=0.748 self=0.645 thr=0.045 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=61250 best_rating=0.000 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=61270 mate_rating=0.748 self=0.645 thr=0.045 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=61270 best_rating=0.000 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=61290 mate_rating=0.748 self=0.645 thr=0.045 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=61290 best_rating=0.000 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=61310 mate_rating=0.750 self=0.645 thr=0.045 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=61310 best_rating=0.000 thr=0.099 type=4 to_box=0
+CROSSLOG cand t=59840 mate_rating=0.679 self=0.732 thr=0.060 gate=0 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=59840 best_rating=0.000 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=59870 mate_rating=0.679 self=0.733 thr=0.060 gate=0 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=59870 best_rating=0.000 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=59880 mate_rating=0.679 self=0.733 thr=0.060 gate=0 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=59880 best_rating=0.000 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=59900 mate_rating=0.688 self=0.733 thr=0.060 gate=0 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=59900 best_rating=0.000 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=59930 mate_rating=0.688 self=0.733 thr=0.060 gate=0 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=59930 best_rating=0.000 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=59960 mate_rating=0.688 self=0.733 thr=0.060 gate=0 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=59960 best_rating=0.000 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=59990 mate_rating=0.688 self=0.733 thr=0.060 gate=0 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=59990 best_rating=0.000 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=60020 mate_rating=0.691 self=0.733 thr=0.060 gate=0 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=60020 best_rating=0.000 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=60050 mate_rating=0.691 self=0.733 thr=0.060 gate=0 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=60050 best_rating=0.000 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=60080 mate_rating=0.691 self=0.733 thr=0.060 gate=0 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=60080 best_rating=0.000 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=60110 mate_rating=0.698 self=0.733 thr=0.060 gate=0 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=60110 best_rating=0.000 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=60120 mate_rating=0.698 self=0.733 thr=0.060 gate=0 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=60120 best_rating=0.000 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=60140 mate_rating=0.698 self=0.733 thr=0.060 gate=0 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=60140 best_rating=0.000 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=60170 mate_rating=0.698 self=0.732 thr=0.060 gate=0 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=60170 best_rating=0.000 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=60200 mate_rating=0.722 self=0.732 thr=0.060 gate=0 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=60200 best_rating=0.000 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=60230 mate_rating=0.722 self=0.732 thr=0.060 gate=0 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=60230 best_rating=0.000 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=60260 mate_rating=0.722 self=0.731 thr=0.060 gate=0 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=60260 best_rating=0.000 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=60290 mate_rating=0.722 self=0.731 thr=0.060 gate=0 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=60290 best_rating=0.000 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=60320 mate_rating=0.733 self=0.731 thr=0.060 gate=0 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=60320 best_rating=0.000 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=60350 mate_rating=0.733 self=0.727 thr=0.060 gate=0 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=60350 best_rating=0.000 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=60360 mate_rating=0.733 self=0.727 thr=0.060 gate=0 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=60360 best_rating=0.000 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=60380 mate_rating=0.733 self=0.727 thr=0.060 gate=0 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=60380 best_rating=0.000 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=60410 mate_rating=0.739 self=0.727 thr=0.060 gate=0 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=60410 best_rating=0.000 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=60430 mate_rating=0.739 self=0.727 thr=0.060 gate=0 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=60430 best_rating=0.000 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=60450 mate_rating=0.750 self=0.718 thr=0.060 gate=0 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG cand t=60450 mate_rating=0.739 self=0.718 thr=0.060 gate=0 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=60450 best_rating=0.000 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=60470 mate_rating=0.750 self=0.718 thr=0.060 gate=0 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG cand t=60470 mate_rating=0.739 self=0.718 thr=0.060 gate=0 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=60470 best_rating=0.000 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=60490 mate_rating=0.750 self=0.718 thr=0.060 gate=0 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG cand t=60490 mate_rating=0.739 self=0.718 thr=0.060 gate=0 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=60490 best_rating=0.000 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=60510 mate_rating=0.751 self=0.718 thr=0.060 gate=0 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG cand t=60510 mate_rating=0.745 self=0.718 thr=0.060 gate=0 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=60510 best_rating=0.000 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=60530 mate_rating=0.751 self=0.718 thr=0.060 gate=0 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG cand t=60530 mate_rating=0.745 self=0.718 thr=0.060 gate=0 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=60530 best_rating=0.000 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=60550 mate_rating=0.751 self=0.708 thr=0.060 gate=0 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG cand t=60550 mate_rating=0.745 self=0.708 thr=0.060 gate=0 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=60550 best_rating=0.000 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=60570 mate_rating=0.751 self=0.708 thr=0.060 gate=0 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG cand t=60570 mate_rating=0.745 self=0.708 thr=0.060 gate=0 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=60570 best_rating=0.000 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=60590 mate_rating=0.751 self=0.708 thr=0.060 gate=0 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG cand t=60590 mate_rating=0.745 self=0.708 thr=0.060 gate=0 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=60590 best_rating=0.000 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=60610 mate_rating=0.751 self=0.708 thr=0.060 gate=0 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG cand t=60610 mate_rating=0.751 self=0.708 thr=0.060 gate=0 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=60610 best_rating=0.000 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=60630 mate_rating=0.751 self=0.708 thr=0.060 gate=0 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG cand t=60630 mate_rating=0.751 self=0.708 thr=0.060 gate=0 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=60630 best_rating=0.000 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=60650 mate_rating=0.751 self=0.697 thr=0.060 gate=0 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG cand t=60650 mate_rating=0.751 self=0.697 thr=0.060 gate=0 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=60650 best_rating=0.000 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=60670 mate_rating=0.751 self=0.697 thr=0.060 gate=0 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG cand t=60670 mate_rating=0.751 self=0.697 thr=0.060 gate=0 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=60670 best_rating=0.000 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=60690 mate_rating=0.751 self=0.697 thr=0.060 gate=0 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG cand t=60690 mate_rating=0.751 self=0.697 thr=0.060 gate=0 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=60690 best_rating=0.000 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=60710 mate_rating=0.759 self=0.697 thr=0.060 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG cand t=60710 mate_rating=0.757 self=0.697 thr=0.060 gate=0 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=60710 best_rating=0.000 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=60730 mate_rating=0.759 self=0.697 thr=0.060 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG cand t=60730 mate_rating=0.757 self=0.697 thr=0.060 gate=0 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=60730 best_rating=0.000 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=60750 mate_rating=0.759 self=0.692 thr=0.060 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG cand t=60750 mate_rating=0.757 self=0.692 thr=0.060 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=60750 best_rating=0.000 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=60770 mate_rating=0.759 self=0.692 thr=0.060 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG cand t=60770 mate_rating=0.757 self=0.692 thr=0.060 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=60770 best_rating=0.000 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=61220 mate_rating=0.845 self=0.663 thr=0.060 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG cand t=61220 mate_rating=0.759 self=0.663 thr=0.060 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=61220 best_rating=0.000 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=61230 mate_rating=0.845 self=0.663 thr=0.060 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG cand t=61230 mate_rating=0.759 self=0.663 thr=0.060 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=61230 best_rating=0.000 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=61250 mate_rating=0.845 self=0.659 thr=0.060 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG cand t=61250 mate_rating=0.759 self=0.659 thr=0.060 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=61250 best_rating=0.000 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=61270 mate_rating=0.845 self=0.659 thr=0.060 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG cand t=61270 mate_rating=0.759 self=0.659 thr=0.060 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=61270 best_rating=0.000 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=61290 mate_rating=0.845 self=0.659 thr=0.060 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG cand t=61290 mate_rating=0.759 self=0.659 thr=0.060 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=61290 best_rating=0.000 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=61310 mate_rating=0.873 self=0.659 thr=0.060 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG cand t=61310 mate_rating=0.765 self=0.659 thr=0.060 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=61310 best_rating=0.000 thr=0.099 type=4 to_box=0
+CROSSLOG cand t=170070 mate_rating=0.805 self=0.671 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=170070 best_rating=0.000 thr=0.086 type=4 to_box=0
+CROSSLOG cand t=170090 mate_rating=0.805 self=0.674 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=170090 best_rating=0.000 thr=0.085 type=4 to_box=0
+CROSSLOG cand t=170110 mate_rating=0.813 self=0.674 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=170110 best_rating=0.000 thr=0.085 type=4 to_box=0
+CROSSLOG cand t=170130 mate_rating=0.813 self=0.674 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=170130 best_rating=0.000 thr=0.085 type=4 to_box=0
+CROSSLOG cand t=170150 mate_rating=0.813 self=0.674 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=170150 best_rating=0.000 thr=0.085 type=4 to_box=0
+CROSSLOG cand t=170170 mate_rating=0.813 self=0.674 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=170170 best_rating=0.000 thr=0.084 type=4 to_box=0
+CROSSLOG cand t=170190 mate_rating=0.813 self=0.682 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=170190 best_rating=0.000 thr=0.084 type=4 to_box=0
+CROSSLOG cand t=170210 mate_rating=0.821 self=0.682 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=170210 best_rating=0.000 thr=0.084 type=4 to_box=0
+CROSSLOG cand t=170230 mate_rating=0.821 self=0.682 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=170230 best_rating=0.000 thr=0.084 type=4 to_box=0
+CROSSLOG cand t=170250 mate_rating=0.821 self=0.682 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=170250 best_rating=0.000 thr=0.084 type=4 to_box=0
+CROSSLOG cand t=170270 mate_rating=0.821 self=0.682 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=170270 best_rating=0.000 thr=0.083 type=4 to_box=0
+CROSSLOG cand t=170290 mate_rating=0.821 self=0.692 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=170290 best_rating=0.000 thr=0.083 type=4 to_box=0
+CROSSLOG cand t=170310 mate_rating=0.829 self=0.692 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=170310 best_rating=0.000 thr=0.083 type=4 to_box=0
+CROSSLOG cand t=170330 mate_rating=0.829 self=0.692 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=170330 best_rating=0.000 thr=0.083 type=4 to_box=0
+CROSSLOG cand t=170350 mate_rating=0.829 self=0.692 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=170350 best_rating=0.000 thr=0.082 type=4 to_box=0
+CROSSLOG cand t=170370 mate_rating=0.829 self=0.692 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=170370 best_rating=0.000 thr=0.082 type=4 to_box=0
+CROSSLOG cand t=170390 mate_rating=0.829 self=0.699 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=170390 best_rating=0.000 thr=0.082 type=4 to_box=0
+CROSSLOG cand t=170410 mate_rating=0.837 self=0.699 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=170410 best_rating=0.000 thr=0.082 type=4 to_box=0
+CROSSLOG cand t=170550 mate_rating=0.845 self=0.701 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=170550 best_rating=0.000 thr=0.080 type=4 to_box=0
+CROSSLOG cand t=170570 mate_rating=0.845 self=0.701 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=170570 best_rating=0.000 thr=0.080 type=4 to_box=0
+CROSSLOG cand t=170590 mate_rating=0.845 self=0.702 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=170590 best_rating=0.000 thr=0.079 type=4 to_box=0
+CROSSLOG cand t=170610 mate_rating=0.853 self=0.702 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=170610 best_rating=0.000 thr=0.079 type=4 to_box=0
+CROSSLOG cand t=170630 mate_rating=0.853 self=0.702 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=170630 best_rating=0.000 thr=0.079 type=4 to_box=0
+CROSSLOG cand t=170650 mate_rating=0.853 self=0.702 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=170650 best_rating=0.000 thr=0.079 type=4 to_box=0
+CROSSLOG cand t=170670 mate_rating=0.853 self=0.702 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=170670 best_rating=0.000 thr=0.078 type=4 to_box=0
+CROSSLOG cand t=170820 mate_rating=0.868 self=0.701 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=170820 best_rating=0.000 thr=0.076 type=4 to_box=0
+CROSSLOG cand t=170830 mate_rating=0.868 self=0.701 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=170830 best_rating=0.000 thr=0.076 type=4 to_box=0
+CROSSLOG cand t=170850 mate_rating=0.868 self=0.701 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=170850 best_rating=0.000 thr=0.076 type=4 to_box=0
+CROSSLOG cand t=170870 mate_rating=0.868 self=0.701 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=170870 best_rating=0.000 thr=0.076 type=4 to_box=0
+CROSSLOG cand t=170890 mate_rating=0.868 self=0.701 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=170890 best_rating=0.000 thr=0.075 type=4 to_box=0
+CROSSLOG cand t=170910 mate_rating=0.875 self=0.701 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=170910 best_rating=0.000 thr=0.075 type=4 to_box=0
+CROSSLOG cand t=170930 mate_rating=0.875 self=0.701 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=170930 best_rating=0.000 thr=0.075 type=4 to_box=0
+CROSSLOG cand t=170950 mate_rating=0.875 self=0.701 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=170950 best_rating=0.000 thr=0.075 type=4 to_box=0
+CROSSLOG cand t=170970 mate_rating=0.875 self=0.701 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=170970 best_rating=0.000 thr=0.074 type=4 to_box=0
+CROSSLOG cand t=170990 mate_rating=0.875 self=0.703 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=170990 best_rating=0.000 thr=0.074 type=4 to_box=0
+CROSSLOG cand t=171010 mate_rating=0.882 self=0.703 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=171010 best_rating=0.000 thr=0.074 type=4 to_box=0
+CROSSLOG cand t=171030 mate_rating=0.882 self=0.703 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=171030 best_rating=0.000 thr=0.073 type=4 to_box=0
+CROSSLOG cand t=171050 mate_rating=0.882 self=0.703 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=171050 best_rating=0.000 thr=0.073 type=4 to_box=0
+CROSSLOG cand t=171070 mate_rating=0.882 self=0.703 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=171070 best_rating=0.000 thr=0.073 type=4 to_box=0
+CROSSLOG cand t=171090 mate_rating=0.882 self=0.703 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=171090 best_rating=0.000 thr=0.072 type=4 to_box=0
+CROSSLOG cand t=171110 mate_rating=0.889 self=0.703 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=171110 best_rating=0.000 thr=0.072 type=4 to_box=0
+CROSSLOG cand t=244970 mate_rating=0.732 self=0.627 thr=0.060 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=244970 best_rating=0.000 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=245000 mate_rating=0.741 self=0.627 thr=0.060 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=245000 best_rating=0.000 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=245030 mate_rating=0.741 self=0.627 thr=0.060 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=245030 best_rating=0.000 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=245070 mate_rating=0.741 self=0.607 thr=0.060 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=245070 best_rating=0.000 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=245090 mate_rating=0.741 self=0.607 thr=0.060 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=245090 best_rating=0.000 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=245110 mate_rating=0.746 self=0.607 thr=0.060 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=245110 best_rating=0.000 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=245130 mate_rating=0.746 self=0.607 thr=0.060 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=245130 best_rating=0.000 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=245140 mate_rating=0.746 self=0.607 thr=0.060 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=245140 best_rating=0.000 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=245150 mate_rating=0.746 self=0.588 thr=0.060 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=245150 best_rating=0.000 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=245170 mate_rating=0.746 self=0.588 thr=0.060 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=245170 best_rating=0.000 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=245190 mate_rating=0.746 self=0.588 thr=0.060 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=245190 best_rating=0.000 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=245210 mate_rating=0.752 self=0.588 thr=0.060 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=245210 best_rating=0.000 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=245230 mate_rating=0.752 self=0.588 thr=0.060 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=245230 best_rating=0.000 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=245250 mate_rating=0.752 self=0.580 thr=0.060 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=245250 best_rating=0.401 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=244970 mate_rating=0.732 self=0.627 thr=0.060 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=244970 best_rating=0.000 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=245000 mate_rating=0.741 self=0.627 thr=0.060 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=245000 best_rating=0.000 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=245030 mate_rating=0.741 self=0.627 thr=0.060 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=245030 best_rating=0.000 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=245070 mate_rating=0.741 self=0.607 thr=0.060 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=245070 best_rating=0.000 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=245090 mate_rating=0.741 self=0.607 thr=0.060 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=245090 best_rating=0.000 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=245110 mate_rating=0.746 self=0.607 thr=0.060 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=245110 best_rating=0.000 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=245130 mate_rating=0.746 self=0.607 thr=0.060 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=245130 best_rating=0.000 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=245140 mate_rating=0.746 self=0.607 thr=0.060 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=245140 best_rating=0.000 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=245150 mate_rating=0.746 self=0.588 thr=0.060 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=245150 best_rating=0.000 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=245170 mate_rating=0.774 self=0.588 thr=0.060 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG cand t=245170 mate_rating=0.746 self=0.588 thr=0.060 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=245170 best_rating=0.000 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=245190 mate_rating=0.774 self=0.588 thr=0.060 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG cand t=245190 mate_rating=0.746 self=0.588 thr=0.060 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=245190 best_rating=0.000 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=245210 mate_rating=0.773 self=0.588 thr=0.060 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG cand t=245210 mate_rating=0.752 self=0.588 thr=0.060 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=245210 best_rating=0.000 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=245230 mate_rating=0.773 self=0.588 thr=0.060 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG cand t=245230 mate_rating=0.752 self=0.588 thr=0.060 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=245230 best_rating=0.000 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=245250 mate_rating=0.773 self=0.580 thr=0.060 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG cand t=245250 mate_rating=0.752 self=0.580 thr=0.060 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=245250 best_rating=0.401 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=54080 mate_rating=0.763 self=0.570 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG cand t=54080 mate_rating=0.787 self=0.570 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=54080 best_rating=0.125 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=54110 mate_rating=0.763 self=0.570 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG cand t=54110 mate_rating=0.787 self=0.570 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=54110 best_rating=0.124 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=54140 mate_rating=0.764 self=0.570 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG cand t=54140 mate_rating=0.787 self=0.570 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=54140 best_rating=0.122 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=54170 mate_rating=0.764 self=0.570 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG cand t=54170 mate_rating=0.787 self=0.570 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=54170 best_rating=0.121 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=54200 mate_rating=0.764 self=0.571 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG cand t=54200 mate_rating=0.786 self=0.571 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=54200 best_rating=0.118 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=54230 mate_rating=0.764 self=0.571 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG cand t=54230 mate_rating=0.764 self=0.571 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG cand t=54230 mate_rating=0.786 self=0.571 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=54230 best_rating=0.116 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=54260 mate_rating=0.764 self=0.571 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG cand t=54260 mate_rating=0.764 self=0.571 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG cand t=54260 mate_rating=0.786 self=0.571 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=54260 best_rating=0.114 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=54280 mate_rating=0.764 self=0.572 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG cand t=54280 mate_rating=0.764 self=0.572 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG cand t=54280 mate_rating=0.786 self=0.572 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=54280 best_rating=0.115 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=54290 mate_rating=0.764 self=0.572 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG cand t=54290 mate_rating=0.764 self=0.572 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG cand t=54290 mate_rating=0.786 self=0.572 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=54290 best_rating=0.117 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=54320 mate_rating=0.766 self=0.572 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG cand t=54320 mate_rating=0.783 self=0.572 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=54320 best_rating=0.122 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=54350 mate_rating=0.766 self=0.572 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG cand t=54350 mate_rating=0.783 self=0.572 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=54350 best_rating=0.122 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=54380 mate_rating=0.766 self=0.571 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG cand t=54380 mate_rating=0.783 self=0.571 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=54380 best_rating=0.124 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=54410 mate_rating=0.765 self=0.571 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG cand t=54410 mate_rating=0.775 self=0.571 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=54410 best_rating=0.114 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=54440 mate_rating=0.765 self=0.571 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG cand t=54440 mate_rating=0.775 self=0.571 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=54440 best_rating=0.114 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=54470 mate_rating=0.765 self=0.571 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG cand t=54470 mate_rating=0.775 self=0.571 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=54470 best_rating=0.113 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=54500 mate_rating=0.765 self=0.568 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG cand t=54500 mate_rating=0.773 self=0.568 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=54500 best_rating=0.105 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=54530 mate_rating=0.765 self=0.568 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG cand t=54530 mate_rating=0.773 self=0.568 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=54530 best_rating=0.104 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=54560 mate_rating=0.765 self=0.568 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG cand t=54560 mate_rating=0.773 self=0.568 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=54560 best_rating=0.103 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=54590 mate_rating=0.765 self=0.565 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG cand t=54590 mate_rating=0.773 self=0.565 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=54590 best_rating=0.102 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=54620 mate_rating=0.765 self=0.565 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG cand t=54620 mate_rating=0.768 self=0.565 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=54620 best_rating=0.000 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=54640 mate_rating=0.765 self=0.565 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG cand t=54640 mate_rating=0.768 self=0.565 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=54640 best_rating=0.000 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=54650 mate_rating=0.765 self=0.565 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG cand t=54650 mate_rating=0.768 self=0.565 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=54650 best_rating=0.000 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=54680 mate_rating=0.765 self=0.562 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG cand t=54680 mate_rating=0.768 self=0.562 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=54680 best_rating=0.000 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=54710 mate_rating=0.764 self=0.562 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG cand t=54710 mate_rating=0.763 self=0.562 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=54710 best_rating=0.000 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=54740 mate_rating=0.764 self=0.562 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG cand t=54740 mate_rating=0.763 self=0.562 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=54740 best_rating=0.000 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=54770 mate_rating=0.764 self=0.562 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG cand t=54770 mate_rating=0.763 self=0.562 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=54770 best_rating=0.000 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=54800 mate_rating=0.764 self=0.558 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG cand t=54800 mate_rating=0.758 self=0.558 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=54800 best_rating=0.125 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=54830 mate_rating=0.763 self=0.558 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG cand t=54830 mate_rating=0.758 self=0.558 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=54830 best_rating=0.127 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=54860 mate_rating=0.763 self=0.558 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG cand t=54860 mate_rating=0.758 self=0.558 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=54860 best_rating=0.127 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=54890 mate_rating=0.763 self=0.555 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG cand t=54890 mate_rating=0.758 self=0.555 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=54890 best_rating=0.129 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=54920 mate_rating=0.762 self=0.555 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG cand t=54920 mate_rating=0.753 self=0.555 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=54920 best_rating=0.121 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=54950 mate_rating=0.762 self=0.555 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG cand t=54950 mate_rating=0.753 self=0.555 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=54950 best_rating=0.172 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=54960 mate_rating=0.762 self=0.555 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG cand t=54960 mate_rating=0.753 self=0.555 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=54960 best_rating=0.172 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=54980 mate_rating=0.762 self=0.552 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=54980 best_rating=0.176 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=55010 mate_rating=0.760 self=0.552 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=55010 best_rating=0.177 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=55050 mate_rating=0.760 self=0.552 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=55050 best_rating=0.176 thr=0.100 type=5 to_box=0
+CROSSLOG cand t=54080 mate_rating=0.763 self=0.570 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG cand t=54080 mate_rating=0.787 self=0.570 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=54080 best_rating=0.125 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=54110 mate_rating=0.763 self=0.570 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG cand t=54110 mate_rating=0.787 self=0.570 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=54110 best_rating=0.124 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=54140 mate_rating=0.764 self=0.570 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG cand t=54140 mate_rating=0.764 self=0.570 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG cand t=54140 mate_rating=0.787 self=0.570 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=54140 best_rating=0.122 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=54170 mate_rating=0.764 self=0.570 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG cand t=54170 mate_rating=0.764 self=0.570 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG cand t=54170 mate_rating=0.787 self=0.570 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=54170 best_rating=0.121 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=54200 mate_rating=0.764 self=0.571 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG cand t=54200 mate_rating=0.764 self=0.571 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG cand t=54200 mate_rating=0.786 self=0.571 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=54200 best_rating=0.118 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=54230 mate_rating=0.764 self=0.571 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG cand t=54230 mate_rating=0.765 self=0.571 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG cand t=54230 mate_rating=0.786 self=0.571 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=54230 best_rating=0.116 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=54260 mate_rating=0.764 self=0.571 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG cand t=54260 mate_rating=0.765 self=0.571 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG cand t=54260 mate_rating=0.786 self=0.571 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=54260 best_rating=0.114 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=54280 mate_rating=0.764 self=0.572 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG cand t=54280 mate_rating=0.765 self=0.572 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG cand t=54280 mate_rating=0.786 self=0.572 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=54280 best_rating=0.115 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=54290 mate_rating=0.764 self=0.572 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG cand t=54290 mate_rating=0.765 self=0.572 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG cand t=54290 mate_rating=0.786 self=0.572 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=54290 best_rating=0.117 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=54320 mate_rating=0.770 self=0.572 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG cand t=54320 mate_rating=0.783 self=0.572 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=54320 best_rating=0.122 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=54350 mate_rating=0.770 self=0.572 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG cand t=54350 mate_rating=0.783 self=0.572 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=54350 best_rating=0.122 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=54380 mate_rating=0.770 self=0.571 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG cand t=54380 mate_rating=0.783 self=0.571 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=54380 best_rating=0.124 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=54410 mate_rating=0.773 self=0.571 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG cand t=54410 mate_rating=0.775 self=0.571 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=54410 best_rating=0.114 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=54440 mate_rating=0.773 self=0.571 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG cand t=54440 mate_rating=0.775 self=0.571 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=54440 best_rating=0.114 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=54470 mate_rating=0.773 self=0.571 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG cand t=54470 mate_rating=0.775 self=0.571 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=54470 best_rating=0.113 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=54500 mate_rating=0.773 self=0.568 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG cand t=54500 mate_rating=0.773 self=0.568 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=54500 best_rating=0.105 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=54530 mate_rating=0.777 self=0.568 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG cand t=54530 mate_rating=0.773 self=0.568 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=54530 best_rating=0.104 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=54560 mate_rating=0.777 self=0.568 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG cand t=54560 mate_rating=0.773 self=0.568 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=54560 best_rating=0.103 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=54590 mate_rating=0.777 self=0.565 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG cand t=54590 mate_rating=0.773 self=0.565 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=54590 best_rating=0.102 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=54620 mate_rating=0.781 self=0.565 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG cand t=54620 mate_rating=0.768 self=0.565 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=54620 best_rating=0.000 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=54640 mate_rating=0.781 self=0.565 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG cand t=54640 mate_rating=0.768 self=0.565 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=54640 best_rating=0.000 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=54650 mate_rating=0.781 self=0.565 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG cand t=54650 mate_rating=0.768 self=0.565 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=54650 best_rating=0.000 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=54680 mate_rating=0.781 self=0.562 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG cand t=54680 mate_rating=0.768 self=0.562 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=54680 best_rating=0.000 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=54710 mate_rating=0.786 self=0.562 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG cand t=54710 mate_rating=0.763 self=0.562 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=54710 best_rating=0.000 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=54740 mate_rating=0.786 self=0.562 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG cand t=54740 mate_rating=0.763 self=0.562 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=54740 best_rating=0.000 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=54770 mate_rating=0.786 self=0.562 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG cand t=54770 mate_rating=0.763 self=0.562 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=54770 best_rating=0.000 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=54800 mate_rating=0.786 self=0.558 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG cand t=54800 mate_rating=0.758 self=0.558 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=54800 best_rating=0.125 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=54830 mate_rating=0.791 self=0.558 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG cand t=54830 mate_rating=0.758 self=0.558 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=54830 best_rating=0.127 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=54860 mate_rating=0.791 self=0.558 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG cand t=54860 mate_rating=0.758 self=0.558 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=54860 best_rating=0.127 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=54890 mate_rating=0.791 self=0.555 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG cand t=54890 mate_rating=0.758 self=0.555 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=54890 best_rating=0.129 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=54920 mate_rating=0.796 self=0.555 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG cand t=54920 mate_rating=0.753 self=0.555 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=54920 best_rating=0.121 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=54950 mate_rating=0.796 self=0.555 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG cand t=54950 mate_rating=0.753 self=0.555 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=54950 best_rating=0.172 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=54960 mate_rating=0.796 self=0.555 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG cand t=54960 mate_rating=0.753 self=0.555 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=54960 best_rating=0.172 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=54980 mate_rating=0.796 self=0.552 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=54980 best_rating=0.176 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=55010 mate_rating=0.802 self=0.552 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=55010 best_rating=0.177 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=55050 mate_rating=0.802 self=0.552 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=55050 best_rating=0.176 thr=0.100 type=5 to_box=0
+CROSSLOG cand t=62630 mate_rating=0.793 self=0.582 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=62630 best_rating=0.000 thr=0.096 type=4 to_box=0
+CROSSLOG cand t=62650 mate_rating=0.793 self=0.582 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=62650 best_rating=0.000 thr=0.096 type=4 to_box=0
+CROSSLOG cand t=62670 mate_rating=0.793 self=0.582 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=62670 best_rating=0.000 thr=0.096 type=4 to_box=0
+CROSSLOG cand t=62690 mate_rating=0.793 self=0.582 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=62690 best_rating=0.000 thr=0.096 type=4 to_box=0
+CROSSLOG cand t=62710 mate_rating=0.802 self=0.582 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=62710 best_rating=0.000 thr=0.096 type=4 to_box=0
+CROSSLOG cand t=62730 mate_rating=0.802 self=0.582 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=62730 best_rating=0.000 thr=0.096 type=4 to_box=0
+CROSSLOG cand t=62750 mate_rating=0.802 self=0.582 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=62750 best_rating=0.000 thr=0.096 type=4 to_box=0
+CROSSLOG cand t=62980 mate_rating=0.819 self=0.583 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=62980 best_rating=0.000 thr=0.094 type=4 to_box=0
+CROSSLOG cand t=62990 mate_rating=0.819 self=0.583 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=62990 best_rating=0.000 thr=0.094 type=4 to_box=0
+CROSSLOG cand t=63010 mate_rating=0.828 self=0.583 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=63010 best_rating=0.000 thr=0.094 type=4 to_box=0
+CROSSLOG cand t=63030 mate_rating=0.828 self=0.583 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=63030 best_rating=0.000 thr=0.094 type=4 to_box=0
+CROSSLOG cand t=63050 mate_rating=0.828 self=0.583 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=63050 best_rating=0.000 thr=0.094 type=4 to_box=0
+CROSSLOG cand t=63070 mate_rating=0.828 self=0.583 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=63070 best_rating=0.000 thr=0.094 type=4 to_box=0
+CROSSLOG cand t=63090 mate_rating=0.828 self=0.585 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=63090 best_rating=0.000 thr=0.094 type=4 to_box=0
+CROSSLOG cand t=63110 mate_rating=0.837 self=0.585 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=63110 best_rating=0.000 thr=0.093 type=4 to_box=0
+CROSSLOG cand t=63130 mate_rating=0.837 self=0.585 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=63130 best_rating=0.000 thr=0.093 type=4 to_box=0
+CROSSLOG cand t=63150 mate_rating=0.837 self=0.585 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=63150 best_rating=0.000 thr=0.093 type=4 to_box=0
+CROSSLOG cand t=63170 mate_rating=0.837 self=0.585 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=63170 best_rating=0.000 thr=0.093 type=4 to_box=0
+CROSSLOG cand t=63190 mate_rating=0.837 self=0.588 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=63190 best_rating=0.000 thr=0.093 type=4 to_box=0
+CROSSLOG cand t=63210 mate_rating=0.846 self=0.588 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=63210 best_rating=0.000 thr=0.093 type=4 to_box=0
+CROSSLOG cand t=63230 mate_rating=0.846 self=0.588 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=63230 best_rating=0.000 thr=0.092 type=4 to_box=0
+CROSSLOG cand t=63250 mate_rating=0.846 self=0.588 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=63250 best_rating=0.000 thr=0.092 type=4 to_box=0
+CROSSLOG cand t=63270 mate_rating=0.846 self=0.588 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=63270 best_rating=0.000 thr=0.092 type=4 to_box=0
+CROSSLOG cand t=63290 mate_rating=0.846 self=0.591 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=63290 best_rating=0.000 thr=0.092 type=4 to_box=0
+CROSSLOG cand t=63430 mate_rating=0.864 self=0.598 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=63430 best_rating=0.000 thr=0.091 type=4 to_box=0
+CROSSLOG cand t=63450 mate_rating=0.864 self=0.598 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=63450 best_rating=0.000 thr=0.091 type=4 to_box=0
+CROSSLOG cand t=63470 mate_rating=0.864 self=0.598 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=63470 best_rating=0.000 thr=0.090 type=4 to_box=0
+CROSSLOG cand t=63490 mate_rating=0.864 self=0.602 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=63490 best_rating=0.000 thr=0.090 type=4 to_box=0
+CROSSLOG cand t=63510 mate_rating=0.873 self=0.602 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=63510 best_rating=0.000 thr=0.090 type=4 to_box=0
+CROSSLOG cand t=63530 mate_rating=0.873 self=0.602 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=63530 best_rating=0.000 thr=0.090 type=4 to_box=0
+CROSSLOG cand t=63550 mate_rating=0.873 self=0.602 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=63550 best_rating=0.000 thr=0.090 type=4 to_box=0
+CROSSLOG cand t=63570 mate_rating=0.873 self=0.602 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=63570 best_rating=0.000 thr=0.090 type=4 to_box=0
+CROSSLOG cand t=63590 mate_rating=0.873 self=0.606 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=63590 best_rating=0.000 thr=0.089 type=4 to_box=0
+CROSSLOG cand t=63610 mate_rating=0.882 self=0.606 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=63610 best_rating=0.000 thr=0.089 type=4 to_box=0
+CROSSLOG cand t=63630 mate_rating=0.882 self=0.606 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=63630 best_rating=0.000 thr=0.089 type=4 to_box=0
+CROSSLOG cand t=63650 mate_rating=0.882 self=0.606 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=63650 best_rating=0.000 thr=0.089 type=4 to_box=0
+CROSSLOG cand t=63670 mate_rating=0.882 self=0.606 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=63670 best_rating=0.000 thr=0.089 type=4 to_box=0
+CROSSLOG cand t=63690 mate_rating=0.882 self=0.613 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=63690 best_rating=0.000 thr=0.088 type=4 to_box=0
+CROSSLOG cand t=63710 mate_rating=0.891 self=0.613 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=63710 best_rating=0.000 thr=0.088 type=4 to_box=0
+CROSSLOG cand t=63730 mate_rating=0.891 self=0.613 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=63730 best_rating=0.000 thr=0.088 type=4 to_box=0
+CROSSLOG cand t=63750 mate_rating=0.891 self=0.613 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=63750 best_rating=0.000 thr=0.088 type=4 to_box=0
+CROSSLOG cand t=63770 mate_rating=0.891 self=0.613 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=63770 best_rating=0.000 thr=0.088 type=4 to_box=0
+CROSSLOG cand t=63790 mate_rating=0.891 self=0.619 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=63790 best_rating=0.000 thr=0.087 type=4 to_box=0
+CROSSLOG cand t=63810 mate_rating=0.916 self=0.624 thr=0.060 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=63810 best_rating=0.000 thr=0.087 type=4 to_box=0
+CROSSLOG cand t=63830 mate_rating=0.916 self=0.624 thr=0.060 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=63830 best_rating=0.000 thr=0.087 type=4 to_box=0
+CROSSLOG cand t=63850 mate_rating=0.916 self=0.624 thr=0.060 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=63850 best_rating=0.000 thr=0.087 type=4 to_box=0
+CROSSLOG cand t=63870 mate_rating=0.916 self=0.624 thr=0.060 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=63870 best_rating=0.000 thr=0.087 type=4 to_box=0
+CROSSLOG cand t=63890 mate_rating=0.916 self=0.631 thr=0.060 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=63890 best_rating=0.000 thr=0.086 type=4 to_box=0
+CROSSLOG cand t=63910 mate_rating=0.923 self=0.631 thr=0.060 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=63910 best_rating=0.000 thr=0.086 type=4 to_box=0
+CROSSLOG cand t=63930 mate_rating=0.923 self=0.631 thr=0.060 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=63930 best_rating=0.000 thr=0.086 type=4 to_box=0
+CROSSLOG cand t=63950 mate_rating=0.923 self=0.631 thr=0.060 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=63950 best_rating=0.000 thr=0.086 type=4 to_box=0
+CROSSLOG cand t=63970 mate_rating=0.923 self=0.631 thr=0.060 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=63970 best_rating=0.000 thr=0.086 type=4 to_box=0
+CROSSLOG cand t=63990 mate_rating=0.923 self=0.637 thr=0.060 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=63990 best_rating=0.000 thr=0.085 type=4 to_box=0
+CROSSLOG cand t=64010 mate_rating=0.929 self=0.637 thr=0.060 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=64010 best_rating=0.000 thr=0.085 type=4 to_box=0
+CROSSLOG cand t=64030 mate_rating=0.929 self=0.637 thr=0.060 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=64030 best_rating=0.000 thr=0.085 type=4 to_box=0
+CROSSLOG cand t=64050 mate_rating=0.929 self=0.637 thr=0.060 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=64050 best_rating=0.000 thr=0.085 type=4 to_box=0
+CROSSLOG cand t=64070 mate_rating=0.929 self=0.637 thr=0.060 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=64070 best_rating=0.000 thr=0.085 type=4 to_box=0
+CROSSLOG cand t=64090 mate_rating=0.929 self=0.643 thr=0.060 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=64090 best_rating=0.000 thr=0.084 type=4 to_box=0
+CROSSLOG cand t=64110 mate_rating=0.933 self=0.643 thr=0.060 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=64110 best_rating=0.000 thr=0.084 type=4 to_box=0
+CROSSLOG cand t=64130 mate_rating=0.933 self=0.643 thr=0.060 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=64130 best_rating=0.000 thr=0.084 type=4 to_box=0
+CROSSLOG cand t=64150 mate_rating=0.933 self=0.643 thr=0.060 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=64150 best_rating=0.000 thr=0.084 type=4 to_box=0
+CROSSLOG cand t=64170 mate_rating=0.933 self=0.643 thr=0.060 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=64170 best_rating=0.000 thr=0.083 type=4 to_box=0
+CROSSLOG cand t=64310 mate_rating=0.925 self=0.652 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=64310 best_rating=0.000 thr=0.082 type=4 to_box=0
+CROSSLOG cand t=64330 mate_rating=0.925 self=0.652 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=64330 best_rating=0.000 thr=0.082 type=4 to_box=0
+CROSSLOG cand t=64350 mate_rating=0.925 self=0.652 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=64350 best_rating=0.000 thr=0.081 type=4 to_box=0
+CROSSLOG cand t=64370 mate_rating=0.925 self=0.652 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=64370 best_rating=0.000 thr=0.081 type=4 to_box=0
+CROSSLOG cand t=64390 mate_rating=0.925 self=0.658 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=64390 best_rating=0.000 thr=0.081 type=4 to_box=0
+CROSSLOG cand t=64410 mate_rating=0.926 self=0.658 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=64410 best_rating=0.000 thr=0.081 type=4 to_box=0
+CROSSLOG cand t=64430 mate_rating=0.926 self=0.658 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=64430 best_rating=0.000 thr=0.080 type=4 to_box=0
+CROSSLOG cand t=64450 mate_rating=0.926 self=0.658 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=64450 best_rating=0.000 thr=0.080 type=4 to_box=0
+CROSSLOG cand t=64470 mate_rating=0.926 self=0.658 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=64470 best_rating=0.000 thr=0.080 type=4 to_box=0
+CROSSLOG cand t=64490 mate_rating=0.926 self=0.663 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=64490 best_rating=0.000 thr=0.080 type=4 to_box=0
+CROSSLOG cand t=64510 mate_rating=0.926 self=0.663 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=64510 best_rating=0.000 thr=0.079 type=4 to_box=0
+CROSSLOG cand t=64530 mate_rating=0.926 self=0.663 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=64530 best_rating=0.000 thr=0.079 type=4 to_box=0
+CROSSLOG cand t=64550 mate_rating=0.926 self=0.663 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=64550 best_rating=0.000 thr=0.079 type=4 to_box=0
+CROSSLOG cand t=64570 mate_rating=0.926 self=0.663 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=64570 best_rating=0.000 thr=0.078 type=4 to_box=0
+CROSSLOG cand t=64590 mate_rating=0.926 self=0.668 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=64590 best_rating=0.000 thr=0.078 type=4 to_box=0
+CROSSLOG cand t=64610 mate_rating=0.924 self=0.668 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=64610 best_rating=0.000 thr=0.078 type=4 to_box=0
+CROSSLOG cand t=64630 mate_rating=0.924 self=0.668 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=64630 best_rating=0.000 thr=0.078 type=4 to_box=0
+CROSSLOG cand t=64650 mate_rating=0.924 self=0.668 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=64650 best_rating=0.000 thr=0.077 type=4 to_box=0
+CROSSLOG cand t=64670 mate_rating=0.924 self=0.668 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=64670 best_rating=0.000 thr=0.077 type=4 to_box=0
+CROSSLOG cand t=64690 mate_rating=0.924 self=0.675 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=64690 best_rating=0.000 thr=0.077 type=4 to_box=0
+CROSSLOG cand t=64710 mate_rating=0.921 self=0.675 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=64710 best_rating=0.000 thr=0.077 type=4 to_box=0
+CROSSLOG cand t=64730 mate_rating=0.921 self=0.675 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=64730 best_rating=0.000 thr=0.076 type=4 to_box=0
+CROSSLOG cand t=64750 mate_rating=0.921 self=0.675 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=64750 best_rating=0.000 thr=0.076 type=4 to_box=0
+CROSSLOG cand t=64770 mate_rating=0.921 self=0.675 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=64770 best_rating=0.000 thr=0.076 type=4 to_box=0
+CROSSLOG cand t=64790 mate_rating=0.921 self=0.683 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=64790 best_rating=0.000 thr=0.076 type=4 to_box=0
+CROSSLOG cand t=64810 mate_rating=0.917 self=0.683 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=64810 best_rating=0.000 thr=0.075 type=4 to_box=0
+CROSSLOG cand t=64830 mate_rating=0.917 self=0.683 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=64830 best_rating=0.000 thr=0.075 type=4 to_box=0
+CROSSLOG cand t=64850 mate_rating=0.917 self=0.683 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=64850 best_rating=0.000 thr=0.075 type=4 to_box=0
+CROSSLOG cand t=64870 mate_rating=0.917 self=0.683 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=64870 best_rating=0.000 thr=0.074 type=4 to_box=0
+CROSSLOG cand t=64890 mate_rating=0.917 self=0.689 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=64890 best_rating=0.000 thr=0.074 type=4 to_box=0
+CROSSLOG cand t=64910 mate_rating=0.912 self=0.689 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=64910 best_rating=0.000 thr=0.074 type=4 to_box=0
+CROSSLOG cand t=64930 mate_rating=0.912 self=0.689 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=64930 best_rating=0.000 thr=0.074 type=4 to_box=0
+CROSSLOG cand t=64950 mate_rating=0.912 self=0.689 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=64950 best_rating=0.000 thr=0.073 type=4 to_box=0
+CROSSLOG cand t=65090 mate_rating=0.906 self=0.704 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=65090 best_rating=0.000 thr=0.071 type=4 to_box=0
+CROSSLOG cand t=65110 mate_rating=0.899 self=0.704 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=65110 best_rating=0.000 thr=0.071 type=4 to_box=0
+CROSSLOG cand t=65130 mate_rating=0.899 self=0.704 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=65130 best_rating=0.000 thr=0.071 type=4 to_box=0
+CROSSLOG cand t=65150 mate_rating=0.899 self=0.704 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=65150 best_rating=0.000 thr=0.070 type=4 to_box=0
+CROSSLOG cand t=65170 mate_rating=0.899 self=0.704 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=65170 best_rating=0.000 thr=0.070 type=4 to_box=0
+CROSSLOG cand t=65190 mate_rating=0.899 self=0.711 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=65190 best_rating=0.000 thr=0.070 type=4 to_box=0
+CROSSLOG cand t=65210 mate_rating=0.892 self=0.711 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=65210 best_rating=0.000 thr=0.069 type=4 to_box=0
+CROSSLOG cand t=65230 mate_rating=0.892 self=0.711 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=65230 best_rating=0.000 thr=0.069 type=4 to_box=0
+CROSSLOG cand t=65250 mate_rating=0.892 self=0.711 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=65250 best_rating=0.000 thr=0.069 type=4 to_box=0
+CROSSLOG cand t=65270 mate_rating=0.892 self=0.711 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=65270 best_rating=0.000 thr=0.068 type=4 to_box=0
+CROSSLOG cand t=65290 mate_rating=0.892 self=0.717 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=65290 best_rating=0.000 thr=0.068 type=4 to_box=0
+CROSSLOG cand t=65310 mate_rating=0.887 self=0.717 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=65310 best_rating=0.000 thr=0.068 type=4 to_box=0
+CROSSLOG cand t=65330 mate_rating=0.887 self=0.717 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=65330 best_rating=0.000 thr=0.067 type=4 to_box=0
+CROSSLOG cand t=65350 mate_rating=0.887 self=0.717 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=65350 best_rating=0.000 thr=0.067 type=4 to_box=0
+CROSSLOG cand t=65370 mate_rating=0.887 self=0.717 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=65370 best_rating=0.000 thr=0.067 type=4 to_box=0
+CROSSLOG cand t=65390 mate_rating=0.887 self=0.723 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=65390 best_rating=0.000 thr=0.066 type=4 to_box=0
+CROSSLOG cand t=65410 mate_rating=0.885 self=0.723 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=65410 best_rating=0.000 thr=0.066 type=4 to_box=0
+CROSSLOG cand t=65430 mate_rating=0.885 self=0.723 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=65430 best_rating=0.000 thr=0.066 type=4 to_box=0
+CROSSLOG cand t=65450 mate_rating=0.885 self=0.723 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=65450 best_rating=0.000 thr=0.065 type=4 to_box=0
+CROSSLOG cand t=65470 mate_rating=0.885 self=0.723 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=65470 best_rating=0.000 thr=0.065 type=4 to_box=0
+CROSSLOG cand t=65490 mate_rating=0.885 self=0.728 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=65490 best_rating=0.000 thr=0.065 type=4 to_box=0
+CROSSLOG cand t=65510 mate_rating=0.886 self=0.728 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=65510 best_rating=0.000 thr=0.064 type=4 to_box=0
+CROSSLOG cand t=65890 mate_rating=0.895 self=0.724 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=65890 best_rating=0.000 thr=0.058 type=4 to_box=0
+CROSSLOG cand t=65910 mate_rating=0.900 self=0.724 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=65910 best_rating=0.000 thr=0.057 type=4 to_box=0
+CROSSLOG cand t=65930 mate_rating=0.900 self=0.724 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=65930 best_rating=0.000 thr=0.057 type=4 to_box=0
+CROSSLOG cand t=65950 mate_rating=0.900 self=0.724 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=65950 best_rating=0.000 thr=0.057 type=4 to_box=0
+CROSSLOG cand t=66200 mate_rating=0.903 self=0.709 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=66200 best_rating=0.000 thr=0.052 type=4 to_box=0
+CROSSLOG cand t=66210 mate_rating=0.898 self=0.709 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=66210 best_rating=0.000 thr=0.052 type=4 to_box=0
+CROSSLOG cand t=66230 mate_rating=0.898 self=0.709 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=66230 best_rating=0.000 thr=0.051 type=4 to_box=0
+CROSSLOG cand t=66250 mate_rating=0.898 self=0.709 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=66250 best_rating=0.000 thr=0.051 type=4 to_box=0
+CROSSLOG cand t=66270 mate_rating=0.898 self=0.709 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=66270 best_rating=0.000 thr=0.050 type=4 to_box=0
+CROSSLOG cand t=66290 mate_rating=0.898 self=0.707 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=66290 best_rating=0.000 thr=0.050 type=4 to_box=0
+CROSSLOG cand t=66310 mate_rating=0.891 self=0.707 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=66310 best_rating=0.000 thr=0.050 type=4 to_box=0
+CROSSLOG cand t=66330 mate_rating=0.891 self=0.707 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=66330 best_rating=0.000 thr=0.050 type=4 to_box=0
+CROSSLOG cand t=66350 mate_rating=0.891 self=0.707 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=66350 best_rating=0.000 thr=0.050 type=4 to_box=0
+CROSSLOG cand t=66370 mate_rating=0.891 self=0.707 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=66370 best_rating=0.000 thr=0.050 type=4 to_box=0
+CROSSLOG cand t=66390 mate_rating=0.891 self=0.706 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=66390 best_rating=0.000 thr=0.050 type=4 to_box=0
+CROSSLOG cand t=66410 mate_rating=0.883 self=0.706 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=66410 best_rating=0.000 thr=0.050 type=4 to_box=0
+CROSSLOG cand t=66430 mate_rating=0.883 self=0.706 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=66430 best_rating=0.000 thr=0.050 type=4 to_box=0
+CROSSLOG cand t=66450 mate_rating=0.883 self=0.706 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=66450 best_rating=0.000 thr=0.050 type=4 to_box=0
+CROSSLOG cand t=66470 mate_rating=0.883 self=0.706 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=66470 best_rating=0.000 thr=0.050 type=4 to_box=0
+CROSSLOG cand t=66490 mate_rating=0.883 self=0.706 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=66490 best_rating=0.000 thr=0.050 type=4 to_box=0
+CROSSLOG cand t=66600 mate_rating=0.877 self=0.707 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=66600 best_rating=0.000 thr=0.050 type=4 to_box=0
+CROSSLOG cand t=66610 mate_rating=0.874 self=0.707 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=66610 best_rating=0.000 thr=0.050 type=4 to_box=0
+CROSSLOG cand t=66630 mate_rating=0.874 self=0.707 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=66630 best_rating=0.000 thr=0.050 type=4 to_box=0
+CROSSLOG cand t=66650 mate_rating=0.874 self=0.707 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=66650 best_rating=0.000 thr=0.050 type=4 to_box=0
+CROSSLOG cand t=66670 mate_rating=0.874 self=0.707 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=66670 best_rating=0.000 thr=0.050 type=4 to_box=0
+CROSSLOG cand t=66690 mate_rating=0.874 self=0.707 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=66690 best_rating=0.000 thr=0.050 type=4 to_box=0
+CROSSLOG cand t=66710 mate_rating=0.868 self=0.707 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=66710 best_rating=0.000 thr=0.050 type=4 to_box=0
+CROSSLOG cand t=66730 mate_rating=0.868 self=0.707 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=66730 best_rating=0.000 thr=0.050 type=4 to_box=0
+CROSSLOG cand t=66750 mate_rating=0.868 self=0.707 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=66750 best_rating=0.000 thr=0.050 type=4 to_box=0
+CROSSLOG cand t=66770 mate_rating=0.868 self=0.707 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=66770 best_rating=0.000 thr=0.050 type=4 to_box=0
+CROSSLOG cand t=66790 mate_rating=0.868 self=0.706 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=66790 best_rating=0.000 thr=0.050 type=4 to_box=0
+CROSSLOG cand t=66810 mate_rating=0.867 self=0.706 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=66810 best_rating=0.000 thr=0.050 type=4 to_box=0
+CROSSLOG cand t=66830 mate_rating=0.867 self=0.706 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=66830 best_rating=0.000 thr=0.050 type=4 to_box=0
+CROSSLOG cand t=66840 mate_rating=0.867 self=0.706 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=66840 best_rating=0.000 thr=0.050 type=4 to_box=0
+CROSSLOG cand t=66850 mate_rating=0.867 self=0.706 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=66850 best_rating=0.000 thr=0.050 type=4 to_box=0
+CROSSLOG cand t=66870 mate_rating=0.867 self=0.706 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=66870 best_rating=0.000 thr=0.050 type=4 to_box=0
+CROSSLOG cand t=66890 mate_rating=0.867 self=0.703 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=66890 best_rating=0.000 thr=0.050 type=4 to_box=0
+CROSSLOG cand t=66910 mate_rating=0.867 self=0.703 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=66910 best_rating=0.000 thr=0.050 type=4 to_box=0
+CROSSLOG cand t=66930 mate_rating=0.867 self=0.703 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=66930 best_rating=0.000 thr=0.050 type=4 to_box=0
+CROSSLOG cand t=66950 mate_rating=0.867 self=0.703 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=66950 best_rating=0.000 thr=0.050 type=4 to_box=0
+CROSSLOG cand t=66970 mate_rating=0.867 self=0.703 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=66970 best_rating=0.000 thr=0.050 type=4 to_box=0
+CROSSLOG cand t=66990 mate_rating=0.867 self=0.700 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=66990 best_rating=0.000 thr=0.050 type=4 to_box=0
+CROSSLOG cand t=67010 mate_rating=0.870 self=0.700 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=67010 best_rating=0.000 thr=0.050 type=4 to_box=0
+CROSSLOG cand t=67030 mate_rating=0.870 self=0.700 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=67030 best_rating=0.000 thr=0.050 type=4 to_box=0
+CROSSLOG cand t=67050 mate_rating=0.870 self=0.700 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=67050 best_rating=0.000 thr=0.050 type=4 to_box=0
+CROSSLOG cand t=67070 mate_rating=0.870 self=0.700 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=67070 best_rating=0.000 thr=0.050 type=4 to_box=0
+CROSSLOG cand t=67210 mate_rating=0.881 self=0.692 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=67210 best_rating=0.000 thr=0.050 type=4 to_box=0
+CROSSLOG cand t=67230 mate_rating=0.881 self=0.692 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=67230 best_rating=0.000 thr=0.050 type=4 to_box=0
+CROSSLOG cand t=67250 mate_rating=0.881 self=0.692 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=67250 best_rating=0.000 thr=0.050 type=4 to_box=0
+CROSSLOG cand t=67270 mate_rating=0.881 self=0.692 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=67270 best_rating=0.000 thr=0.050 type=4 to_box=0
+CROSSLOG cand t=67290 mate_rating=0.881 self=0.686 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=67290 best_rating=0.000 thr=0.050 type=4 to_box=0
+CROSSLOG cand t=67310 mate_rating=0.889 self=0.686 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=67310 best_rating=0.000 thr=0.050 type=4 to_box=0
+CROSSLOG cand t=67330 mate_rating=0.889 self=0.686 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=67330 best_rating=0.000 thr=0.050 type=4 to_box=0
+CROSSLOG cand t=67350 mate_rating=0.889 self=0.686 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=67350 best_rating=0.000 thr=0.050 type=4 to_box=0
+CROSSLOG cand t=67370 mate_rating=0.889 self=0.686 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=67370 best_rating=0.000 thr=0.050 type=4 to_box=0
+CROSSLOG cand t=67390 mate_rating=0.889 self=0.682 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=67390 best_rating=0.000 thr=0.050 type=4 to_box=0
+CROSSLOG cand t=55110 mate_rating=0.734 self=0.662 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=55110 best_rating=0.000 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=55140 mate_rating=0.734 self=0.662 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=55140 best_rating=0.000 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=55170 mate_rating=0.734 self=0.661 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=55170 best_rating=0.000 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=55110 mate_rating=0.734 self=0.662 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=55110 best_rating=0.000 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=55140 mate_rating=0.734 self=0.662 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=55140 best_rating=0.000 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=55170 mate_rating=0.734 self=0.661 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=55170 best_rating=0.000 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=236420 mate_rating=0.810 self=0.633 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=236420 best_rating=0.000 thr=0.081 type=4 to_box=0
+CROSSLOG cand t=236440 mate_rating=0.810 self=0.633 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=236440 best_rating=0.000 thr=0.081 type=4 to_box=0
+CROSSLOG cand t=236460 mate_rating=0.810 self=0.633 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=236460 best_rating=0.000 thr=0.081 type=4 to_box=0
+CROSSLOG cand t=236480 mate_rating=0.810 self=0.633 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=236480 best_rating=0.000 thr=0.081 type=4 to_box=0
+CROSSLOG cand t=236500 mate_rating=0.810 self=0.636 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=236500 best_rating=0.000 thr=0.080 type=4 to_box=0
+CROSSLOG cand t=236520 mate_rating=0.820 self=0.636 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=236520 best_rating=0.000 thr=0.080 type=4 to_box=0
+CROSSLOG cand t=236540 mate_rating=0.820 self=0.636 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=236540 best_rating=0.000 thr=0.080 type=4 to_box=0
+CROSSLOG cand t=236560 mate_rating=0.820 self=0.636 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=236560 best_rating=0.000 thr=0.080 type=4 to_box=0
+CROSSLOG cand t=236880 mate_rating=0.707 self=0.653 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG cand t=236880 mate_rating=0.847 self=0.653 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=236880 best_rating=0.000 thr=0.075 type=4 to_box=0
+CROSSLOG cand t=236900 mate_rating=0.707 self=0.654 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG cand t=236900 mate_rating=0.847 self=0.654 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=236900 best_rating=0.000 thr=0.075 type=4 to_box=0
+CROSSLOG cand t=236920 mate_rating=0.707 self=0.654 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG cand t=236920 mate_rating=0.855 self=0.654 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=236920 best_rating=0.000 thr=0.075 type=4 to_box=0
+CROSSLOG cand t=236940 mate_rating=0.716 self=0.654 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG cand t=236940 mate_rating=0.855 self=0.654 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=236940 best_rating=0.000 thr=0.075 type=4 to_box=0
+CROSSLOG cand t=236960 mate_rating=0.716 self=0.654 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG cand t=236960 mate_rating=0.855 self=0.654 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=236960 best_rating=0.000 thr=0.074 type=4 to_box=0
+CROSSLOG cand t=236980 mate_rating=0.716 self=0.654 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG cand t=236980 mate_rating=0.855 self=0.654 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=236980 best_rating=0.000 thr=0.074 type=4 to_box=0
+CROSSLOG cand t=237000 mate_rating=0.716 self=0.654 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG cand t=237000 mate_rating=0.855 self=0.654 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=237000 best_rating=0.000 thr=0.074 type=4 to_box=0
+CROSSLOG cand t=237020 mate_rating=0.716 self=0.654 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG cand t=237020 mate_rating=0.864 self=0.654 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=237020 best_rating=0.000 thr=0.073 type=4 to_box=0
+CROSSLOG cand t=237040 mate_rating=0.728 self=0.654 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG cand t=237040 mate_rating=0.864 self=0.654 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=237040 best_rating=0.000 thr=0.073 type=4 to_box=0
+CROSSLOG cand t=237060 mate_rating=0.728 self=0.654 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG cand t=237060 mate_rating=0.864 self=0.654 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=237060 best_rating=0.000 thr=0.073 type=4 to_box=0
+CROSSLOG cand t=237080 mate_rating=0.728 self=0.654 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG cand t=237080 mate_rating=0.864 self=0.654 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=237080 best_rating=0.000 thr=0.072 type=4 to_box=0
+CROSSLOG cand t=237100 mate_rating=0.728 self=0.658 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG cand t=237100 mate_rating=0.864 self=0.658 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=237100 best_rating=0.000 thr=0.072 type=4 to_box=0
+CROSSLOG cand t=237120 mate_rating=0.728 self=0.658 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG cand t=237120 mate_rating=0.873 self=0.658 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=237120 best_rating=0.000 thr=0.072 type=4 to_box=0
+CROSSLOG cand t=237140 mate_rating=0.730 self=0.658 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG cand t=237140 mate_rating=0.873 self=0.658 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=237140 best_rating=0.000 thr=0.072 type=4 to_box=0
+CROSSLOG cand t=237350 mate_rating=0.725 self=0.675 thr=0.045 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG cand t=237350 mate_rating=0.897 self=0.675 thr=0.045 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=237350 best_rating=0.000 thr=0.068 type=4 to_box=0
+CROSSLOG cand t=237360 mate_rating=0.725 self=0.675 thr=0.045 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG cand t=237360 mate_rating=0.897 self=0.675 thr=0.045 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=237360 best_rating=0.000 thr=0.068 type=4 to_box=0
+CROSSLOG cand t=237380 mate_rating=0.725 self=0.675 thr=0.045 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG cand t=237380 mate_rating=0.897 self=0.675 thr=0.045 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=237380 best_rating=0.000 thr=0.068 type=4 to_box=0
+CROSSLOG cand t=16440 mate_rating=0.787 self=0.643 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=16440 best_rating=0.000 thr=0.050 type=4 to_box=0
+CROSSLOG cand t=16450 mate_rating=0.787 self=0.643 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=16450 best_rating=0.000 thr=0.050 type=4 to_box=0
+CROSSLOG cand t=16470 mate_rating=0.787 self=0.643 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=16470 best_rating=0.000 thr=0.050 type=4 to_box=0
+CROSSLOG cand t=16490 mate_rating=0.787 self=0.642 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=16490 best_rating=0.000 thr=0.050 type=4 to_box=0
+CROSSLOG cand t=16510 mate_rating=0.795 self=0.642 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=16510 best_rating=0.000 thr=0.050 type=4 to_box=0
+CROSSLOG cand t=16530 mate_rating=0.795 self=0.642 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=16530 best_rating=0.000 thr=0.050 type=4 to_box=0
+CROSSLOG cand t=16550 mate_rating=0.795 self=0.642 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=16550 best_rating=0.000 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=16570 mate_rating=0.795 self=0.642 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=16570 best_rating=0.000 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=100520 mate_rating=0.814 self=0.641 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=100520 best_rating=0.000 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=100550 mate_rating=0.820 self=0.644 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=100550 best_rating=0.000 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=100560 mate_rating=0.820 self=0.644 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=100560 best_rating=0.000 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=100580 mate_rating=0.820 self=0.644 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=100580 best_rating=0.000 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=100610 mate_rating=0.820 self=0.644 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=100610 best_rating=0.000 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=100640 mate_rating=0.826 self=0.644 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=100640 best_rating=0.000 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=100670 mate_rating=0.826 self=0.647 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=100670 best_rating=0.000 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=100700 mate_rating=0.826 self=0.647 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=100700 best_rating=0.000 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=100730 mate_rating=0.832 self=0.647 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=100730 best_rating=0.000 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=100760 mate_rating=0.832 self=0.649 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=100760 best_rating=0.000 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=100790 mate_rating=0.832 self=0.649 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=100790 best_rating=0.000 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=100820 mate_rating=0.832 self=0.649 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=100820 best_rating=0.000 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=100850 mate_rating=0.836 self=0.651 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=100850 best_rating=0.000 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=100870 mate_rating=0.836 self=0.651 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=100870 best_rating=0.000 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=100890 mate_rating=0.836 self=0.651 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=100890 best_rating=0.000 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=100910 mate_rating=0.836 self=0.651 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=100910 best_rating=0.000 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=100930 mate_rating=0.843 self=0.651 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=100930 best_rating=0.000 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=100950 mate_rating=0.843 self=0.652 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=100950 best_rating=0.000 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=100970 mate_rating=0.843 self=0.652 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=100970 best_rating=0.000 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=100990 mate_rating=0.843 self=0.652 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=100990 best_rating=0.000 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=101010 mate_rating=0.843 self=0.652 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=101010 best_rating=0.000 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=101030 mate_rating=0.851 self=0.652 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=101030 best_rating=0.000 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=101050 mate_rating=0.851 self=0.654 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=101050 best_rating=0.000 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=101070 mate_rating=0.851 self=0.654 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=101070 best_rating=0.000 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=101090 mate_rating=0.851 self=0.654 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=101090 best_rating=0.000 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=101110 mate_rating=0.851 self=0.654 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=101110 best_rating=0.000 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=101130 mate_rating=0.857 self=0.654 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=101130 best_rating=0.000 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=101150 mate_rating=0.857 self=0.654 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=101150 best_rating=0.000 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=101170 mate_rating=0.857 self=0.654 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=101170 best_rating=0.000 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=101450 mate_rating=0.877 self=0.655 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=101450 best_rating=0.000 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=101470 mate_rating=0.877 self=0.655 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=101470 best_rating=0.000 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=101490 mate_rating=0.877 self=0.655 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=101490 best_rating=0.000 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=101510 mate_rating=0.877 self=0.655 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=101510 best_rating=0.000 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=101720 mate_rating=0.889 self=0.657 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=101720 best_rating=0.000 thr=0.099 type=4 to_box=0
+CROSSLOG cand t=101730 mate_rating=0.894 self=0.657 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=101730 best_rating=0.000 thr=0.099 type=4 to_box=0
+CROSSLOG cand t=101750 mate_rating=0.894 self=0.656 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=101750 best_rating=0.000 thr=0.099 type=4 to_box=0
+CROSSLOG cand t=101770 mate_rating=0.894 self=0.656 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=101770 best_rating=0.000 thr=0.099 type=4 to_box=0
+CROSSLOG cand t=101790 mate_rating=0.894 self=0.656 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=101790 best_rating=0.000 thr=0.099 type=4 to_box=0
+CROSSLOG cand t=101810 mate_rating=0.894 self=0.656 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=101810 best_rating=0.000 thr=0.099 type=4 to_box=0
+CROSSLOG cand t=101830 mate_rating=0.898 self=0.656 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=101830 best_rating=0.000 thr=0.099 type=4 to_box=0
+CROSSLOG cand t=101850 mate_rating=0.898 self=0.650 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=101850 best_rating=0.000 thr=0.099 type=4 to_box=0
+CROSSLOG cand t=101870 mate_rating=0.898 self=0.650 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=101870 best_rating=0.000 thr=0.099 type=4 to_box=0
+CROSSLOG cand t=101890 mate_rating=0.898 self=0.650 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=101890 best_rating=0.000 thr=0.099 type=4 to_box=0
+CROSSLOG cand t=101910 mate_rating=0.898 self=0.650 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=101910 best_rating=0.000 thr=0.099 type=4 to_box=0
+CROSSLOG cand t=101930 mate_rating=0.904 self=0.650 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=101930 best_rating=0.000 thr=0.099 type=4 to_box=0
+CROSSLOG cand t=101950 mate_rating=0.904 self=0.644 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=101950 best_rating=0.000 thr=0.099 type=4 to_box=0
+CROSSLOG cand t=101970 mate_rating=0.904 self=0.644 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=101970 best_rating=0.000 thr=0.099 type=4 to_box=0
+CROSSLOG cand t=101990 mate_rating=0.904 self=0.644 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=101990 best_rating=0.000 thr=0.099 type=4 to_box=0
+CROSSLOG cand t=102010 mate_rating=0.904 self=0.644 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=102010 best_rating=0.000 thr=0.099 type=4 to_box=0
+CROSSLOG cand t=102030 mate_rating=0.901 self=0.644 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=102030 best_rating=0.000 thr=0.099 type=4 to_box=0
+CROSSLOG cand t=102050 mate_rating=0.901 self=0.644 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=102050 best_rating=0.000 thr=0.099 type=4 to_box=0
+CROSSLOG cand t=102200 mate_rating=0.901 self=0.647 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=102200 best_rating=0.000 thr=0.098 type=4 to_box=0
+CROSSLOG cand t=102210 mate_rating=0.901 self=0.647 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=102210 best_rating=0.000 thr=0.098 type=4 to_box=0
+CROSSLOG cand t=102230 mate_rating=0.902 self=0.647 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=102230 best_rating=0.000 thr=0.098 type=4 to_box=0
+CROSSLOG cand t=102250 mate_rating=0.902 self=0.653 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=102250 best_rating=0.000 thr=0.098 type=4 to_box=0
+CROSSLOG cand t=102270 mate_rating=0.902 self=0.653 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=102270 best_rating=0.000 thr=0.098 type=4 to_box=0
+CROSSLOG cand t=102290 mate_rating=0.902 self=0.653 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=102290 best_rating=0.000 thr=0.098 type=4 to_box=0
+CROSSLOG cand t=102600 mate_rating=0.905 self=0.671 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=102600 best_rating=0.000 thr=0.096 type=4 to_box=0
+CROSSLOG cand t=102610 mate_rating=0.905 self=0.671 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=102610 best_rating=0.000 thr=0.096 type=4 to_box=0
+CROSSLOG cand t=102630 mate_rating=0.905 self=0.671 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=102630 best_rating=0.000 thr=0.096 type=4 to_box=0
+CROSSLOG cand t=102650 mate_rating=0.905 self=0.666 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=102650 best_rating=0.000 thr=0.096 type=4 to_box=0
+CROSSLOG cand t=102670 mate_rating=0.905 self=0.666 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=102670 best_rating=0.000 thr=0.096 type=4 to_box=0
+CROSSLOG cand t=102690 mate_rating=0.905 self=0.666 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=102690 best_rating=0.000 thr=0.095 type=4 to_box=0
+CROSSLOG cand t=102710 mate_rating=0.905 self=0.666 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=102710 best_rating=0.000 thr=0.095 type=4 to_box=0
+CROSSLOG cand t=102730 mate_rating=0.899 self=0.666 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=102730 best_rating=0.000 thr=0.095 type=4 to_box=0
+CROSSLOG cand t=102750 mate_rating=0.899 self=0.664 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=102750 best_rating=0.000 thr=0.095 type=4 to_box=0
+CROSSLOG cand t=102770 mate_rating=0.899 self=0.664 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=102770 best_rating=0.000 thr=0.095 type=4 to_box=0
+CROSSLOG cand t=102790 mate_rating=0.899 self=0.664 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=102790 best_rating=0.000 thr=0.095 type=4 to_box=0
+CROSSLOG cand t=102810 mate_rating=0.899 self=0.664 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=102810 best_rating=0.000 thr=0.095 type=4 to_box=0
+CROSSLOG cand t=102830 mate_rating=0.897 self=0.664 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=102830 best_rating=0.000 thr=0.095 type=4 to_box=0
+CROSSLOG cand t=102840 mate_rating=0.897 self=0.664 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=102840 best_rating=0.000 thr=0.095 type=4 to_box=0
+CROSSLOG cand t=102850 mate_rating=0.897 self=0.662 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=102850 best_rating=0.000 thr=0.094 type=4 to_box=0
+CROSSLOG cand t=102870 mate_rating=0.897 self=0.662 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=102870 best_rating=0.000 thr=0.094 type=4 to_box=0
+CROSSLOG cand t=102890 mate_rating=0.897 self=0.662 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=102890 best_rating=0.000 thr=0.094 type=4 to_box=0
+CROSSLOG cand t=102910 mate_rating=0.897 self=0.662 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=102910 best_rating=0.000 thr=0.094 type=4 to_box=0
+CROSSLOG cand t=102930 mate_rating=0.892 self=0.662 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=102930 best_rating=0.000 thr=0.094 type=4 to_box=0
+CROSSLOG cand t=102950 mate_rating=0.892 self=0.659 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=102950 best_rating=0.000 thr=0.094 type=4 to_box=0
+CROSSLOG cand t=103090 mate_rating=0.885 self=0.656 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=103090 best_rating=0.000 thr=0.093 type=4 to_box=0
+CROSSLOG cand t=103110 mate_rating=0.885 self=0.656 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=103110 best_rating=0.000 thr=0.093 type=4 to_box=0
+CROSSLOG cand t=103130 mate_rating=0.879 self=0.656 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=103130 best_rating=0.000 thr=0.092 type=4 to_box=0
+CROSSLOG cand t=103150 mate_rating=0.879 self=0.656 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=103150 best_rating=0.000 thr=0.092 type=4 to_box=0
+CROSSLOG cand t=103170 mate_rating=0.879 self=0.656 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=103170 best_rating=0.000 thr=0.092 type=4 to_box=0
+CROSSLOG cand t=103190 mate_rating=0.879 self=0.656 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=103190 best_rating=0.000 thr=0.092 type=4 to_box=0
+CROSSLOG cand t=103210 mate_rating=0.879 self=0.656 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=103210 best_rating=0.000 thr=0.092 type=4 to_box=0
+CROSSLOG cand t=103230 mate_rating=0.867 self=0.656 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=103230 best_rating=0.000 thr=0.092 type=4 to_box=0
+CROSSLOG cand t=103370 mate_rating=0.858 self=0.664 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=103370 best_rating=0.000 thr=0.090 type=4 to_box=0
+CROSSLOG cand t=103390 mate_rating=0.858 self=0.664 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=103390 best_rating=0.000 thr=0.090 type=4 to_box=0
+CROSSLOG cand t=103410 mate_rating=0.858 self=0.664 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=103410 best_rating=0.000 thr=0.090 type=4 to_box=0
+CROSSLOG cand t=100520 mate_rating=0.814 self=0.641 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=100520 best_rating=0.000 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=100550 mate_rating=0.820 self=0.644 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=100550 best_rating=0.000 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=100560 mate_rating=0.820 self=0.644 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=100560 best_rating=0.000 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=100580 mate_rating=0.820 self=0.644 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=100580 best_rating=0.000 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=100610 mate_rating=0.820 self=0.644 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=100610 best_rating=0.000 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=100640 mate_rating=0.826 self=0.644 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=100640 best_rating=0.000 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=100670 mate_rating=0.826 self=0.647 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=100670 best_rating=0.000 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=100700 mate_rating=0.826 self=0.647 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=100700 best_rating=0.000 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=100730 mate_rating=0.832 self=0.647 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=100730 best_rating=0.000 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=100760 mate_rating=0.832 self=0.649 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=100760 best_rating=0.000 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=100790 mate_rating=0.832 self=0.649 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=100790 best_rating=0.000 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=100820 mate_rating=0.832 self=0.649 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=100820 best_rating=0.000 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=100850 mate_rating=0.836 self=0.651 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=100850 best_rating=0.000 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=100870 mate_rating=0.836 self=0.651 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=100870 best_rating=0.000 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=100890 mate_rating=0.836 self=0.651 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=100890 best_rating=0.000 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=100910 mate_rating=0.836 self=0.651 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=100910 best_rating=0.000 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=100930 mate_rating=0.843 self=0.651 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=100930 best_rating=0.000 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=100950 mate_rating=0.843 self=0.652 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=100950 best_rating=0.000 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=100970 mate_rating=0.843 self=0.652 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=100970 best_rating=0.000 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=100990 mate_rating=0.843 self=0.652 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=100990 best_rating=0.000 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=101010 mate_rating=0.843 self=0.652 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=101010 best_rating=0.000 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=101030 mate_rating=0.851 self=0.652 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=101030 best_rating=0.000 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=101050 mate_rating=0.851 self=0.654 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=101050 best_rating=0.000 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=101070 mate_rating=0.851 self=0.654 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=101070 best_rating=0.000 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=101090 mate_rating=0.851 self=0.654 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=101090 best_rating=0.000 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=101110 mate_rating=0.851 self=0.654 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=101110 best_rating=0.000 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=101130 mate_rating=0.857 self=0.654 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=101130 best_rating=0.000 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=101150 mate_rating=0.857 self=0.654 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=101150 best_rating=0.000 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=101170 mate_rating=0.857 self=0.654 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=101170 best_rating=0.000 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=101450 mate_rating=0.877 self=0.655 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=101450 best_rating=0.000 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=101470 mate_rating=0.877 self=0.655 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=101470 best_rating=0.000 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=101490 mate_rating=0.877 self=0.655 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=101490 best_rating=0.000 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=101510 mate_rating=0.877 self=0.655 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=101510 best_rating=0.000 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=101720 mate_rating=0.889 self=0.657 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=101720 best_rating=0.000 thr=0.099 type=4 to_box=0
+CROSSLOG cand t=101730 mate_rating=0.894 self=0.657 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=101730 best_rating=0.000 thr=0.099 type=4 to_box=0
+CROSSLOG cand t=101750 mate_rating=0.894 self=0.656 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=101750 best_rating=0.000 thr=0.099 type=4 to_box=0
+CROSSLOG cand t=101770 mate_rating=0.894 self=0.656 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=101770 best_rating=0.000 thr=0.099 type=4 to_box=0
+CROSSLOG cand t=101790 mate_rating=0.894 self=0.656 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=101790 best_rating=0.000 thr=0.099 type=4 to_box=0
+CROSSLOG cand t=101810 mate_rating=0.894 self=0.656 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=101810 best_rating=0.000 thr=0.099 type=4 to_box=0
+CROSSLOG cand t=101830 mate_rating=0.898 self=0.656 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=101830 best_rating=0.000 thr=0.099 type=4 to_box=0
+CROSSLOG cand t=101850 mate_rating=0.898 self=0.650 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=101850 best_rating=0.000 thr=0.099 type=4 to_box=0
+CROSSLOG cand t=101870 mate_rating=0.898 self=0.650 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=101870 best_rating=0.000 thr=0.099 type=4 to_box=0
+CROSSLOG cand t=101890 mate_rating=0.898 self=0.650 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=101890 best_rating=0.000 thr=0.099 type=4 to_box=0
+CROSSLOG cand t=101910 mate_rating=0.898 self=0.650 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=101910 best_rating=0.000 thr=0.099 type=4 to_box=0
+CROSSLOG cand t=101930 mate_rating=0.904 self=0.650 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=101930 best_rating=0.000 thr=0.099 type=4 to_box=0
+CROSSLOG cand t=101950 mate_rating=0.904 self=0.644 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=101950 best_rating=0.000 thr=0.099 type=4 to_box=0
+CROSSLOG cand t=101970 mate_rating=0.904 self=0.644 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG cand t=101970 mate_rating=0.790 self=0.644 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=101970 best_rating=0.000 thr=0.099 type=4 to_box=0
+CROSSLOG cand t=101990 mate_rating=0.904 self=0.644 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG cand t=101990 mate_rating=0.790 self=0.644 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=101990 best_rating=0.000 thr=0.099 type=4 to_box=0
+CROSSLOG cand t=102010 mate_rating=0.904 self=0.644 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG cand t=102010 mate_rating=0.799 self=0.644 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=102010 best_rating=0.000 thr=0.099 type=4 to_box=0
+CROSSLOG cand t=102030 mate_rating=0.901 self=0.644 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG cand t=102030 mate_rating=0.799 self=0.644 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=102030 best_rating=0.000 thr=0.099 type=4 to_box=0
+CROSSLOG cand t=102050 mate_rating=0.901 self=0.644 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG cand t=102050 mate_rating=0.799 self=0.644 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=102050 best_rating=0.000 thr=0.099 type=4 to_box=0
+CROSSLOG cand t=102200 mate_rating=0.901 self=0.647 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG cand t=102200 mate_rating=0.807 self=0.647 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=102200 best_rating=0.000 thr=0.098 type=4 to_box=0
+CROSSLOG cand t=102210 mate_rating=0.901 self=0.647 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG cand t=102210 mate_rating=0.813 self=0.647 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=102210 best_rating=0.000 thr=0.098 type=4 to_box=0
+CROSSLOG cand t=102230 mate_rating=0.902 self=0.647 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG cand t=102230 mate_rating=0.813 self=0.647 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=102230 best_rating=0.000 thr=0.098 type=4 to_box=0
+CROSSLOG cand t=102250 mate_rating=0.902 self=0.653 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG cand t=102250 mate_rating=0.813 self=0.653 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=102250 best_rating=0.000 thr=0.098 type=4 to_box=0
+CROSSLOG cand t=102270 mate_rating=0.902 self=0.653 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG cand t=102270 mate_rating=0.813 self=0.653 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=102270 best_rating=0.000 thr=0.098 type=4 to_box=0
+CROSSLOG cand t=102290 mate_rating=0.902 self=0.653 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG cand t=102290 mate_rating=0.813 self=0.653 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=102290 best_rating=0.000 thr=0.098 type=4 to_box=0
+CROSSLOG cand t=102600 mate_rating=0.903 self=0.671 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG cand t=102600 mate_rating=0.818 self=0.671 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=102600 best_rating=0.000 thr=0.096 type=4 to_box=0
+CROSSLOG cand t=102610 mate_rating=0.903 self=0.671 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG cand t=102610 mate_rating=0.821 self=0.671 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=102610 best_rating=0.000 thr=0.096 type=4 to_box=0
+CROSSLOG cand t=102630 mate_rating=0.903 self=0.671 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG cand t=102630 mate_rating=0.821 self=0.671 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=102630 best_rating=0.000 thr=0.096 type=4 to_box=0
+CROSSLOG cand t=102650 mate_rating=0.903 self=0.666 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG cand t=102650 mate_rating=0.821 self=0.666 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=102650 best_rating=0.000 thr=0.096 type=4 to_box=0
+CROSSLOG cand t=102670 mate_rating=0.903 self=0.666 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG cand t=102670 mate_rating=0.821 self=0.666 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=102670 best_rating=0.000 thr=0.096 type=4 to_box=0
+CROSSLOG cand t=102690 mate_rating=0.903 self=0.666 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG cand t=102690 mate_rating=0.821 self=0.666 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=102690 best_rating=0.000 thr=0.095 type=4 to_box=0
+CROSSLOG cand t=102710 mate_rating=0.903 self=0.666 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG cand t=102710 mate_rating=0.826 self=0.666 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=102710 best_rating=0.000 thr=0.095 type=4 to_box=0
+CROSSLOG cand t=102730 mate_rating=0.899 self=0.666 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG cand t=102730 mate_rating=0.826 self=0.666 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=102730 best_rating=0.000 thr=0.095 type=4 to_box=0
+CROSSLOG cand t=102750 mate_rating=0.899 self=0.664 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG cand t=102750 mate_rating=0.826 self=0.664 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=102750 best_rating=0.000 thr=0.095 type=4 to_box=0
+CROSSLOG cand t=102770 mate_rating=0.899 self=0.664 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG cand t=102770 mate_rating=0.826 self=0.664 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=102770 best_rating=0.000 thr=0.095 type=4 to_box=0
+CROSSLOG cand t=102790 mate_rating=0.899 self=0.664 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG cand t=102790 mate_rating=0.826 self=0.664 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=102790 best_rating=0.000 thr=0.095 type=4 to_box=0
+CROSSLOG cand t=102810 mate_rating=0.899 self=0.664 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG cand t=102810 mate_rating=0.831 self=0.664 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=102810 best_rating=0.000 thr=0.095 type=4 to_box=0
+CROSSLOG cand t=102830 mate_rating=0.899 self=0.664 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG cand t=102830 mate_rating=0.831 self=0.664 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=102830 best_rating=0.000 thr=0.095 type=4 to_box=0
+CROSSLOG cand t=102840 mate_rating=0.899 self=0.664 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG cand t=102840 mate_rating=0.831 self=0.664 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=102840 best_rating=0.000 thr=0.095 type=4 to_box=0
+CROSSLOG cand t=102850 mate_rating=0.899 self=0.662 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG cand t=102850 mate_rating=0.831 self=0.662 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=102850 best_rating=0.000 thr=0.094 type=4 to_box=0
+CROSSLOG cand t=102870 mate_rating=0.899 self=0.662 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG cand t=102870 mate_rating=0.831 self=0.662 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=102870 best_rating=0.000 thr=0.094 type=4 to_box=0
+CROSSLOG cand t=102890 mate_rating=0.899 self=0.662 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG cand t=102890 mate_rating=0.831 self=0.662 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=102890 best_rating=0.000 thr=0.094 type=4 to_box=0
+CROSSLOG cand t=102910 mate_rating=0.899 self=0.662 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG cand t=102910 mate_rating=0.836 self=0.662 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=102910 best_rating=0.000 thr=0.094 type=4 to_box=0
+CROSSLOG cand t=102930 mate_rating=0.895 self=0.662 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG cand t=102930 mate_rating=0.836 self=0.662 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=102930 best_rating=0.000 thr=0.094 type=4 to_box=0
+CROSSLOG cand t=102950 mate_rating=0.895 self=0.659 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG cand t=102950 mate_rating=0.836 self=0.659 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=102950 best_rating=0.000 thr=0.094 type=4 to_box=0
+CROSSLOG cand t=103090 mate_rating=0.886 self=0.656 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG cand t=103090 mate_rating=0.845 self=0.656 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=103090 best_rating=0.000 thr=0.093 type=4 to_box=0
+CROSSLOG cand t=103110 mate_rating=0.886 self=0.656 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG cand t=103110 mate_rating=0.852 self=0.656 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=103110 best_rating=0.000 thr=0.093 type=4 to_box=0
+CROSSLOG cand t=103130 mate_rating=0.882 self=0.656 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG cand t=103130 mate_rating=0.852 self=0.656 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=103130 best_rating=0.000 thr=0.092 type=4 to_box=0
+CROSSLOG cand t=103150 mate_rating=0.882 self=0.656 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG cand t=103150 mate_rating=0.852 self=0.656 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=103150 best_rating=0.000 thr=0.092 type=4 to_box=0
+CROSSLOG cand t=103170 mate_rating=0.882 self=0.656 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG cand t=103170 mate_rating=0.852 self=0.656 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=103170 best_rating=0.000 thr=0.092 type=4 to_box=0
+CROSSLOG cand t=103190 mate_rating=0.882 self=0.656 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG cand t=103190 mate_rating=0.852 self=0.656 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=103190 best_rating=0.000 thr=0.092 type=4 to_box=0
+CROSSLOG cand t=103210 mate_rating=0.882 self=0.656 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG cand t=103210 mate_rating=0.863 self=0.656 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=103210 best_rating=0.000 thr=0.092 type=4 to_box=0
+CROSSLOG cand t=103230 mate_rating=0.875 self=0.656 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG cand t=103230 mate_rating=0.863 self=0.656 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=103230 best_rating=0.000 thr=0.092 type=4 to_box=0
+CROSSLOG cand t=103370 mate_rating=0.868 self=0.664 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG cand t=103370 mate_rating=0.876 self=0.664 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=103370 best_rating=0.000 thr=0.090 type=4 to_box=0
+CROSSLOG cand t=103390 mate_rating=0.868 self=0.664 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG cand t=103390 mate_rating=0.876 self=0.664 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=103390 best_rating=0.000 thr=0.090 type=4 to_box=0
+CROSSLOG cand t=103410 mate_rating=0.868 self=0.664 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG cand t=103410 mate_rating=0.888 self=0.664 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=103410 best_rating=0.000 thr=0.090 type=4 to_box=0
+CROSSLOG cand t=46180 mate_rating=0.732 self=0.698 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=46180 best_rating=0.000 thr=0.091 type=4 to_box=0
+CROSSLOG cand t=45020 mate_rating=0.758 self=0.663 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=45020 best_rating=0.000 thr=0.098 type=4 to_box=0
+CROSSLOG cand t=45040 mate_rating=0.758 self=0.663 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=45040 best_rating=0.000 thr=0.098 type=4 to_box=0
+CROSSLOG cand t=45060 mate_rating=0.758 self=0.665 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=45060 best_rating=0.000 thr=0.098 type=4 to_box=0
+CROSSLOG cand t=45080 mate_rating=0.758 self=0.665 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=45080 best_rating=0.000 thr=0.098 type=4 to_box=0
+CROSSLOG cand t=45100 mate_rating=0.758 self=0.665 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=45100 best_rating=0.000 thr=0.098 type=4 to_box=0
+CROSSLOG cand t=45120 mate_rating=0.767 self=0.665 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=45120 best_rating=0.000 thr=0.098 type=4 to_box=0
+CROSSLOG cand t=45140 mate_rating=0.767 self=0.665 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=45140 best_rating=0.000 thr=0.098 type=4 to_box=0
+CROSSLOG cand t=45150 mate_rating=0.767 self=0.665 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=45150 best_rating=0.000 thr=0.098 type=4 to_box=0
+CROSSLOG cand t=45160 mate_rating=0.767 self=0.668 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=45160 best_rating=0.000 thr=0.098 type=4 to_box=0
+CROSSLOG cand t=45180 mate_rating=0.767 self=0.668 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=45180 best_rating=0.000 thr=0.098 type=4 to_box=0
+CROSSLOG cand t=45200 mate_rating=0.767 self=0.668 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=45200 best_rating=0.000 thr=0.097 type=4 to_box=0
+CROSSLOG cand t=45220 mate_rating=0.775 self=0.668 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=45220 best_rating=0.000 thr=0.097 type=4 to_box=0
+CROSSLOG cand t=45240 mate_rating=0.775 self=0.668 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=45240 best_rating=0.000 thr=0.097 type=4 to_box=0
+CROSSLOG cand t=45260 mate_rating=0.775 self=0.671 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=45260 best_rating=0.000 thr=0.097 type=4 to_box=0
+CROSSLOG cand t=45280 mate_rating=0.775 self=0.671 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=45280 best_rating=0.000 thr=0.097 type=4 to_box=0
+CROSSLOG cand t=45300 mate_rating=0.775 self=0.671 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=45300 best_rating=0.000 thr=0.097 type=4 to_box=0
+CROSSLOG cand t=45320 mate_rating=0.784 self=0.671 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=45320 best_rating=0.000 thr=0.097 type=4 to_box=0
+CROSSLOG cand t=45340 mate_rating=0.784 self=0.671 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=45340 best_rating=0.000 thr=0.097 type=4 to_box=0
+CROSSLOG cand t=45360 mate_rating=0.784 self=0.674 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=45360 best_rating=0.000 thr=0.097 type=4 to_box=0
+CROSSLOG cand t=45380 mate_rating=0.784 self=0.674 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=45380 best_rating=0.000 thr=0.097 type=4 to_box=0
+CROSSLOG cand t=45400 mate_rating=0.784 self=0.674 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=45400 best_rating=0.000 thr=0.097 type=4 to_box=0
+CROSSLOG cand t=45540 mate_rating=0.801 self=0.675 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=45540 best_rating=0.000 thr=0.096 type=4 to_box=0
+CROSSLOG cand t=45560 mate_rating=0.801 self=0.674 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=45560 best_rating=0.000 thr=0.096 type=4 to_box=0
+CROSSLOG cand t=45580 mate_rating=0.801 self=0.674 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=45580 best_rating=0.000 thr=0.095 type=4 to_box=0
+CROSSLOG cand t=45600 mate_rating=0.801 self=0.674 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=45600 best_rating=0.000 thr=0.095 type=4 to_box=0
+CROSSLOG cand t=45620 mate_rating=0.810 self=0.674 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=45620 best_rating=0.000 thr=0.095 type=4 to_box=0
+CROSSLOG cand t=45640 mate_rating=0.810 self=0.674 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=45640 best_rating=0.000 thr=0.095 type=4 to_box=0
+CROSSLOG cand t=45660 mate_rating=0.810 self=0.676 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=45660 best_rating=0.000 thr=0.095 type=4 to_box=0
+CROSSLOG cand t=45680 mate_rating=0.810 self=0.676 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=45680 best_rating=0.000 thr=0.095 type=4 to_box=0
+CROSSLOG cand t=45700 mate_rating=0.810 self=0.676 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=45700 best_rating=0.000 thr=0.095 type=4 to_box=0
+CROSSLOG cand t=45720 mate_rating=0.819 self=0.676 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=45720 best_rating=0.000 thr=0.095 type=4 to_box=0
+CROSSLOG cand t=45930 mate_rating=0.836 self=0.678 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=45930 best_rating=0.000 thr=0.093 type=4 to_box=0
+CROSSLOG cand t=45940 mate_rating=0.836 self=0.678 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=45940 best_rating=0.000 thr=0.093 type=4 to_box=0
+CROSSLOG cand t=45960 mate_rating=0.836 self=0.683 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=45960 best_rating=0.000 thr=0.093 type=4 to_box=0
+CROSSLOG cand t=45980 mate_rating=0.836 self=0.683 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=45980 best_rating=0.000 thr=0.093 type=4 to_box=0
+CROSSLOG cand t=46000 mate_rating=0.836 self=0.683 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=46000 best_rating=0.000 thr=0.093 type=4 to_box=0
+CROSSLOG cand t=82790 mate_rating=0.798 self=0.525 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=82790 best_rating=0.000 thr=0.090 type=4 to_box=0
+CROSSLOG cand t=82810 mate_rating=0.807 self=0.525 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=82810 best_rating=0.000 thr=0.090 type=4 to_box=0
+CROSSLOG cand t=82830 mate_rating=0.807 self=0.525 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=82830 best_rating=0.000 thr=0.089 type=4 to_box=0
+CROSSLOG cand t=82850 mate_rating=0.807 self=0.525 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=82850 best_rating=0.000 thr=0.089 type=4 to_box=0
+CROSSLOG cand t=82870 mate_rating=0.807 self=0.525 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=82870 best_rating=0.000 thr=0.089 type=4 to_box=0
+CROSSLOG cand t=82890 mate_rating=0.807 self=0.524 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=82890 best_rating=0.000 thr=0.089 type=4 to_box=0
+CROSSLOG cand t=82910 mate_rating=0.815 self=0.524 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=82910 best_rating=0.000 thr=0.089 type=4 to_box=0
+CROSSLOG cand t=82930 mate_rating=0.815 self=0.524 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=82930 best_rating=0.000 thr=0.088 type=4 to_box=0
+CROSSLOG cand t=82950 mate_rating=0.815 self=0.524 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=82950 best_rating=0.000 thr=0.088 type=4 to_box=0
+CROSSLOG cand t=82970 mate_rating=0.815 self=0.524 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=82970 best_rating=0.000 thr=0.088 type=4 to_box=0
+CROSSLOG cand t=82990 mate_rating=0.815 self=0.524 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=82990 best_rating=0.000 thr=0.088 type=4 to_box=0
+CROSSLOG cand t=83010 mate_rating=0.824 self=0.524 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=83010 best_rating=0.000 thr=0.088 type=4 to_box=0
+CROSSLOG cand t=83030 mate_rating=0.824 self=0.524 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=83030 best_rating=0.000 thr=0.087 type=4 to_box=0
+CROSSLOG cand t=83050 mate_rating=0.824 self=0.524 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=83050 best_rating=0.000 thr=0.087 type=4 to_box=0
+CROSSLOG cand t=83070 mate_rating=0.824 self=0.524 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=83070 best_rating=0.000 thr=0.087 type=4 to_box=0
+CROSSLOG cand t=83090 mate_rating=0.824 self=0.524 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=83090 best_rating=0.000 thr=0.087 type=4 to_box=0
+CROSSLOG cand t=84410 mate_rating=0.891 self=0.545 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=84410 best_rating=0.000 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=84430 mate_rating=0.891 self=0.545 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=84430 best_rating=0.000 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=84440 mate_rating=0.891 self=0.545 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=84440 best_rating=0.000 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=84470 mate_rating=0.891 self=0.545 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=84470 best_rating=0.000 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=84500 mate_rating=0.891 self=0.551 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=84500 best_rating=0.000 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=84530 mate_rating=0.888 self=0.551 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=84530 best_rating=0.000 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=84560 mate_rating=0.888 self=0.551 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=84560 best_rating=0.000 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=81810 mate_rating=0.710 self=0.652 thr=0.030 gate=1 short=0.000 long=0.130 high=0.000 high_nopen=0.000
+CROSSLOG pick t=81810 best_rating=0.000 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=81840 mate_rating=0.710 self=0.652 thr=0.030 gate=1 short=0.000 long=0.126 high=0.000 high_nopen=0.000
+CROSSLOG pick t=81840 best_rating=0.000 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=81870 mate_rating=0.710 self=0.653 thr=0.030 gate=1 short=0.000 long=0.129 high=0.000 high_nopen=0.000
+CROSSLOG pick t=81870 best_rating=0.000 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=81900 mate_rating=0.710 self=0.653 thr=0.030 gate=1 short=0.046 long=0.206 high=0.000 high_nopen=0.000
+CROSSLOG pick t=81900 best_rating=0.000 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=81940 mate_rating=0.708 self=0.653 thr=0.030 gate=1 short=0.000 long=0.218 high=0.000 high_nopen=0.000
+CROSSLOG pick t=81940 best_rating=0.000 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=81960 mate_rating=0.708 self=0.655 thr=0.030 gate=1 short=0.074 long=0.231 high=0.000 high_nopen=0.000
+CROSSLOG pick t=81960 best_rating=0.000 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=81980 mate_rating=0.708 self=0.655 thr=0.030 gate=1 short=0.084 long=0.240 high=0.000 high_nopen=0.000
+CROSSLOG pick t=81980 best_rating=0.000 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=82000 mate_rating=0.708 self=0.655 thr=0.030 gate=1 short=0.000 long=0.260 high=0.000 high_nopen=0.000
+CROSSLOG pick t=82000 best_rating=0.000 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=82020 mate_rating=0.706 self=0.655 thr=0.030 gate=1 short=0.000 long=0.265 high=0.000 high_nopen=0.000
+CROSSLOG pick t=82020 best_rating=0.000 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=82040 mate_rating=0.706 self=0.655 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=82040 best_rating=0.000 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=82060 mate_rating=0.706 self=0.656 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=82060 best_rating=0.000 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=82080 mate_rating=0.706 self=0.656 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=82080 best_rating=0.000 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=82100 mate_rating=0.706 self=0.656 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=82100 best_rating=0.000 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=82120 mate_rating=0.700 self=0.656 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=82120 best_rating=0.000 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=82140 mate_rating=0.700 self=0.656 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=82140 best_rating=0.000 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=82160 mate_rating=0.700 self=0.658 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=82160 best_rating=0.000 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=82180 mate_rating=0.700 self=0.658 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=82180 best_rating=0.000 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=82200 mate_rating=0.700 self=0.658 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=82200 best_rating=0.000 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=82220 mate_rating=0.704 self=0.658 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=82220 best_rating=0.000 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=82240 mate_rating=0.704 self=0.658 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=82240 best_rating=0.000 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=82440 mate_rating=0.713 self=0.661 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=82440 best_rating=0.000 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=82460 mate_rating=0.713 self=0.664 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=82460 best_rating=0.000 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=82480 mate_rating=0.713 self=0.664 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=82480 best_rating=0.000 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=82500 mate_rating=0.713 self=0.664 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=82500 best_rating=0.000 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=82520 mate_rating=0.717 self=0.664 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=82520 best_rating=0.000 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=82540 mate_rating=0.717 self=0.664 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=82540 best_rating=0.000 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=82560 mate_rating=0.717 self=0.666 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=82560 best_rating=0.000 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=82580 mate_rating=0.717 self=0.666 thr=0.030 gate=1 short=0.000 long=0.000 high=0.600 high_nopen=1.000
+CROSSLOG pick t=82580 best_rating=0.245 thr=0.100 type=6 to_box=1
+CROSSLOG cand t=81810 mate_rating=0.710 self=0.652 thr=0.030 gate=1 short=0.000 long=0.130 high=0.000 high_nopen=0.000
+CROSSLOG pick t=81810 best_rating=0.000 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=81840 mate_rating=0.710 self=0.652 thr=0.030 gate=1 short=0.000 long=0.126 high=0.000 high_nopen=0.000
+CROSSLOG pick t=81840 best_rating=0.000 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=81870 mate_rating=0.710 self=0.653 thr=0.030 gate=1 short=0.000 long=0.129 high=0.000 high_nopen=0.000
+CROSSLOG pick t=81870 best_rating=0.000 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=81900 mate_rating=0.710 self=0.653 thr=0.030 gate=1 short=0.046 long=0.206 high=0.000 high_nopen=0.000
+CROSSLOG pick t=81900 best_rating=0.000 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=81940 mate_rating=0.708 self=0.653 thr=0.030 gate=1 short=0.000 long=0.218 high=0.000 high_nopen=0.000
+CROSSLOG pick t=81940 best_rating=0.000 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=81960 mate_rating=0.708 self=0.655 thr=0.030 gate=1 short=0.074 long=0.231 high=0.000 high_nopen=0.000
+CROSSLOG pick t=81960 best_rating=0.000 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=81980 mate_rating=0.708 self=0.655 thr=0.030 gate=1 short=0.084 long=0.240 high=0.000 high_nopen=0.000
+CROSSLOG pick t=81980 best_rating=0.000 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=82000 mate_rating=0.708 self=0.655 thr=0.030 gate=1 short=0.000 long=0.260 high=0.000 high_nopen=0.000
+CROSSLOG pick t=82000 best_rating=0.000 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=82020 mate_rating=0.706 self=0.655 thr=0.030 gate=1 short=0.000 long=0.265 high=0.000 high_nopen=0.000
+CROSSLOG pick t=82020 best_rating=0.000 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=82040 mate_rating=0.706 self=0.655 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=82040 best_rating=0.000 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=82060 mate_rating=0.706 self=0.656 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=82060 best_rating=0.000 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=82080 mate_rating=0.706 self=0.656 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=82080 best_rating=0.000 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=82100 mate_rating=0.706 self=0.656 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=82100 best_rating=0.000 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=82120 mate_rating=0.700 self=0.656 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=82120 best_rating=0.000 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=82140 mate_rating=0.700 self=0.656 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=82140 best_rating=0.000 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=82160 mate_rating=0.700 self=0.658 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=82160 best_rating=0.000 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=82180 mate_rating=0.700 self=0.658 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=82180 best_rating=0.000 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=82200 mate_rating=0.700 self=0.658 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=82200 best_rating=0.000 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=82220 mate_rating=0.704 self=0.658 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=82220 best_rating=0.000 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=82240 mate_rating=0.704 self=0.658 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=82240 best_rating=0.000 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=82440 mate_rating=0.713 self=0.661 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=82440 best_rating=0.000 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=82460 mate_rating=0.713 self=0.664 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=82460 best_rating=0.000 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=82480 mate_rating=0.713 self=0.664 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=82480 best_rating=0.000 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=82500 mate_rating=0.713 self=0.664 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=82500 best_rating=0.000 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=82520 mate_rating=0.717 self=0.664 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=82520 best_rating=0.000 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=82540 mate_rating=0.717 self=0.664 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=82540 best_rating=0.000 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=82560 mate_rating=0.717 self=0.666 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=82560 best_rating=0.000 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=82580 mate_rating=0.717 self=0.666 thr=0.030 gate=1 short=0.000 long=0.000 high=0.600 high_nopen=1.000
+CROSSLOG pick t=82580 best_rating=0.245 thr=0.100 type=6 to_box=1
+CROSSLOG cand t=211850 mate_rating=0.718 self=0.662 thr=0.030 gate=1 short=0.184 long=0.150 high=0.000 high_nopen=0.000
+CROSSLOG pick t=211850 best_rating=0.083 thr=0.081 type=4 to_box=1
+CROSSLOG cand t=209350 mate_rating=0.752 self=0.644 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=209350 best_rating=0.000 thr=0.099 type=4 to_box=0
+CROSSLOG cand t=209370 mate_rating=0.752 self=0.644 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=209370 best_rating=0.000 thr=0.099 type=4 to_box=0
+CROSSLOG cand t=209390 mate_rating=0.752 self=0.644 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=209390 best_rating=0.000 thr=0.099 type=4 to_box=0
+CROSSLOG cand t=209410 mate_rating=0.758 self=0.644 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=209410 best_rating=0.000 thr=0.099 type=4 to_box=0
+CROSSLOG cand t=209430 mate_rating=0.758 self=0.644 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=209430 best_rating=0.000 thr=0.099 type=4 to_box=0
+CROSSLOG cand t=209450 mate_rating=0.758 self=0.645 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=209450 best_rating=0.000 thr=0.099 type=4 to_box=0
+CROSSLOG cand t=209470 mate_rating=0.758 self=0.645 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=209470 best_rating=0.000 thr=0.099 type=4 to_box=0
+CROSSLOG cand t=209490 mate_rating=0.758 self=0.645 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=209490 best_rating=0.000 thr=0.099 type=4 to_box=0
+CROSSLOG cand t=209510 mate_rating=0.766 self=0.645 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=209510 best_rating=0.000 thr=0.099 type=4 to_box=0
+CROSSLOG cand t=209530 mate_rating=0.766 self=0.645 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=209530 best_rating=0.000 thr=0.099 type=4 to_box=0
+CROSSLOG cand t=209550 mate_rating=0.766 self=0.646 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=209550 best_rating=0.000 thr=0.099 type=4 to_box=0
+CROSSLOG cand t=209570 mate_rating=0.766 self=0.646 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=209570 best_rating=0.000 thr=0.099 type=4 to_box=0
+CROSSLOG cand t=209950 mate_rating=0.795 self=0.647 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=209950 best_rating=0.000 thr=0.097 type=4 to_box=0
+CROSSLOG cand t=209970 mate_rating=0.795 self=0.647 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=209970 best_rating=0.000 thr=0.097 type=4 to_box=0
+CROSSLOG cand t=209990 mate_rating=0.795 self=0.647 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=209990 best_rating=0.000 thr=0.097 type=4 to_box=0
+CROSSLOG cand t=210010 mate_rating=0.804 self=0.647 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=210010 best_rating=0.000 thr=0.097 type=4 to_box=0
+CROSSLOG cand t=210220 mate_rating=0.821 self=0.648 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=210220 best_rating=0.000 thr=0.096 type=4 to_box=0
+CROSSLOG cand t=210230 mate_rating=0.821 self=0.648 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=210230 best_rating=0.000 thr=0.096 type=4 to_box=0
+CROSSLOG cand t=210250 mate_rating=0.821 self=0.649 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=210250 best_rating=0.000 thr=0.096 type=4 to_box=0
+CROSSLOG cand t=210270 mate_rating=0.821 self=0.649 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=210270 best_rating=0.000 thr=0.096 type=4 to_box=0
+CROSSLOG cand t=210290 mate_rating=0.821 self=0.649 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=210290 best_rating=0.000 thr=0.095 type=4 to_box=0
+CROSSLOG cand t=210310 mate_rating=0.826 self=0.649 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=210310 best_rating=0.000 thr=0.095 type=4 to_box=0
+CROSSLOG cand t=210330 mate_rating=0.826 self=0.649 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=210330 best_rating=0.000 thr=0.095 type=4 to_box=0
+CROSSLOG cand t=210350 mate_rating=0.826 self=0.650 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=210350 best_rating=0.000 thr=0.095 type=4 to_box=0
+CROSSLOG cand t=210370 mate_rating=0.826 self=0.650 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=210370 best_rating=0.000 thr=0.095 type=4 to_box=0
+CROSSLOG cand t=210390 mate_rating=0.826 self=0.650 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=210390 best_rating=0.000 thr=0.095 type=4 to_box=0
+CROSSLOG cand t=210410 mate_rating=0.834 self=0.650 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=210410 best_rating=0.000 thr=0.095 type=4 to_box=0
+CROSSLOG cand t=210430 mate_rating=0.834 self=0.650 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=210430 best_rating=0.000 thr=0.095 type=4 to_box=0
+CROSSLOG cand t=210450 mate_rating=0.834 self=0.651 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=210450 best_rating=0.000 thr=0.094 type=4 to_box=0
+CROSSLOG cand t=210470 mate_rating=0.834 self=0.651 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=210470 best_rating=0.000 thr=0.094 type=4 to_box=0
+CROSSLOG cand t=210490 mate_rating=0.834 self=0.651 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=210490 best_rating=0.000 thr=0.094 type=4 to_box=0
+CROSSLOG cand t=210510 mate_rating=0.843 self=0.651 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=210510 best_rating=0.000 thr=0.094 type=4 to_box=0
+CROSSLOG cand t=210530 mate_rating=0.843 self=0.651 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=210530 best_rating=0.000 thr=0.094 type=4 to_box=0
+CROSSLOG cand t=210550 mate_rating=0.843 self=0.654 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=210550 best_rating=0.000 thr=0.094 type=4 to_box=0
+CROSSLOG cand t=210690 mate_rating=0.851 self=0.659 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=210690 best_rating=0.000 thr=0.093 type=4 to_box=0
+CROSSLOG cand t=210710 mate_rating=0.859 self=0.659 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=210710 best_rating=0.000 thr=0.093 type=4 to_box=0
+CROSSLOG cand t=210730 mate_rating=0.859 self=0.659 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=210730 best_rating=0.000 thr=0.092 type=4 to_box=0
+CROSSLOG cand t=210750 mate_rating=0.859 self=0.666 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=210750 best_rating=0.000 thr=0.092 type=4 to_box=0
+CROSSLOG cand t=210770 mate_rating=0.859 self=0.666 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=210770 best_rating=0.000 thr=0.092 type=4 to_box=0
+CROSSLOG cand t=210790 mate_rating=0.859 self=0.666 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=210790 best_rating=0.000 thr=0.092 type=4 to_box=0
+CROSSLOG cand t=210810 mate_rating=0.868 self=0.666 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=210810 best_rating=0.000 thr=0.092 type=4 to_box=0
+CROSSLOG cand t=210830 mate_rating=0.868 self=0.666 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=210830 best_rating=0.000 thr=0.092 type=4 to_box=0
+CROSSLOG cand t=210850 mate_rating=0.868 self=0.667 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=210850 best_rating=0.000 thr=0.092 type=4 to_box=0
+CROSSLOG cand t=210870 mate_rating=0.868 self=0.667 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=210870 best_rating=0.000 thr=0.091 type=4 to_box=0
+CROSSLOG cand t=210890 mate_rating=0.868 self=0.667 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=210890 best_rating=0.000 thr=0.091 type=4 to_box=0
+CROSSLOG cand t=210910 mate_rating=0.875 self=0.667 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=210910 best_rating=0.000 thr=0.091 type=4 to_box=0
+CROSSLOG cand t=210930 mate_rating=0.875 self=0.667 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=210930 best_rating=0.000 thr=0.091 type=4 to_box=0
+CROSSLOG cand t=210950 mate_rating=0.875 self=0.670 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=210950 best_rating=0.000 thr=0.091 type=4 to_box=0
+CROSSLOG cand t=210970 mate_rating=0.875 self=0.670 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=210970 best_rating=0.000 thr=0.090 type=4 to_box=0
+CROSSLOG cand t=210990 mate_rating=0.875 self=0.670 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=210990 best_rating=0.000 thr=0.090 type=4 to_box=0
+CROSSLOG cand t=211010 mate_rating=0.877 self=0.670 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=211010 best_rating=0.000 thr=0.090 type=4 to_box=0
+CROSSLOG cand t=211030 mate_rating=0.877 self=0.670 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=211030 best_rating=0.000 thr=0.090 type=4 to_box=0
+CROSSLOG cand t=211050 mate_rating=0.877 self=0.670 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=211050 best_rating=0.000 thr=0.090 type=4 to_box=0
+CROSSLOG cand t=211070 mate_rating=0.877 self=0.670 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=211070 best_rating=0.000 thr=0.090 type=4 to_box=0
+CROSSLOG cand t=211090 mate_rating=0.877 self=0.670 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=211090 best_rating=0.000 thr=0.089 type=4 to_box=0
+CROSSLOG cand t=211110 mate_rating=0.875 self=0.670 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=211110 best_rating=0.000 thr=0.089 type=4 to_box=0
+CROSSLOG cand t=211130 mate_rating=0.875 self=0.670 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=211130 best_rating=0.000 thr=0.089 type=4 to_box=0
+CROSSLOG cand t=211150 mate_rating=0.875 self=0.669 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=211150 best_rating=0.000 thr=0.089 type=4 to_box=0
+CROSSLOG cand t=211170 mate_rating=0.875 self=0.669 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=211170 best_rating=0.000 thr=0.089 type=4 to_box=0
+CROSSLOG cand t=211190 mate_rating=0.875 self=0.669 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=211190 best_rating=0.000 thr=0.088 type=4 to_box=0
+CROSSLOG cand t=211210 mate_rating=0.871 self=0.669 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=211210 best_rating=0.000 thr=0.088 type=4 to_box=0
+CROSSLOG cand t=211350 mate_rating=0.866 self=0.668 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=211350 best_rating=0.000 thr=0.087 type=4 to_box=0
+CROSSLOG cand t=211370 mate_rating=0.866 self=0.668 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=211370 best_rating=0.000 thr=0.087 type=4 to_box=0
+CROSSLOG cand t=211390 mate_rating=0.866 self=0.668 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=211390 best_rating=0.000 thr=0.086 type=4 to_box=0
+CROSSLOG cand t=211410 mate_rating=0.861 self=0.668 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=211410 best_rating=0.000 thr=0.086 type=4 to_box=0
+CROSSLOG cand t=211430 mate_rating=0.861 self=0.668 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=211430 best_rating=0.000 thr=0.086 type=4 to_box=0
+CROSSLOG cand t=211450 mate_rating=0.861 self=0.670 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=211450 best_rating=0.000 thr=0.086 type=4 to_box=0
+CROSSLOG cand t=211470 mate_rating=0.861 self=0.670 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=211470 best_rating=0.000 thr=0.086 type=4 to_box=0
+CROSSLOG cand t=211490 mate_rating=0.861 self=0.670 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=211490 best_rating=0.000 thr=0.085 type=4 to_box=0
+CROSSLOG cand t=211510 mate_rating=0.855 self=0.670 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=211510 best_rating=0.000 thr=0.085 type=4 to_box=0
+CROSSLOG cand t=211530 mate_rating=0.855 self=0.670 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=211530 best_rating=0.000 thr=0.085 type=4 to_box=0
+CROSSLOG cand t=211550 mate_rating=0.855 self=0.673 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=211550 best_rating=0.000 thr=0.085 type=4 to_box=0
+CROSSLOG cand t=211570 mate_rating=0.855 self=0.673 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=211570 best_rating=0.000 thr=0.085 type=4 to_box=0
+CROSSLOG cand t=211590 mate_rating=0.855 self=0.673 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=211590 best_rating=0.000 thr=0.084 type=4 to_box=0
+CROSSLOG cand t=211610 mate_rating=0.849 self=0.673 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=211610 best_rating=0.000 thr=0.084 type=4 to_box=0
+CROSSLOG cand t=211630 mate_rating=0.849 self=0.673 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=211630 best_rating=0.000 thr=0.084 type=4 to_box=0
+CROSSLOG cand t=211650 mate_rating=0.849 self=0.669 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=211650 best_rating=0.000 thr=0.084 type=4 to_box=0
+CROSSLOG cand t=211670 mate_rating=0.849 self=0.669 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=211670 best_rating=0.000 thr=0.083 type=4 to_box=0
+CROSSLOG cand t=211820 mate_rating=0.837 self=0.665 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=211820 best_rating=0.000 thr=0.082 type=4 to_box=0
+CROSSLOG cand t=211830 mate_rating=0.837 self=0.665 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=211830 best_rating=0.000 thr=0.082 type=4 to_box=0
+CROSSLOG cand t=211850 mate_rating=0.837 self=0.662 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=211850 best_rating=0.000 thr=0.081 type=4 to_box=0
+CROSSLOG cand t=211870 mate_rating=0.837 self=0.662 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=211870 best_rating=0.000 thr=0.081 type=4 to_box=0
+CROSSLOG cand t=211890 mate_rating=0.837 self=0.662 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=211890 best_rating=0.000 thr=0.081 type=4 to_box=0
+CROSSLOG cand t=211910 mate_rating=0.834 self=0.662 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=211910 best_rating=0.000 thr=0.081 type=4 to_box=0
+CROSSLOG cand t=211930 mate_rating=0.834 self=0.662 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=211930 best_rating=0.000 thr=0.080 type=4 to_box=0
+CROSSLOG cand t=211950 mate_rating=0.834 self=0.663 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=211950 best_rating=0.000 thr=0.080 type=4 to_box=0
+CROSSLOG cand t=211970 mate_rating=0.834 self=0.663 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=211970 best_rating=0.000 thr=0.080 type=4 to_box=0
+CROSSLOG cand t=211990 mate_rating=0.834 self=0.663 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=211990 best_rating=0.000 thr=0.080 type=4 to_box=0
+CROSSLOG cand t=212010 mate_rating=0.833 self=0.663 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=212010 best_rating=0.000 thr=0.079 type=4 to_box=0
+CROSSLOG cand t=212030 mate_rating=0.833 self=0.663 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=212030 best_rating=0.000 thr=0.079 type=4 to_box=0
+CROSSLOG cand t=212050 mate_rating=0.833 self=0.664 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=212050 best_rating=0.000 thr=0.079 type=4 to_box=0
+CROSSLOG cand t=212070 mate_rating=0.833 self=0.664 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=212070 best_rating=0.000 thr=0.078 type=4 to_box=0
+CROSSLOG cand t=54960 mate_rating=0.784 self=0.632 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=54960 best_rating=0.000 thr=0.089 type=4 to_box=0
+CROSSLOG cand t=54970 mate_rating=0.784 self=0.632 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=54970 best_rating=0.000 thr=0.089 type=4 to_box=0
+CROSSLOG cand t=54990 mate_rating=0.784 self=0.632 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=54990 best_rating=0.000 thr=0.089 type=4 to_box=0
+CROSSLOG cand t=304640 mate_rating=0.678 self=0.634 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=304640 best_rating=0.000 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=304650 mate_rating=0.678 self=0.634 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=304650 best_rating=0.000 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=304680 mate_rating=0.678 self=0.634 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=304680 best_rating=0.000 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=304710 mate_rating=0.678 self=0.638 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=304710 best_rating=0.000 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=304740 mate_rating=0.679 self=0.638 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=304740 best_rating=0.000 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=304770 mate_rating=0.679 self=0.638 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=304770 best_rating=0.000 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=304800 mate_rating=0.679 self=0.642 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=304800 best_rating=0.000 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=304830 mate_rating=0.679 self=0.642 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=304830 best_rating=0.000 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=304860 mate_rating=0.679 self=0.642 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=304860 best_rating=0.000 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=304880 mate_rating=0.679 self=0.642 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=304880 best_rating=0.000 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=304890 mate_rating=0.679 self=0.647 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=304890 best_rating=0.000 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=304920 mate_rating=0.679 self=0.647 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=304920 best_rating=0.000 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=304950 mate_rating=0.686 self=0.647 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=304950 best_rating=0.000 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=304980 mate_rating=0.686 self=0.647 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=304980 best_rating=0.000 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=305010 mate_rating=0.686 self=0.653 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=305010 best_rating=0.000 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=305040 mate_rating=0.694 self=0.653 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=305040 best_rating=0.000 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=305060 mate_rating=0.694 self=0.653 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=305060 best_rating=0.000 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=305080 mate_rating=0.694 self=0.653 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=305080 best_rating=0.000 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=305100 mate_rating=0.694 self=0.659 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=305100 best_rating=0.000 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=305120 mate_rating=0.694 self=0.659 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=305120 best_rating=0.000 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=305140 mate_rating=0.698 self=0.659 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=305140 best_rating=0.000 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=305160 mate_rating=0.698 self=0.659 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=305160 best_rating=0.000 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=305180 mate_rating=0.698 self=0.659 thr=0.030 gate=1 short=0.000 long=0.238 high=0.000 high_nopen=0.000
+CROSSLOG pick t=305180 best_rating=0.000 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=305200 mate_rating=0.698 self=0.663 thr=0.030 gate=1 short=0.000 long=0.185 high=0.000 high_nopen=0.000
+CROSSLOG pick t=305200 best_rating=0.000 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=305220 mate_rating=0.698 self=0.663 thr=0.030 gate=1 short=0.000 long=0.178 high=0.000 high_nopen=0.000
+CROSSLOG pick t=305220 best_rating=0.000 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=305240 mate_rating=0.703 self=0.663 thr=0.030 gate=1 short=0.000 long=0.171 high=0.000 high_nopen=0.000
+CROSSLOG pick t=305240 best_rating=0.000 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=305260 mate_rating=0.703 self=0.663 thr=0.030 gate=1 short=0.000 long=0.163 high=0.000 high_nopen=0.000
+CROSSLOG pick t=305260 best_rating=0.000 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=305280 mate_rating=0.703 self=0.663 thr=0.030 gate=1 short=0.000 long=0.155 high=0.000 high_nopen=0.000
+CROSSLOG pick t=305280 best_rating=0.000 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=305300 mate_rating=0.703 self=0.666 thr=0.030 gate=1 short=0.000 long=0.132 high=0.000 high_nopen=0.000
+CROSSLOG pick t=305300 best_rating=0.000 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=305320 mate_rating=0.703 self=0.666 thr=0.030 gate=1 short=0.000 long=0.127 high=0.000 high_nopen=0.000
+CROSSLOG pick t=305320 best_rating=0.000 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=305570 mate_rating=0.718 self=0.669 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=305570 best_rating=0.000 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=305580 mate_rating=0.718 self=0.669 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=305580 best_rating=0.000 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=305600 mate_rating=0.718 self=0.669 thr=0.030 gate=1 short=0.000 long=0.000 high=0.600 high_nopen=1.000
+CROSSLOG pick t=305600 best_rating=0.240 thr=0.100 type=6 to_box=1
+CROSSLOG cand t=304640 mate_rating=0.678 self=0.634 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=304640 best_rating=0.000 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=304650 mate_rating=0.678 self=0.634 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=304650 best_rating=0.000 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=304680 mate_rating=0.678 self=0.634 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=304680 best_rating=0.000 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=304710 mate_rating=0.678 self=0.638 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=304710 best_rating=0.000 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=304740 mate_rating=0.679 self=0.638 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=304740 best_rating=0.000 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=304770 mate_rating=0.679 self=0.638 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=304770 best_rating=0.000 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=304800 mate_rating=0.679 self=0.642 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=304800 best_rating=0.000 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=304830 mate_rating=0.679 self=0.642 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=304830 best_rating=0.000 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=304860 mate_rating=0.679 self=0.642 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=304860 best_rating=0.000 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=304880 mate_rating=0.679 self=0.642 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=304880 best_rating=0.000 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=304890 mate_rating=0.679 self=0.647 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=304890 best_rating=0.000 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=304920 mate_rating=0.679 self=0.647 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=304920 best_rating=0.000 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=304950 mate_rating=0.686 self=0.647 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=304950 best_rating=0.000 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=304980 mate_rating=0.686 self=0.647 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=304980 best_rating=0.000 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=305010 mate_rating=0.686 self=0.653 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=305010 best_rating=0.000 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=305040 mate_rating=0.694 self=0.653 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=305040 best_rating=0.000 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=305060 mate_rating=0.694 self=0.653 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=305060 best_rating=0.000 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=305080 mate_rating=0.694 self=0.653 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=305080 best_rating=0.000 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=305100 mate_rating=0.694 self=0.659 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=305100 best_rating=0.000 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=305120 mate_rating=0.694 self=0.659 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=305120 best_rating=0.000 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=305140 mate_rating=0.698 self=0.659 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=305140 best_rating=0.000 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=305160 mate_rating=0.698 self=0.659 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=305160 best_rating=0.000 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=305180 mate_rating=0.698 self=0.659 thr=0.030 gate=1 short=0.000 long=0.238 high=0.000 high_nopen=0.000
+CROSSLOG pick t=305180 best_rating=0.000 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=305200 mate_rating=0.698 self=0.663 thr=0.030 gate=1 short=0.000 long=0.185 high=0.000 high_nopen=0.000
+CROSSLOG pick t=305200 best_rating=0.000 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=305220 mate_rating=0.698 self=0.663 thr=0.030 gate=1 short=0.000 long=0.178 high=0.000 high_nopen=0.000
+CROSSLOG pick t=305220 best_rating=0.000 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=305240 mate_rating=0.703 self=0.663 thr=0.030 gate=1 short=0.000 long=0.171 high=0.000 high_nopen=0.000
+CROSSLOG pick t=305240 best_rating=0.000 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=305260 mate_rating=0.703 self=0.663 thr=0.030 gate=1 short=0.000 long=0.163 high=0.000 high_nopen=0.000
+CROSSLOG pick t=305260 best_rating=0.000 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=305280 mate_rating=0.703 self=0.663 thr=0.030 gate=1 short=0.000 long=0.155 high=0.000 high_nopen=0.000
+CROSSLOG pick t=305280 best_rating=0.000 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=305300 mate_rating=0.703 self=0.666 thr=0.030 gate=1 short=0.000 long=0.132 high=0.000 high_nopen=0.000
+CROSSLOG pick t=305300 best_rating=0.000 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=305320 mate_rating=0.703 self=0.666 thr=0.030 gate=1 short=0.000 long=0.127 high=0.000 high_nopen=0.000
+CROSSLOG pick t=305320 best_rating=0.000 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=305570 mate_rating=0.718 self=0.669 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=305570 best_rating=0.000 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=305580 mate_rating=0.718 self=0.669 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=305580 best_rating=0.000 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=305600 mate_rating=0.718 self=0.669 thr=0.030 gate=1 short=0.000 long=0.001 high=0.000 high_nopen=0.000
+CROSSLOG pick t=305600 best_rating=0.000 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=305620 mate_rating=0.718 self=0.669 thr=0.030 gate=1 short=0.000 long=0.004 high=0.000 high_nopen=0.000
+CROSSLOG pick t=305620 best_rating=0.000 thr=0.100 type=4 to_box=0
+CROSSLOG cand t=305920 mate_rating=0.741 self=0.670 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=305920 best_rating=0.000 thr=0.099 type=4 to_box=0
+CROSSLOG cand t=305940 mate_rating=0.740 self=0.670 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=305940 best_rating=0.000 thr=0.099 type=4 to_box=0
+CROSSLOG cand t=305960 mate_rating=0.740 self=0.670 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=305960 best_rating=0.000 thr=0.099 type=4 to_box=0
+CROSSLOG cand t=305980 mate_rating=0.740 self=0.670 thr=0.030 gate=1 short=0.000 long=0.000 high=0.000 high_nopen=0.000
+CROSSLOG pick t=305980 best_rating=0.000 thr=0.099 type=4 to_box=0
+CROSSLOG cand t=306000 mate_rating=0.740 self=0.674 thr=0.030 gate=1 short=0.000 long=0.024 high=0.067 high_nopen=0.467
+CROSSLOG pick t=306000 best_rating=0.148 thr=0.099 type=6 to_box=1
