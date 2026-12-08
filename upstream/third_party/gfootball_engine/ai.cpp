@@ -174,6 +174,13 @@ class GameEnv_Python : public GameEnv {
         ->SetCounter(player, window_s);
   }
 
+  // rl_project (2026-12-08): overlapping full-back, see TeamAIController::SetOverlap.
+  bool set_overlap_python(bool left_team, int full_back, int winger) {
+    ContextHolder c(this);
+    return GetGameTask()->GetMatch()->GetTeam(left_team ? 0 : 1)->GetController()
+        ->SetOverlap(full_back, winger);
+  }
+
   bool set_step_out_python(bool left_team, int player, float range_m) {
     ContextHolder c(this);
     return GetGameTask()->GetMatch()->GetTeam(left_team ? 0 : 1)->GetController()
@@ -287,6 +294,7 @@ BOOST_PYTHON_MODULE(_gameplayfootball) {
       .def("set_press_cover", &GameEnv_Python::set_press_cover_python)
       .def("set_press_slide", &GameEnv_Python::set_press_slide_python)
       .def("set_counter", &GameEnv_Python::set_counter_python)
+      .def("set_overlap", &GameEnv_Python::set_overlap_python)
       .def("get_last_commands", &GameEnv_Python::get_last_commands_python)
       .def("get_shadow_commands", &GameEnv_Python::get_shadow_commands_python)
       .def("get_oracle", &GameEnv_Python::get_oracle_python)

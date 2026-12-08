@@ -127,6 +127,14 @@ void TeamAIController::Process() {
     }
   }
 
+  if (!overlapPairs.empty()) {  // rl_project (2026-12-08): overlap clock (who holds our ball)
+    Player *holder = team->HasPossession() ? team->GetDesignatedTeamPossessionPlayer() : 0;
+    if (holder != overlapHolder) {
+      overlapHolder = holder;
+      overlapHoldStart_ms = match->GetActualTime_ms();
+    }
+  }
+
   CalculateSituation();
 
   float startDistance = 30.0f + 20.0f * offensivenessBias; // distance from goal where we start holding the opponents (but are likely to fallback somewhat)
@@ -1443,6 +1451,66 @@ bool TeamAIController::SetCounter(int player, float window_s) {
       counterStarted = true;
     }
   }
+  return true;
+}
+
+// rl_project (2026-12-08): overlapping full-back, see the header.
+bool TeamAIController::SetOverlap(int full_back, int winger) {
+  DO_VALIDATION;
+  if (full_back < 0) {
+    overlapPairs.clear();
+    overlapHolder = 0;
+    return true;
+  }
+  std::vector<Player *> ours;
+  ObservationOrder(team, ours);
+  if (full_back >= (int)ours.size() || winger >= (int)ours.size()) return false;
+  if (winger < 0 || winger == full_back) {
+    overlapPairs.erase(ours[full_back]);
+    return true;
+  }
+  if (overlapPairs.empty()) {
+    overlapHolder = team->HasPossession() ? team->GetDesignatedTeamPossessionPlayer() : 0;
+    overlapHoldStart_ms = match->GetActualTime_ms();
+  }
+  overlapPairs[ours[full_back]] = ours[winger];
+  return true;
+}
+
+bool TeamAIController::OverlapTarget(Player *player, Vector3 &target) {
+  if (overlapPairs.empty()) return false;
+  auto it = overlapPairs.find(player);
+  if (it == overlapPairs.end()) return false;
+  if (!match->IsInPlay() || match->IsInSetPiece()) return false;
+  if (!team->HasPossession()) return false;  // actual possession, not the time-to-ball estimate
+  Player *winger = it->second;
+  if (team->GetDesignatedTeamPossessionPlayer() != winger) return false;
+  if (overlapHolder != winger) return false;
+  const unsigned long hold_ms = 500;  // "has the ball" held 5 steps
+  if (match->GetActualTime_ms() < overlapHoldStart_ms + hold_ms) return false;
+  float fwd = -team->GetDynamicSide();  // our attacking direction along x
+  Vector3 wp = winger->GetPosition();
+  if (wp.coords[0] * fwd <= 0.0f) return false;  // winger in their half only
+  float lastDef = -pitchHalfW;
+  std::vector<Player *> opps;
+  match->GetTeam(abs(team->GetID() - 1))->GetActivePlayers(opps);
+  for (unsigned int i = 0; i < opps.size(); i++) {
+    if (opps[i]->GetFormationEntry().role == e_PlayerRole_GK) continue;
+    lastDef = std::max(lastDef, opps[i]->GetPosition().coords[0] * fwd);
+  }
+  // Beyond the ball, but onside until the ball is played forward (counter v2: running in
+  // behind early drew offside free kicks).
+  Ball *ball = match->GetBall();
+  float ballX = ball->Predict(0).coords[0] * fwd;
+  float ballVx = ball->GetMovement().coords[0] * fwd;
+  bool forwardBall = match->GetBallRetainer() == 0 && ballVx > 5.0f;
+  float onsideLine = std::max(lastDef, ballX);
+  float tx = forwardBall ? ballX + 8.0f : std::min(ballX + 8.0f, onsideLine - 1.0f);
+  tx = clamp(tx, -pitchHalfW + 1.0f, pitchHalfW - 3.0f);
+  // On the outside: the winger's touchline side, wider than him, 2 m in from the line.
+  float side = wp.coords[1] >= 0.0f ? 1.0f : -1.0f;
+  float ty = side * clamp(std::max(std::fabs(wp.coords[1]) + 5.0f, pitchHalfH - 6.0f), 0.0f, pitchHalfH - 2.0f);
+  target = Vector3(tx * fwd, ty, 0);
   return true;
 }
 

@@ -78,5 +78,15 @@ void DefaultDefenseStrategy::RequestInput(ElizaController *controller,
     }
   }
 
+  {  // rl_project (2026-12-08): overlapping full-back (set_overlap) overrides the movement
+    Vector3 overlapTarget;
+    if (controller->GetTeam()->GetController()->OverlapTarget(
+            static_cast<Player *>(controller->GetPlayer()), overlapTarget)) {
+      direction = (overlapTarget - controller->GetPlayer()->GetPosition())
+                      .GetNormalized(controller->GetPlayer()->GetDirectionVec());
+      desiredVelocity = sprintVelocity;
+    }
+  }
+
   velocity = desiredVelocity;
 }

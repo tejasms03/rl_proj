@@ -535,6 +535,14 @@ class FootballEnvCore(object):
     if not self._env.set_counter(left_team, int(player), float(window_s)):
       raise ValueError('Engine rejected counter for player %r' % (player,))
 
+  def set_overlap(self, left_team, full_back, winger):
+    """rl_project (2026-12-08): overlapping full-back. When our player `winger` (observation
+    order) has held the ball 0.5 s in the opponent's half, our `full_back` sprints past him on
+    the outside, onside until the ball is played forward; back to normal when we lose it.
+    winger=-1 removes that full-back; full_back=-1 removes all. Not part of get_state/set_state."""
+    if not self._env.set_overlap(left_team, int(full_back), int(winger)):
+      raise ValueError('Engine rejected overlap %r -> %r' % (full_back, winger))
+
   ON_BALL_STYLES = {'none': 0, 'stopper': 1, 'ball_player': 2}
 
   def set_on_ball_style(self, left_team, player, style):

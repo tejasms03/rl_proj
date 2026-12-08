@@ -108,6 +108,12 @@ class TeamAIController {
     // a listed player sprints to a spot beyond their last outfield defender, in his own lane.
     bool SetCounter(int player, float window_s);
     bool CounterTarget(Player *player, Vector3 &target);
+    // rl_project (2026-12-08): overlapping full-back. When `winger` has held the ball 0.5 s in
+    // the opponent's half, `full_back` sprints past him on the outside (onside until the ball is
+    // played forward); back to his normal duty when we lose it. full_back -1 clears all;
+    // winger -1 removes that full-back. None set = upstream behaviour.
+    bool SetOverlap(int full_back, int winger);
+    bool OverlapTarget(Player *player, Vector3 &target);
     void SetPressSlide(bool on) { pressSlide = on; }  // rl_project
     bool PressSlide() { return pressSlide; }  // rl_project: back line holds and shifts while pressing
     // Step out: if their carrier is in front of this player and within range_m, he engages
@@ -166,6 +172,9 @@ class TeamAIController {
     std::map<Player *, float> counterWindow;   // rl_project: counter runners, window in s
     unsigned long counterStart_ms = 0;          // rl_project: when we last won the ball
     bool counterStarted = false;
+    std::map<Player *, Player *> overlapPairs;  // rl_project: full-back -> winger
+    Player *overlapHolder = 0;                  // rl_project: who has held our ball since when
+    unsigned long overlapHoldStart_ms = 0;
     int counterLastPoss = -1;                   // rl_project: 0 us, 1 them, -1 unknown    // rl_project: press chaser may commit to a slide   // rl_project: 0 = off; else lateral shift toward the carrier
     bool PressBackLine(Player *player);
     std::map<Player *, float> stepOutRange;  // rl_project
