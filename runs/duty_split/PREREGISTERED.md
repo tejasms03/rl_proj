@@ -23,3 +23,8 @@ the combination. Nothing leaks on 128 -> the 64-pair result was luck; no fix.
 Fix 2026-12-08 04:00 (no match counted yet): the first start stopped at the reuse check because it
 compared the fresh result's tuples with the stored lists ((0, 0) != [0, 0]); seed 5201 off was in
 fact identical. The check now compares the stored (JSON) form. Pass mark and measures unchanged.
+
+Change 2026-12-08 04:05 (no match counted yet): the reuse check then found seed 5240 (off) not
+identical to the freeze run (same score, shots and xG against, but xG for 0.00 vs 1.54), so whole
+matches do not replay exactly and nothing is reused: all 4 arms are played on all 128 seeds (512
+matches). Pass mark and measures unchanged.

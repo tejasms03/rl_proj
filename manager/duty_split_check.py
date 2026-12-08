@@ -59,26 +59,7 @@ def main():
             by[(r["seed"], r["arm"])] = r
     ctx = multiprocessing.get_context("spawn")
     pool = concurrent.futures.ProcessPoolExecutor(a.jobs, mp_context=ctx)
-    # reuse check: re-play 4 off and 4 both matches from the freeze run; must be identical
-    old = {}
-    for line in Path("runs/duty_freeze/matches.jsonl").read_text().splitlines():
-        r = json.loads(line)
-        if r["seed"] in SEEDS:
-            old[(r["seed"], "both" if r["breaker"] else "off")] = r
-    keys = ("score", "xg", "shots_against", "stalled")
-    chk = [(s, arm) for s in CHECK for arm in ("off", "both")]
-    for (s, arm), r in zip(chk, pool.map(_run, chk)):
-        r = json.loads(json.dumps(r))            # tuples -> lists, as stored
-        if any(r[k] != old[(s, arm)][k] for k in keys):
-            raise SystemExit(f"reuse check failed on {s} {arm}: {r} vs {old[(s, arm)]}")
-    print("reuse check: identical", flush=True)
-    for (s, arm), r in old.items():
-        if (s, arm) not in by:
-            r = {k: v for k, v in r.items() if k != "breaker"}
-            r["arm"] = arm
-            by[(s, arm)] = r
-            with open(log, "a") as f:
-                f.write(json.dumps(r) + "\n")
+    # no reuse: the reuse check found seed 5240 off not identical (xG for), so every arm is played
     jobs = [(s, arm) for s in SEEDS for arm in ARMS if (s, arm) not in by]
     for r in pool.map(_run, jobs):
         by[(r["seed"], r["arm"])] = r
