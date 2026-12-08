@@ -68,5 +68,15 @@ void DefaultDefenseStrategy::RequestInput(ElizaController *controller,
 
   desiredVelocity = clamp(desiredVelocity, 0, sprintVelocity);
 
+  {  // rl_project (2026-12-08): counter run (set_counter) overrides the movement
+    Vector3 counterTarget;
+    if (controller->GetTeam()->GetController()->CounterTarget(
+            static_cast<Player *>(controller->GetPlayer()), counterTarget)) {
+      direction = (counterTarget - controller->GetPlayer()->GetPosition())
+                      .GetNormalized(controller->GetPlayer()->GetDirectionVec());
+      desiredVelocity = sprintVelocity;
+    }
+  }
+
   velocity = desiredVelocity;
 }

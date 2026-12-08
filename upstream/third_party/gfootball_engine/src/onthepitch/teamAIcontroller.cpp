@@ -113,6 +113,20 @@ void TeamAIController::Process() {
 
   if (match->GetActualTime_ms() % 1000 == 0) UpdateTactics();
 
+  if (!counterWindow.empty()) {  // rl_project: counter-run clock (who won the ball, when)
+    bool us = team->HasPossession();
+    bool them = match->GetTeam(abs(team->GetID() - 1))->HasPossession();
+    if (us && !them) {
+      if (counterLastPoss == 1 && match->IsInPlay() && !match->IsInSetPiece()) {
+        counterStart_ms = match->GetActualTime_ms();
+        counterStarted = true;
+      }
+      counterLastPoss = 0;
+    } else if (them && !us) {
+      counterLastPoss = 1;
+    }
+  }
+
   CalculateSituation();
 
   float startDistance = 30.0f + 20.0f * offensivenessBias; // distance from goal where we start holding the opponents (but are likely to fallback somewhat)
@@ -1398,6 +1412,58 @@ bool TeamAIController::SetPress(int chasers, float line_m, float push_m) {
   pressChasers = chasers;
   pressLine = line_m;
   pressPush = push_m;
+  return true;
+}
+
+bool TeamAIController::SetCounter(int player, float window_s) {
+  DO_VALIDATION;
+  if (player < 0) {
+    counterWindow.clear();
+    counterStarted = false;
+    counterLastPoss = -1;
+    return true;
+  }
+  std::vector<Player *> ours;
+  ObservationOrder(team, ours);
+  if (player >= (int)ours.size()) return false;
+  if (window_s <= 0.0f) {
+    counterWindow.erase(ours[player]);
+    return true;
+  }
+  bool first = counterWindow.empty();
+  counterWindow[ours[player]] = window_s;
+  if (first) {
+    // First activation while we already have the ball in open play (e.g. a replay started at
+    // the moment we won it): the window starts now. Re-applying the same lever later does not.
+    bool us = team->HasPossession();
+    bool them = match->GetTeam(abs(team->GetID() - 1))->HasPossession();
+    counterLastPoss = us && !them ? 0 : (them && !us ? 1 : -1);
+    if (counterLastPoss == 0 && match->IsInPlay() && !match->IsInSetPiece()) {
+      counterStart_ms = match->GetActualTime_ms();
+      counterStarted = true;
+    }
+  }
+  return true;
+}
+
+bool TeamAIController::CounterTarget(Player *player, Vector3 &target) {
+  if (counterWindow.empty() || !counterStarted) return false;
+  auto it = counterWindow.find(player);
+  if (it == counterWindow.end()) return false;
+  if (!match->IsInPlay() || match->IsInSetPiece()) return false;
+  if (!team->HasPossession()) return false;
+  if (match->GetActualTime_ms() > counterStart_ms + (unsigned long)(it->second * 1000.0f)) return false;
+  if (player == team->GetDesignatedTeamPossessionPlayer()) return false;
+  float fwd = -team->GetDynamicSide();  // our attacking direction along x
+  float lastDef = -pitchHalfW;
+  std::vector<Player *> opps;
+  match->GetTeam(abs(team->GetID() - 1))->GetActivePlayers(opps);
+  for (unsigned int i = 0; i < opps.size(); i++) {
+    if (opps[i]->GetFormationEntry().role == e_PlayerRole_GK) continue;
+    lastDef = std::max(lastDef, opps[i]->GetPosition().coords[0] * fwd);
+  }
+  float tx = clamp(lastDef + 4.0f, -pitchHalfW + 1.0f, pitchHalfW - 3.0f);
+  target = Vector3(tx * fwd, player->GetPosition().coords[1], 0);
   return true;
 }
 

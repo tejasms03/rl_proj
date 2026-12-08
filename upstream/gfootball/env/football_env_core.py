@@ -526,6 +526,15 @@ class FootballEnvCore(object):
     before). Not part of get_state/set_state."""
     self._env.set_press_slide(left_team, bool(on))
 
+  def set_counter(self, left_team, player, window_s):
+    """rl_project (2026-12-08): counter run. For window_s seconds after we win the ball in
+    open play, our player `player` (observation order) sprints to a spot 4 m beyond their last
+    outfield defender, in his own lane. window_s <= 0 removes him; player=-1 removes all.
+    Setting it while we already have the ball (first activation) starts a window at once.
+    Not part of get_state/set_state."""
+    if not self._env.set_counter(left_team, int(player), float(window_s)):
+      raise ValueError('Engine rejected counter for player %r' % (player,))
+
   ON_BALL_STYLES = {'none': 0, 'stopper': 1, 'ball_player': 2}
 
   def set_on_ball_style(self, left_team, player, style):

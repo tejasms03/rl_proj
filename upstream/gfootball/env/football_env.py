@@ -248,6 +248,10 @@ class FootballEnv(gym.Env):
     'right'; player=-1 returns the choice to the AI."""
     self._env.set_runner(side == 'left', player)
 
+  def set_counter(self, side, player, window_s):
+    """rl_project (2026-12-08): FootballEnvCore.set_counter, side 'left' or 'right'."""
+    self._env.set_counter(side == 'left', player, window_s)
+
   def set_press_slide(self, side, on=True):
     """rl_project (2026-12-08): FootballEnvCore.set_press_slide, side 'left' or 'right'."""
     self._env.set_press_slide(side == 'left', on)

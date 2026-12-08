@@ -104,6 +104,10 @@ class TeamAIController {
     // everyone else (not the keeper) stands push_m higher. chasers 0 = off.
     bool SetPress(int chasers, float line_m, float push_m);
     bool SetPressCover(float shift);
+    // rl_project (2026-12-08): counter runs. For window_s after we win the ball in open play,
+    // a listed player sprints to a spot beyond their last outfield defender, in his own lane.
+    bool SetCounter(int player, float window_s);
+    bool CounterTarget(Player *player, Vector3 &target);
     void SetPressSlide(bool on) { pressSlide = on; }  // rl_project
     bool PressSlide() { return pressSlide; }  // rl_project: back line holds and shifts while pressing
     // Step out: if their carrier is in front of this player and within range_m, he engages
@@ -158,7 +162,11 @@ class TeamAIController {
     float pressLine = 50.0f;   // rl_project
     float pressPush = 10.0f;   // rl_project
     float pressCover = 0.0f;
-    bool pressSlide = true;    // rl_project: press chaser may commit to a slide   // rl_project: 0 = off; else lateral shift toward the carrier
+    bool pressSlide = true;
+    std::map<Player *, float> counterWindow;   // rl_project: counter runners, window in s
+    unsigned long counterStart_ms = 0;          // rl_project: when we last won the ball
+    bool counterStarted = false;
+    int counterLastPoss = -1;                   // rl_project: 0 us, 1 them, -1 unknown    // rl_project: press chaser may commit to a slide   // rl_project: 0 = off; else lateral shift toward the carrier
     bool PressBackLine(Player *player);
     std::map<Player *, float> stepOutRange;  // rl_project
     std::map<Player *, int> onBallStyle;  // rl_project
