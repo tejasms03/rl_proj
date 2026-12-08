@@ -22,6 +22,9 @@ replay, pass mark written first), then (for A) prove it does not cost us in whol
 committed before the run. **A clear FAIL with a diagnosis is a valid result**: several duties failed
 first time here and the failure told us what to fix.
 
+**Job 3 (added 2026-12-08):** the sweeper keeper lever, moved from Bernard. It has its own brief,
+`brief_sweeper.md`, and plan, `plan_sweeper.md`; do it after the two jobs above.
+
 ## 1. Background you need (and only that)
 
 **Project.** Patched Google Research Football (GRF), 11 v 11. The engine is C++ in

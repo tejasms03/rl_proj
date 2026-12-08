@@ -60,11 +60,16 @@ the repo root. `PY` = your conda env's python (3.10). `SHIM` = your pinned engin
 32. If a profile does not reach within 3 m: trace one situation (positions + `get_last_commands("left")` every 5 steps), find the rule (start with `ApplyOffsideTrap` and `GetLazyVelocity` in `default_def.cpp`, `default_mid.cpp`, `default_off.cpp`), bypass it for players with an offset, rebuild, pin, inert check, re-test as v2 on seeds 7641-7680.
 33. Commit, push, report.
 
+## Phase 4: sweeper keeper (branch `duty-sweeper`, job 3)
+
+34. Do this after phases 2 and 3: follow `plan_sweeper.md` from its step 1, with `brief_sweeper.md` as its brief. It reuses your phase 1 build and `ops/local/ref.npz`. Seeds 8101-8999 (moved from Bernard, who has no time).
+
 ## What each phase produces
 
 - Phase 1: a working build, `ops/local/ref.npz` (your inert reference).
 - Phase 2: `set_overlap`; `runs/situations/overlap/summary.md`; `runs/overlap/summary.md`.
 - Phase 3: `runs/situations/offset/summary.md` (and v2 if fixed).
+- Phase 4: `set_sweeper`; `runs/situations/sweeper/summary.md`; `runs/sweeper/summary.md`.
 
 ## Pass and fail
 

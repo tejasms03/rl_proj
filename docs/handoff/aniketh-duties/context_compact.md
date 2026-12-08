@@ -2,7 +2,8 @@
 
 
 **Repo / branch.** Tejas's football RL project; branch from `origin/attack-run`. Work on your own
-branches: `duty-overlap`, then `lever-offset`. Your seeds: 7300-7999.
+branches: `duty-overlap`, then `lever-offset`, then `duty-sweeper` (each fresh from
+`origin/attack-run`). Your seeds: 7300-7999, and 8101-8999 for the sweeper.
 
 **Project in three lines.** Patched Google Research Football, 11 v 11, players run by the game's
 own AI; a manager AI picks tactics. To give it real playstyles we add per-player duties to the C++
@@ -21,6 +22,10 @@ three engine rules pulled the player back, so expect the same.
 2. Test `set_position_offset(side, player, attack=(dx, dy), defend=(dx, dy))` with left-back
    profiles (stays home = control, attacking 15 m, inverted 10 m) and a deep striker; fix the engine
    if he does not go there.
+3. Sweeper keeper: new `set_sweeper(side, on, margin_s=0.3)` in the engine; the game AI keeper
+   rushes out (`ApplyKeeperRush()`) for a ball in behind, ported from `manager/sweep.py` on `origin/ppo`.
+   Test it in the all-AI env (`manager.situation_replay._env`), NOT `AIManagerEnv` (its keeper is Python).
+   Own brief and plan: `brief_sweeper.md`, `plan_sweeper.md`.
 Each: situation replay with a pass mark written and frozen first; overlap also whole matches
 (copy `manager/press_noslide_check.py`).
 
@@ -44,5 +49,7 @@ ends within 3 m (stays-home must not move: the control).
 13. Pass mark frozen (sha256) and committed before any counted run.
 14. Both difficulties 0.95; base shape `STYLES["compact"]`.
 15. Don't edit `docs/DECISIONS.md` or others' folders; no AI attribution lines; plugged in, lid open.
+
+Sweeper pass marks and its own traps: `brief_sweeper.md` sections 3-4.
 
 Full detail: `docs/handoff/aniketh-duties/brief.md`. Steps: `docs/handoff/aniketh-duties/plan.md`.
