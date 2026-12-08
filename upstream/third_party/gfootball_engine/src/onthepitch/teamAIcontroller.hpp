@@ -90,6 +90,13 @@ class TeamAIController {
     // ball, the defend offset without it, mixed by the AI's own possession
     // estimate. Added to the player's adapted formation position (static and
     // dynamic). player -1 clears all. None set = upstream behaviour.
+    // rl_project (2026-12-08): per-player mindset (0 defender .. 1 striker)
+    // replacing the role's value in on-ball and off-ball decisions (not in
+    // formation positioning: that is SetPositionOffset). value < 0 removes
+    // it; player -1 clears all. None set = upstream behaviour.
+    bool SetMindSet(int player, float value);
+    bool GetMindSetOverride(Player *player, float &value) const;
+
     bool SetPositionOffset(int player, float att_dx, float att_dy,
                            float def_dx, float def_dy);
 
@@ -124,6 +131,7 @@ class TeamAIController {
     int runnerOverride = -1;  // rl_project: our slot, -1 = AI's choice
     struct PositionOffset { float att_dx, att_dy, def_dx, def_dy; };
     std::map<Player *, PositionOffset> positionOffsets;  // rl_project
+    std::map<Player *, float> mindSetOverrides;  // rl_project
 
     float offensivenessBias = 0.0f;
 

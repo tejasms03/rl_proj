@@ -246,7 +246,7 @@ void AI_GetBestDribbleMovement(Match *match, PlayerBase *p,
   Vector3 myPos = player->GetPosition();
   Vector3 myMov = player->GetMovement();
 
-  float offenseFactor = 0.7f + teamTactics.userProperties.GetReal("dribble_offensiveness", 0.5f) * 0.05f + AI_GetMindSet(player->GetDynamicFormationEntry().role) * 0.05f;
+  float offenseFactor = 0.7f + teamTactics.userProperties.GetReal("dribble_offensiveness", 0.5f) * 0.05f + AI_GetPlayerMindSet(player) * 0.05f;
   float powerMultiplier = 1.0f; // should alter (average) resulting velocity
 
   float future_sec = 0.25f;
@@ -1305,4 +1305,11 @@ float AI_GetMindSet(e_PlayerRole role) {
   if (role == e_PlayerRole_CF) mindSet = 1.0;
 
   return mindSet;
+}
+
+float AI_GetPlayerMindSet(Player *player) {
+  DO_VALIDATION;
+  float value;
+  if (player->GetTeam()->GetController()->GetMindSetOverride(player, value)) return value;
+  return AI_GetMindSet(player->GetDynamicFormationEntry().role);
 }

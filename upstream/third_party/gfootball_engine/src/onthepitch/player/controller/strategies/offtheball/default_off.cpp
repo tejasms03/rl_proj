@@ -57,7 +57,7 @@ void DefaultOffenseStrategy::RequestInput(ElizaController *controller,
 
   if (defensiveComponents) {
     DO_VALIDATION;
-    float mindset = AI_GetMindSet(static_cast<Player*>(controller->GetPlayer())->GetDynamicFormationEntry().role);
+    float mindset = AI_GetPlayerMindSet(static_cast<Player*>(controller->GetPlayer()));
     controller->AddDefensiveComponent(
         desiredPosition,
         std::pow(

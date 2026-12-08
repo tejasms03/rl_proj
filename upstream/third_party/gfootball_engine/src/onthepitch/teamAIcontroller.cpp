@@ -1378,6 +1378,31 @@ bool TeamAIController::SetPositionOffset(int player, float att_dx, float att_dy,
   return true;
 }
 
+bool TeamAIController::SetMindSet(int player, float value) {
+  DO_VALIDATION;
+  if (player < 0) {
+    mindSetOverrides.clear();
+    return true;
+  }
+  std::vector<Player *> ours;
+  ObservationOrder(team, ours);
+  if (player >= (int)ours.size()) return false;
+  if (value < 0.0f) {
+    mindSetOverrides.erase(ours[player]);
+  } else {
+    mindSetOverrides[ours[player]] = clamp(value, 0.0f, 1.0f);
+  }
+  return true;
+}
+
+bool TeamAIController::GetMindSetOverride(Player *player, float &value) const {
+  if (mindSetOverrides.empty()) return false;
+  auto it = mindSetOverrides.find(player);
+  if (it == mindSetOverrides.end()) return false;
+  value = it->second;
+  return true;
+}
+
 bool TeamAIController::SetRunnerOverride(int player) {
   DO_VALIDATION;
   std::vector<Player *> ours;

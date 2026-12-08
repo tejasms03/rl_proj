@@ -67,7 +67,8 @@ class AIManagerEnv(ManagerEnv):
     def __init__(self, scenario: str = "11_vs_11_stochastic", seed: int = 0, *,
                  lam: float = LAMBDA, switch_cost: float = SWITCH_COST, keeper: str | Path = KEEPER,
                  opponent: str | None = None, magnet: bool = False, end_stalls: bool = True,
-                 stall_breaker: bool = False):
+                 stall_breaker: bool = False, our_difficulty: float = 0.95,
+                 their_difficulty: float = 0.95):
         import torch
 
         from grf_tools.keeper import KeeperNet, check_shot_position
@@ -77,9 +78,13 @@ class AIManagerEnv(ManagerEnv):
         self.seed, self.lam, self.switch_cost, self.shot_w = seed, lam, switch_cost, 0.0
         self.opponent = opponent              # None: drawn per match from the seed
         self.end_stalls = end_stalls
+        self.our_d, self.their_d = float(our_difficulty), float(their_difficulty)
         self.env = OutfieldEnv(scenario, seed=seed, keeper="agent", ai_slots=range(1, 11),
                                sampler=None, keeper_check=check_shot_position,
                                config={**CFG, "ball_magnet": bool(magnet),
+                                       # same names as on ppo (2026-12-08); both always set
+                                       "left_team_difficulty": float(our_difficulty),
+                                       "right_team_difficulty": float(their_difficulty),
                                        # only when on: older engines lack the option
                                        **({"stall_breaker": True} if stall_breaker else {})})
         net = KeeperNet()
@@ -103,6 +108,9 @@ class AIManagerEnv(ManagerEnv):
     def reset(self, seed: int | None = None) -> dict:
         self.match_seed = seed if seed is not None else int(self._seeds.integers(1, 2**31 - 1))
         self.obs = self.env.reset(seed=self.match_seed)
+        cfg = self.env._env.unwrapped._config
+        assert abs(cfg["left_team_difficulty"] - self.our_d) < 1e-9 and \
+            abs(cfg["right_team_difficulty"] - self.their_d) < 1e-9, "team levels not applied"
         self.their = NAMES.index(self.opponent) if self.opponent else opponent_style(self.match_seed)
         self._apply("right", self.their)
         self._apply("left", 0)                 # default until the first decision

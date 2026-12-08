@@ -248,6 +248,10 @@ class FootballEnv(gym.Env):
     'right'; player=-1 returns the choice to the AI."""
     self._env.set_runner(side == 'left', player)
 
+  def set_mindset(self, side, player, value):
+    """rl_project (2026-12-08): FootballEnvCore.set_mindset, side 'left' or 'right'."""
+    self._env.set_mindset(side == 'left', player, value)
+
   def set_position_offset(self, side, player, attack=(0.0, 0.0), defend=(0.0, 0.0)):
     """rl_project (2026-12-08): FootballEnvCore.set_position_offset, side 'left' or 'right'."""
     self._env.set_position_offset(side == 'left', player, attack, defend)

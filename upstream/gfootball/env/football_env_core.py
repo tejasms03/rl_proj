@@ -489,6 +489,20 @@ class FootballEnvCore(object):
     if not ok:
       raise ValueError('Engine rejected position offset for player %r' % (player,))
 
+  def set_mindset(self, left_team, player, value):
+    """rl_project (2026-12-08): per-player mindset for the game AI.
+
+    Replaces the mindset the engine gives player `player` (observation
+    order) by his role (GK/CB 0, FB/DM 0.25, CM/wide 0.5, AM 0.75, CF 1.0)
+    in his on-ball choices (forward-pass preference, pass risk, panic
+    clearances, dribble drive) and off-ball ones (laziness, defensive help,
+    hunt distance). Formation spot is not changed (set_position_offset).
+    value in [0, 1]; value < 0 removes it; player=-1 removes all.
+    Not part of get_state/set_state; a new match starts with none.
+    """
+    if not self._env.set_mindset(left_team, int(player), float(value)):
+      raise ValueError('Engine rejected mindset for player %r' % (player,))
+
   # rl_project (2026-12-03): imitation labels. Columns of get_last_commands.
   COMMAND_COLUMNS = ('function_type', 'use_movement', 'dir_x', 'dir_y',
                      'velocity', 'n_choices', 'external')

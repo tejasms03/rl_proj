@@ -50,7 +50,7 @@ void ElizaController::RequestCommand(PlayerCommandQueue &commandQueue) {
 
 
   FormationEntry entry = CastPlayer()->GetDynamicFormationEntry();
-  float mindSet = AI_GetMindSet(entry.role);
+  float mindSet = AI_GetPlayerMindSet(CastPlayer());
 
 
   // input
@@ -421,7 +421,7 @@ void ElizaController::RequestCommand(PlayerCommandQueue &commandQueue) {
     if (CastPlayer() != match->GetDesignatedPossessionPlayer()) {
       DO_VALIDATION;
 
-      float mindSet = AI_GetMindSet(CastPlayer()->GetDynamicFormationEntry().role);
+      float mindSet = AI_GetPlayerMindSet(CastPlayer());
       float huntDistanceThreshold = 10.0f + (1.0f - mindSet) * 10.0f; // 10 + .. * 10
       huntDistanceThreshold *= 0.5f * CastPlayer()->GetFatigueFactorInv() +
                                0.5f * (1.0f - NormalizedClamp(CastPlayer()->GetAverageVelocity(10), idleVelocity, sprintVelocity));
@@ -577,7 +577,7 @@ float ElizaController::GetLazyVelocity(float desiredVelocityFloat) {
   Vector3 oppPos = match->GetTeam(abs(team->GetID() - 1))->GetDesignatedTeamPossessionPlayer()->GetPosition();
   float actionDistance = (player->GetPosition() - oppPos).GetLength();
   float teamPossession = clamp(GetFadingTeamPossessionAmount() - 0.5f, 0.0f, 1.0f);
-  float mindSet = AI_GetMindSet(CastPlayer()->GetDynamicFormationEntry().role);
+  float mindSet = AI_GetPlayerMindSet(CastPlayer());
 
   // if mindSet is high (offensive), be lazy when teamPossession is low. and the other way round for defenders.
   // (midfielders are always half-lazy by role this way; pow() them a bit if this is undesired; this will of course wear them out more than backs and strikers)
@@ -617,7 +617,7 @@ Vector3 ElizaController::GetSupportPosition_ForceField(
 
   // support position
 
-  float dynamicMindSet = AI_GetMindSet(CastPlayer()->GetDynamicFormationEntry().role);
+  float dynamicMindSet = AI_GetPlayerMindSet(CastPlayer());
   float ballDistance = (match->GetBall()->Predict(250).Get2D() - player->GetPosition()).GetLength();
   float ballDistanceX = fabs(match->GetBall()->Predict(250).coords[0] - player->GetPosition().coords[0]);
 
@@ -853,19 +853,19 @@ void ElizaController::GetOnTheBallCommands(
   // first selection
   float forwardSpaceWeight = 0.4f;
   float spaceWeight = 0.3f;
-  float forwardWeight = 2.0f + AI_GetMindSet(CastPlayer()->GetDynamicFormationEntry().role) * 6.0f;
+  float forwardWeight = 2.0f + AI_GetPlayerMindSet(CastPlayer()) * 6.0f;
 
   float totalWeight1 = forwardSpaceWeight + spaceWeight + forwardWeight;
-  float tacticalImprovementThreshold = 0.06f * (1.0f - AI_GetMindSet(CastPlayer()->GetDynamicFormationEntry().role)); // only go on with pass selection if recipient has this much tactical advantage over current player
+  float tacticalImprovementThreshold = 0.06f * (1.0f - AI_GetPlayerMindSet(CastPlayer())); // only go on with pass selection if recipient has this much tactical advantage over current player
 
   // second selection
   float tacticalDiffWeight =
       1.0f +
-      std::pow(AI_GetMindSet(CastPlayer()->GetDynamicFormationEntry().role),
+      std::pow(AI_GetPlayerMindSet(CastPlayer()),
                2.0f) *
           10.0f;
   float passWeight = 1.0f;
-  float passMinimum = 0.2f * (1.0f - AI_GetMindSet(CastPlayer()->GetDynamicFormationEntry().role)) - longPossessionFactor * 0.1f;
+  float passMinimum = 0.2f * (1.0f - AI_GetPlayerMindSet(CastPlayer())) - longPossessionFactor * 0.1f;
 
   float totalWeight2 = tacticalDiffWeight + passWeight;
 
@@ -960,7 +960,7 @@ void ElizaController::GetOnTheBallCommands(
   }
 
   // panic
-  float mindSet = AI_GetMindSet(CastPlayer()->GetDynamicFormationEntry().role);
+  float mindSet = AI_GetPlayerMindSet(CastPlayer());
   if (mindSet < 0.25f) {
     DO_VALIDATION;
     float panicProneness = 1.0f - mindSet * 2.0f;

@@ -70,5 +70,7 @@ void AI_GetPass(Player *player, e_FunctionType passType, const Vector3 &inputDir
 Vector3 AI_GetShotDirection(Player *player, const Vector3 &inputDirection, float autoDirectionBias = 1.0f); // this is to get a 'rough' idea of where to shoot, so we can pick the proper animation. exact direction will be tweaked later on.
 
 float AI_GetMindSet(e_PlayerRole role);
+// rl_project (2026-12-08): the role's mindset unless set per player from Python.
+float AI_GetPlayerMindSet(Player *player);
 
 #endif

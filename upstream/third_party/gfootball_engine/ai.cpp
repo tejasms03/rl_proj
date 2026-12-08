@@ -140,6 +140,14 @@ class GameEnv_Python : public GameEnv {
         ->SetPositionOffset(player, att_dx, att_dy, def_dx, def_dy);
   }
 
+  // rl_project (2026-12-08): per-player mindset, see
+  // TeamAIController::SetMindSet.
+  bool set_mindset_python(bool left_team, int player, float value) {
+    ContextHolder c(this);
+    return GetGameTask()->GetMatch()->GetTeam(left_team ? 0 : 1)->GetController()
+        ->SetMindSet(player, value);
+  }
+
   void step_python() {
     ContextHolder c(this);
     PyThreadState* _save = NULL;
@@ -233,6 +241,7 @@ BOOST_PYTHON_MODULE(_gameplayfootball) {
       .def("set_marking", &GameEnv_Python::set_marking_python)
       .def("set_runner", &GameEnv_Python::set_runner_python)
       .def("set_position_offset", &GameEnv_Python::set_position_offset_python)
+      .def("set_mindset", &GameEnv_Python::set_mindset_python)
       .def("get_last_commands", &GameEnv_Python::get_last_commands_python)
       .def("get_shadow_commands", &GameEnv_Python::get_shadow_commands_python)
       .def("get_oracle", &GameEnv_Python::get_oracle_python)
