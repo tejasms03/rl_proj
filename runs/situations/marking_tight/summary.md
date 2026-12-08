@@ -4,7 +4,7 @@ Pass mark: `PREREGISTERED.md` (hash in `frozen.sha256`). Per-situation differenc
 
 - dist_m, marking - none: -10.512 ± 0.441 -> moved > 2.5 SE
 
-**PASS 🟢** (pass: either primary measure moves by more than 2.5 SE)
+Condition (1) met; condition (2) not met (see the end) -> **overall FAIL 🔴** (the pre-registration needs both)
 
 | measure | none | marking - none |
 |---|---|---|
