@@ -528,6 +528,20 @@ class FootballEnvCore(object):
     if not self._env.set_press_window(left_team, float(window_s)):
       raise ValueError('Engine rejected press window %r' % (window_s,))
 
+  def set_position_roles(self, left_team, on=True):
+    """rl_project (2026-12-08): on: every role-driven rule (off-the-ball routine, default mindset,
+    positioning role tweaks) uses the role of the player's formation spot, not the scenario's label
+    (slot 2 plays centre-back with the CF label). off = upstream. Not part of get_state/set_state."""
+    if not self._env.set_position_roles(left_team, bool(on)):
+      raise ValueError('Engine rejected position roles %r' % (on,))
+
+  def set_mindset_positioning(self, left_team, on=True):
+    """rl_project (2026-12-08): on: a mindset from set_mindset also drives positioning (how far
+    the player drops when we lose the ball, side focus). off = upstream (positioning by role only).
+    Not part of get_state/set_state."""
+    if not self._env.set_mindset_positioning(left_team, bool(on)):
+      raise ValueError('Engine rejected mindset positioning %r' % (on,))
+
   def set_press_slide(self, left_team, on=True):
     """rl_project (2026-12-08): on=False: the press chaser never commits to a sliding
     tackle (standing tackle only); a defender stepping out still may. Default True (as

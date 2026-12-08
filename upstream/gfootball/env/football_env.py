@@ -252,6 +252,14 @@ class FootballEnv(gym.Env):
     """rl_project (2026-12-08): FootballEnvCore.set_counter, side 'left' or 'right'."""
     self._env.set_counter(side == 'left', player, window_s)
 
+  def set_position_roles(self, side, on=True):
+    """rl_project (2026-12-08): FootballEnvCore.set_position_roles, side 'left' or 'right'."""
+    self._env.set_position_roles(side == 'left', on)
+
+  def set_mindset_positioning(self, side, on=True):
+    """rl_project (2026-12-08): FootballEnvCore.set_mindset_positioning, side 'left' or 'right'."""
+    self._env.set_mindset_positioning(side == 'left', on)
+
   def set_press_window(self, side, window_s=0.0):
     """rl_project (2026-12-08): FootballEnvCore.set_press_window, side 'left' or 'right'."""
     self._env.set_press_window(side == 'left', window_s)

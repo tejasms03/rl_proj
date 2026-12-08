@@ -312,21 +312,22 @@ void ElizaController::RequestCommand(PlayerCommandQueue &commandQueue) {
     DO_VALIDATION;  //(match->GetDesignatedPossessionPlayer() != player ||
                     //(CastPlayer()->GetFormationEntry().role == e_PlayerRole_GK
                     //&& !CastPlayer()->HasPossession()))) { DO_VALIDATION;
-    if (CastPlayer()->GetFormationEntry().role == e_PlayerRole_LB ||
-        CastPlayer()->GetFormationEntry().role == e_PlayerRole_CB ||
-        CastPlayer()->GetFormationEntry().role == e_PlayerRole_RB) {
+    e_PlayerRole realRole = team->GetController()->RealRole(CastPlayer()->GetFormationEntry());  // rl_project: RealRole
+    if (realRole == e_PlayerRole_LB ||
+        realRole == e_PlayerRole_CB ||
+        realRole == e_PlayerRole_RB) {
       DO_VALIDATION;
       defenseStrategy.RequestInput(this, _mentalImage, rawInputDirection,
                                    rawInputVelocityFloat);
-    } else if (CastPlayer()->GetFormationEntry().role == e_PlayerRole_DM ||
-               CastPlayer()->GetFormationEntry().role == e_PlayerRole_LM ||
-               CastPlayer()->GetFormationEntry().role == e_PlayerRole_CM ||
-               CastPlayer()->GetFormationEntry().role == e_PlayerRole_RM ||
-               CastPlayer()->GetFormationEntry().role == e_PlayerRole_AM) {
+    } else if (realRole == e_PlayerRole_DM ||
+               realRole == e_PlayerRole_LM ||
+               realRole == e_PlayerRole_CM ||
+               realRole == e_PlayerRole_RM ||
+               realRole == e_PlayerRole_AM) {
       DO_VALIDATION;
       midfieldStrategy.RequestInput(this, _mentalImage, rawInputDirection,
                                     rawInputVelocityFloat);
-    } else if (CastPlayer()->GetFormationEntry().role == e_PlayerRole_CF) {
+    } else if (realRole == e_PlayerRole_CF) {
       DO_VALIDATION;
       offenseStrategy.RequestInput(this, _mentalImage, rawInputDirection,
                                    rawInputVelocityFloat);
@@ -688,7 +689,7 @@ Vector3 ElizaController::GetSupportPosition_ForceField(
 
   float webScale = 0.75f;
 
-  switch (CastPlayer()->GetDynamicFormationEntry().role) {
+  switch (team->GetController()->RealRole(CastPlayer()->GetDynamicFormationEntry())) {  // rl_project: RealRole
     DO_VALIDATION;
     case e_PlayerRole_CB:
     case e_PlayerRole_LB:

@@ -376,8 +376,8 @@ Vector3 TeamAIController::GetAdaptedFormationPosition(
   bool toggle_midfieldFocus = true;
 
   e_PlayerRole role;
-  if (useDynamicFormationPosition) role = player->GetDynamicFormationEntry().role;
-                              else role = player->GetFormationEntry().role;
+  if (useDynamicFormationPosition) role = RealRole(player->GetDynamicFormationEntry());  // rl_project: RealRole
+                              else role = RealRole(player->GetFormationEntry());
 
   Vector3 focalPoint = match->GetDesignatedPossessionPlayer()->GetPosition();
   float urgencyBias = 1.0f - NormalizedClamp((focalPoint - player->GetPosition()).GetLength(), 2.0f, 30.0f);
@@ -399,8 +399,12 @@ Vector3 TeamAIController::GetAdaptedFormationPosition(
   float offense_microFocusStrength    = mixup( liveTeamTactics.GetReal("position_offense_microfocus_strength"), "position_offense_microfocus_strength", role);
   float defense_microFocusStrength    = mixup( liveTeamTactics.GetReal("position_defense_microfocus_strength"), "position_defense_microfocus_strength", role);
 
-  offense_sideFocusStrength += (-0.5 + AI_GetMindSet(role)) * 0.2f;
-  defense_sideFocusStrength += ( 0.5 - AI_GetMindSet(role)) * 0.2f;
+  // rl_project (2026-12-08): with SetMindSetPositioning, a Python mindset drives positioning too.
+  float posMindSet = AI_GetMindSet(role);
+  float posOverride;
+  if (mindSetPositioning && GetMindSetOverride(player, posOverride)) posMindSet = posOverride;
+  offense_sideFocusStrength += (-0.5 + posMindSet) * 0.2f;
+  defense_sideFocusStrength += ( 0.5 - posMindSet) * 0.2f;
   offense_sideFocusStrength = clamp(offense_sideFocusStrength + -0.3f + (       offensivenessBias) * 0.3f, 0.0f, 1.0f);
   defense_sideFocusStrength = clamp(defense_sideFocusStrength + -0.3f + (1.0f - offensivenessBias) * 0.3f, 0.0f, 1.0f);
 
@@ -475,7 +479,7 @@ Vector3 TeamAIController::GetAdaptedFormationPosition(
   float yFocusStrength = 0.5f * possessionBias +
                          0.2f * (1.0f - possessionBias);
 
-  float defendFactor = (1.0f - AI_GetMindSet(role)) * (1.0f - possessionBias);
+  float defendFactor = (1.0f - posMindSet) * (1.0f - possessionBias);  // rl_project: posMindSet
   Vector3 microFocus = focalPoint;// * Vector3(1.0f, 0.8f + (1.0f - defendFactor) * 0.2f, 0.0f); // defenders stay in the middle more
   Vector3 defensiveFocusPos =
       Vector3(clamp(microFocus.coords[0] + team->GetDynamicSide() * 2.0f,
@@ -1542,6 +1546,18 @@ bool TeamAIController::SetPressCover(float shift) {
   if (shift < 0.0f || shift > 1.0f) return false;
   pressCover = shift;
   return true;
+}
+
+e_PlayerRole TeamAIController::RealRole(const FormationEntry &entry) const {
+  // rl_project (2026-12-08): role of the formation spot (x: own goal -1 .. +1; y as stored).
+  if (!positionRoles || entry.role == e_PlayerRole_GK) return entry.role;
+  float x = entry.position.coords[0], y = entry.position.coords[1];
+  bool wide = std::fabs(y) > 0.6f;
+  if (x < -0.5f) return wide ? (y > 0.0f ? e_PlayerRole_RB : e_PlayerRole_LB) : e_PlayerRole_CB;
+  if (x < -0.05f) return e_PlayerRole_DM;
+  if (x < 0.3f) return wide ? (y > 0.0f ? e_PlayerRole_RM : e_PlayerRole_LM) : e_PlayerRole_CM;
+  if (x < 0.8f) return wide ? (y > 0.0f ? e_PlayerRole_RM : e_PlayerRole_LM) : e_PlayerRole_AM;
+  return e_PlayerRole_CF;
 }
 
 bool TeamAIController::HoldingMid(Player *player) {

@@ -1311,5 +1311,5 @@ float AI_GetPlayerMindSet(Player *player) {
   DO_VALIDATION;
   float value;
   if (player->GetTeam()->GetController()->GetMindSetOverride(player, value)) return value;
-  return AI_GetMindSet(player->GetDynamicFormationEntry().role);
+  return AI_GetMindSet(player->GetTeam()->GetController()->RealRole(player->GetDynamicFormationEntry()));  // rl_project: RealRole
 }

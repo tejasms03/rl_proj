@@ -108,6 +108,15 @@ class TeamAIController {
     // window_s seconds after they win the ball from us in open play, then the team drops into
     // its shape (gegenpressing). 0 = off (press whenever they have it, as before).
     bool SetPressWindow(float window_s);
+    // rl_project (2026-12-08, roles by position): the scenario's role labels do not match the
+    // formation spots (slot 2 plays centre-back with the CF label). on: every role-driven rule
+    // (off-the-ball routine, default mindset, positioning role tweaks, opponent repel) uses the
+    // role of the player's formation spot. off = upstream (label).
+    bool SetPositionRoles(bool on) { positionRoles = on; return true; }
+    e_PlayerRole RealRole(const FormationEntry &entry) const;
+    // rl_project (2026-12-08): on: a Python mindset (set_mindset) also drives positioning (how far
+    // he drops when we lose it, side focus), not only his on-ball and running choices. off = upstream.
+    bool SetMindSetPositioning(bool on) { mindSetPositioning = on; return true; }
     // rl_project (2026-12-08): counter runs. For window_s after we win the ball in open play,
     // a listed player sprints to a spot beyond their last outfield defender, in his own lane.
     bool SetCounter(int player, float window_s);
@@ -176,6 +185,8 @@ class TeamAIController {
     int counterLastPoss = -1;                   // rl_project: 0 us, 1 them, -1 unknown    // rl_project: press chaser may commit to a slide   // rl_project: 0 = off; else lateral shift toward the carrier
     bool PressBackLine(Player *player);
     bool HoldingMid(Player *player);  // rl_project: by formation spot
+    bool positionRoles = false;       // rl_project
+    bool mindSetPositioning = false;  // rl_project
     std::map<Player *, float> stepOutRange;  // rl_project
     std::map<Player *, int> onBallStyle;  // rl_project
 
