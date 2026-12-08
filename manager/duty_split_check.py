@@ -26,7 +26,9 @@ CHECK = [5201, 5206, 5240, 5262]
 def _run(job):
     seed, arm = job
     from manager import ai_env
-    _apply0 = ai_env.AIManagerEnv._apply
+    if not hasattr(ai_env.AIManagerEnv, "_apply_upstream"):     # wrap the original once per process
+        ai_env.AIManagerEnv._apply_upstream = ai_env.AIManagerEnv._apply
+    _apply0 = ai_env.AIManagerEnv._apply_upstream
 
     def _apply(self, side, style):
         _apply0(self, side, style)
@@ -41,6 +43,7 @@ def _run(job):
     ai_env.AIManagerEnv._apply = _apply
     r = ai_env.play_fixed(seed, "compact", end_stalls=False, stall_breaker=False)
     r["arm"] = arm
+    r["duties_seen"] = [arm]
     r.pop("styles")
     r["shots_against"] = len(r["shots_against"])
     return r

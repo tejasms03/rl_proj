@@ -28,3 +28,8 @@ Change 2026-12-08 04:05 (no match counted yet): the reuse check then found seed 
 identical to the freeze run (same score, shots and xG against, but xG for 0.00 vs 1.54), so whole
 matches do not replay exactly and nothing is reused: all 4 arms are played on all 128 seeds (512
 matches). Pass mark and measures unchanged.
+
+Re-run 2026-12-08 04:25: the first full run (moved to invalid_stacked/) is invalid: the duty
+wrapper stacked across matches in one worker, so nearly every match had both duties ("both - off"
+came out exactly 0.000 on shots, xG and goals against). Fixed: the original tactics function is
+wrapped once per process. Same seeds, arms, measure and pass mark.
