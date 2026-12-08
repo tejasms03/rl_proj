@@ -214,9 +214,6 @@ def main():
     report()
 
 
-if __name__ == "__main__":
-    main()
-
 
 # --- rush test (2026-12-08): sweep + 1v1 rush, compared with the sweep test's off/on arms -------
 
@@ -260,3 +257,7 @@ def rush_report():
                  f"{np.mean([on[s]['rushes'] for s in on]):.2f} | {diff(on, comp, 'gd') if st != 'compact' else '-'} |")
     (RUSH_OUT / "summary.md").write_text("\n".join(L) + "\n")
     print("\n".join(L))
+
+
+if __name__ == "__main__":
+    main()
