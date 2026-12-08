@@ -964,6 +964,13 @@ void ElizaController::GetOnTheBallCommands(
   if (mindSet < 0.25f) {
     DO_VALIDATION;
     float panicProneness = 1.0f - mindSet * 2.0f;
+    // rl_project (2026-12-08): a player given a mindset from Python (a duty) panic-clears over
+    // his whole defensive third (35 m from his goal), not only the last 16 m; mindset >= 0.25
+    // never panics (unchanged). No mindset set = upstream behaviour.
+    float panicRange = 16.0f;
+    float overrideMindSet;
+    if (CastPlayer()->GetTeam()->GetController()->GetMindSetOverride(CastPlayer(), overrideMindSet))
+      panicRange = 35.0f;
     float goalCloseness =
         1.0f -
         NormalizedClamp(
@@ -971,7 +978,7 @@ void ElizaController::GetOnTheBallCommands(
              Vector3(pitchHalfW * CastPlayer()->GetTeam()->GetDynamicSide(), 0,
                      0))
                 .GetLength(),
-            2.0f, 16.0f);  // 8.0f, 32.0f);
+            2.0f, panicRange);  // 8.0f, 32.0f);
     if (CastPlayer()->GetDynamicFormationEntry().role != e_PlayerRole_GK) {
       DO_VALIDATION;
       if ((bestMateRating.player == 0 ||
