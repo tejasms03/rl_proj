@@ -9,7 +9,7 @@ tests that need every piece.
 | Who | Machine | Branch | Seeds | Task |
 |---|---|---|---|---|
 | Tejas | Tejas's Mac | `attack-run` | 6000-6999 | Press (no slide, running), stepping-out fouls, freeze rate; then merge + style re-test + "how to beat each style" table |
-| Aniketh | Aniketh's PC | `duty-counter`, then `duty-overlap` | 7000-7999 | Counter runs, then overlapping full-back |
+| Aniketh | Aniketh's PC | `duty-counter`, `duty-overlap`, `lever-offset` | 7000-7999 | Counter runs, overlapping full-back, position-offset test (full-back profiles) |
 | Bernard | Bernard's machine | `duty-sweeper` | 8000-8999 | Sweeper keeper for the engine's own (AI) keepers |
 
 ## Rules for every task (same as everywhere in this project)
@@ -65,6 +65,19 @@ counters run the moment the ball is won.
   passes to the full-back, crosses, xG within 10 s. Whole matches: shots against (the space he
   leaves behind).
 
+**Position-offset test** (`lever-offset`; the lever exists, never tested). `set_position_offset(side,
+player, att_dx, att_dy, def_dx, def_dy)` shifts a player's formation spot in metres, separately for
+when we have the ball and when they do. Test it with full-back profiles (on one full-back):
+stays home (att 0, def 0), inverted (att: 10 m in toward the middle), attacking (att: 15 m up),
+and a striker dropping deep (att dx -15 m).
+- Situation replay: we have settled possession in their half. Measure: the player's mean position
+  over 10 s vs his normal spot (does he stand where he is told, within 3 m?), and touches.
+  Pass mark (write it first): the mean position moves toward the offset by more than 2.5 SE, and
+  ends within 3 m of the ordered spot.
+- If he does not go there, find the engine rule pulling him back (as with marking: offside line,
+  laziness, formation blend) and fix it; then whole matches (shots against for the attacking
+  profile).
+
 ## Bernard: sweeper keeper for engine keepers
 
 `ApplyKeeperRush` (`teamAIcontroller.cpp` ~line 1254) is only ever called from the human gamepad, so
@@ -80,6 +93,7 @@ that the keeper can reach clearly before their nearest player -> sprint to it, c
 
 ## Tejas's machine (Claude, branch `attack-run`)
 
+Only what needs this machine's running tests or every branch merged:
 1. Press without the chaser slide (running: `runs/press_noslide`, replay check
    `runs/situations/press_noslide`).
 2. Stepping-out fouls (count free kicks from stepping-out tackles, same replay).
