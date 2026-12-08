@@ -65,10 +65,14 @@ def play(theirs: str, seed: int, window: int, scenario: str = "11_vs_11_stochast
             super().__init__(*a, **k)
             self.scout = Scout(window)
             self.rows = []
+            self.span = []                     # diagnostic only: style_counter's width measure
 
         def _track(self, raw):
             super()._track(raw)
             self.scout.update(raw)
+            if int(raw["ball_owned_team"]) == 0 and int(raw["game_mode"]) == 0:
+                y = np.asarray(raw["right_team"])[1:, 1]
+                self.span.append(float((y.max() - y.min()) * 83.6))
             n = self.env.steps
             if n > 0 and n % window == 0:
                 s = self.scout
@@ -99,7 +103,8 @@ def play(theirs: str, seed: int, window: int, scenario: str = "11_vs_11_stochast
     s = info["score"]
     return {"theirs": theirs, "ours": OURS, "seed": seed, "window": window, "difficulty": list(diff),
             "goals_for": int(s[0]), "goals_against": int(s[1]), "steps": int(env.env.steps),
-            "secs": round(time.time() - t0, 1), "windows": env.rows}
+            "secs": round(time.time() - t0, 1),
+            "span_def": round(float(np.mean(env.span)), 2) if env.span else None, "windows": env.rows}
 
 
 def _run(job):
@@ -131,8 +136,16 @@ def record(args):
             f.write(json.dumps(r) + "\n")
 
 
+def _sc_play(job):
+    from manager.style_counter import play as sc_play
+    return sc_play(*job)
+
+
 def shape(args):
-    """Blocker check (plan step 7): styles must reach the engine and the frame must be right."""
+    """Blocker check (plan step 7): styles must reach the engine and the frame must be right.
+    Also prints style_counter's width measure (span of rows 1-10 while defending) for the same
+    matches, and, with --config-path, narrow / wide played through style_counter's own path
+    (tactics set in the env config) for comparison."""
     j = FEATURE_NAMES.index
     res = {r["theirs"]: r for r in _pool([(s, SHAPE_SEED, WINDOW) for s in SHAPE_STYLES], args.jobs)}
     m = {}
@@ -140,7 +153,14 @@ def shape(args):
         w = [x["features"] for x in res[s]["windows"] if x["valid"]]
         m[s] = (np.mean([f[j("their_width_def")] for f in w]), np.mean([f[j("their_height_def")] for f in w]))
         print(f"{s:<11} width_def {m[s][0]:5.1f} m   height_def {m[s][1]:5.1f} m   "
-              f"({len(w)} valid windows, {res[s]['secs']} s)")
+              f"span_def {res[s]['span_def']:5.1f} m   ({len(w)} valid windows, {res[s]['secs']} s)")
+    if args.config_path:
+        ctx = multiprocessing.get_context("spawn")
+        with concurrent.futures.ProcessPoolExecutor(2, mp_context=ctx) as pool:
+            for r in pool.map(_sc_play, [(OURS, s, SHAPE_SEED) for s in ("narrow", "wide")]):
+                print(f"config path (style_counter.play, left {OURS}): right {r['right']:<7} "
+                      f"def_width_right (span) {r['def_width_right']:5.1f} m   "
+                      f"def_height_right {r['def_height_right']:5.1f} m")
     ok_w = m["narrow"][0] < m["wide"][0]
     ok_h = m["deep_block"][1] < m["default"][1]
     print(f"width  narrow < wide:        {'PASS' if ok_w else 'FAIL'}")
@@ -351,6 +371,7 @@ def main():
     r.add_argument("--out", default="runs/readability_ai")
     s = sub.add_parser("shape")
     s.add_argument("--jobs", type=int, default=4)
+    s.add_argument("--config-path", action="store_true", help="also play narrow/wide via style_counter")
     f = sub.add_parser("fit")
     f.add_argument("--data", default="runs/readability_ai")
     f.add_argument("--mark", type=float, default=0.7, help="style accuracy pass mark (PREREGISTERED.md)")
