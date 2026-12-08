@@ -26,3 +26,7 @@ Freezes: {'off': 14, 'overlap': 3}. Seeds where overlap differs from off on xG: 
   overlap is used in styles. Goal difference +0.094 ± 0.103, xG for +0.020 ± 0.053.
 - Freezes 14 (off) vs 3 (overlap): not a pass mark; noted only.
 - Leak check: overlap differs from off on xG in 110 of 128 seeds.
+
+## Superseded (2026-12-08 13:45)
+
+The slots in this run came from the scrambled role labels (manager/slots.py on attack-run): the "full-backs" were centre-back 3 and holding mid 6. Not a full-back overlap test; see the v2 runs (overlap_v2) with the real pairs.

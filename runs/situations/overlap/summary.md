@@ -33,3 +33,7 @@ mark: higher by more than 2.5 SE). The tool's own header (either direction) agre
   investigated.
 - Free kicks: 4 of 67 moments with no lever, 1 with the overlap.
 - Frozen files checked OK before and after the run.
+
+## Superseded (2026-12-08 13:45)
+
+The slots in this run came from the scrambled role labels (manager/slots.py on attack-run): the "full-backs" were centre-back 3 and holding mid 6. Not a full-back overlap test; see the v2 runs (overlap_v2) with the real pairs.
