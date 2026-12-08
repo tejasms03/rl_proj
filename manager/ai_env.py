@@ -56,10 +56,16 @@ def opponent_style(match_seed: int) -> int:
     return int(np.random.default_rng([match_seed, 6007]).integers(N_STYLES))
 
 
+def opponent_level(match_seed: int, ours: float, spread: float) -> float:
+    return float(np.clip(np.random.default_rng([match_seed, 4243]).normal(ours, spread), 0.2, 0.8))
+
+
 class AIManagerEnv(ManagerEnv):
     def __init__(self, scenario: str = "11_vs_11_stochastic", seed: int = 0, *,
                  lam: float = LAMBDA, switch_cost: float = SWITCH_COST, keeper: str | Path = KEEPER,
-                 opponent: str | None = None, magnet: bool = False):
+                 opponent: str | None = None, magnet: bool = False,
+                 our_difficulty: float = 0.95, their_difficulty: float | None = 0.95,
+                 their_spread: float = 0.15):
         import torch
 
         from grf_tools.keeper import KeeperNet, check_shot_position
@@ -68,9 +74,15 @@ class AIManagerEnv(ManagerEnv):
 
         self.seed, self.lam, self.switch_cost, self.shot_w = seed, lam, switch_cost, 0.0
         self.opponent = opponent              # None: drawn per match from the seed
+        # their_difficulty None: drawn per match from the seed, N(our_difficulty, their_spread),
+        # clipped to [0.2, 0.8]; the manager is not told it.
+        self.our_d, self.their_d, self.spread = our_difficulty, their_difficulty, their_spread
         self.env = OutfieldEnv(scenario, seed=seed, keeper="agent", ai_slots=range(1, 11),
                                sampler=None, keeper_check=check_shot_position,
-                               config={**CFG, "ball_magnet": bool(magnet)})
+                               config={**CFG, "ball_magnet": bool(magnet),
+                                       "left_team_difficulty": our_difficulty,
+                                       "right_team_difficulty": 0.95 if their_difficulty is None
+                                       else their_difficulty})
         net = KeeperNet()
         net.load_state_dict(torch.load(keeper, map_location="cpu"))
         self.keeper = TupleNet(net)
@@ -91,7 +103,12 @@ class AIManagerEnv(ManagerEnv):
 
     def reset(self, seed: int | None = None) -> dict:
         self.match_seed = seed if seed is not None else int(self._seeds.integers(1, 2**31 - 1))
+        self.their_level = self.their_d if self.their_d is not None else opponent_level(
+            self.match_seed, self.our_d, self.spread)
+        self.env.config["right_team_difficulty"] = self.their_level
         self.obs = self.env.reset(seed=self.match_seed)
+        cfg = self.env._env.unwrapped._config
+        assert abs(cfg["right_team_difficulty"] - self.their_level) < 1e-9, "opponent level not applied"
         self.their = NAMES.index(self.opponent) if self.opponent else opponent_style(self.match_seed)
         self._apply("right", self.their)
         self._apply("left", 0)                 # default until the first decision
@@ -201,10 +218,11 @@ class AIManagerEnv(ManagerEnv):
                 "masks": {"tactic": np.ones((1, N_STYLES), bool)}}
 
 
-def play_fixed(seed: int, policy, opponent: str | None = None, magnet: bool = False) -> dict:
+def play_fixed(seed: int, policy, opponent: str | None = None, magnet: bool = False,
+               **levels) -> dict:
     """One whole match with a policy-free manager: policy = style name or callable(env) -> index.
     Returns the score, xG, opponent style and the styles used."""
-    env = AIManagerEnv(seed=seed, opponent=opponent, magnet=magnet)
+    env = AIManagerEnv(seed=seed, opponent=opponent, magnet=magnet, **levels)
     env.reset(seed=seed)
     used = []
     while True:
@@ -216,6 +234,7 @@ def play_fixed(seed: int, policy, opponent: str | None = None, magnet: bool = Fa
     env.close()
     return {"seed": seed, "score": info["score"], "gd": info["score"][0] - info["score"][1],
             "xg": info["xg"], "opponent": info["opponent"], "styles": used,
+            "levels": [env.our_d, env.their_level],
             "shots_against": env.shots_against, "unmatched_goals_against": env.unmatched_goals_against}
 
 
