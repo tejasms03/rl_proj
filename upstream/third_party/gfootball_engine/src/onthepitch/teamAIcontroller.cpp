@@ -1452,7 +1452,11 @@ bool TeamAIController::CounterTarget(Player *player, Vector3 &target) {
   if (it == counterWindow.end()) return false;
   if (!match->IsInPlay() || match->IsInSetPiece()) return false;
   if (!team->HasPossession()) return false;
-  if (match->GetActualTime_ms() > counterStart_ms + (unsigned long)(it->second * 1000.0f)) return false;
+  // rl_project (2026-12-08, counter v3): runs start only once we have held the ball 1 s (a
+  // diagnosis of v2 found 6 of 21 trigger moments lost again within 1 s), then last window_s.
+  const unsigned long hold_ms = 1000;
+  if (match->GetActualTime_ms() < counterStart_ms + hold_ms) return false;
+  if (match->GetActualTime_ms() > counterStart_ms + hold_ms + (unsigned long)(it->second * 1000.0f)) return false;
   if (player == team->GetDesignatedTeamPossessionPlayer()) return false;
   float fwd = -team->GetDynamicSide();  // our attacking direction along x
   float lastDef = -pitchHalfW;
@@ -1471,9 +1475,34 @@ bool TeamAIController::CounterTarget(Player *player, Vector3 &target) {
   float ballVx = ball->GetMovement().coords[0] * fwd;
   bool forwardBall = match->GetBallRetainer() == 0 && ballVx > 5.0f;
   float onsideLine = std::max(lastDef, ballX);
-  float tx = forwardBall ? lastDef + 4.0f : onsideLine - 0.7f;
+  // v3: wait 2 m onside (0.7 m was caught offside by 0.2-1.5 m when drifting into a gap at a
+  // sprint: 3 of 4 smoke free kicks, seeds 6006-6008).
+  float tx = forwardBall ? lastDef + 4.0f : onsideLine - 2.0f;
   tx = clamp(tx, -pitchHalfW + 1.0f, pitchHalfW - 3.0f);
-  target = Vector3(tx * fwd, player->GetPosition().coords[1], 0);
+  // rl_project (2026-12-08, counter v3): run into the gap. v2 ran straight up the runner's own
+  // channel, so a defender usually stood on the line from the ball (an open lane in 5% of carrier
+  // time). Aim at the middle of the widest gap in their back line (outfield players within 12 m of
+  // their last defender, touchlines as edges), preferring gaps near the runner's own y.
+  std::vector<float> ys;
+  for (unsigned int i = 0; i < opps.size(); i++) {
+    if (opps[i]->GetFormationEntry().role == e_PlayerRole_GK) continue;
+    if (opps[i]->GetPosition().coords[0] * fwd < lastDef - 12.0f) continue;
+    ys.push_back(opps[i]->GetPosition().coords[1]);
+  }
+  const float edge = pitchHalfH - 5.0f;
+  ys.push_back(-edge);
+  ys.push_back(edge);
+  std::sort(ys.begin(), ys.end());
+  float py = player->GetPosition().coords[1];
+  float ty = py, best = -1e9f;
+  for (unsigned int i = 0; i + 1 < ys.size(); i++) {
+    float lo = clamp(ys[i], -edge, edge), hi = clamp(ys[i + 1], -edge, edge);
+    if (hi - lo < 0.5f) continue;
+    float mid = 0.5f * (lo + hi);
+    float score = (hi - lo) - 0.5f * fabs(mid - py);
+    if (score > best) { best = score; ty = mid; }
+  }
+  target = Vector3(tx * fwd, ty, 0);
   return true;
 }
 
