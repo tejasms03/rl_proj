@@ -1,5 +1,11 @@
 # Context (paste this as the first message of a fresh chat)
 
+> **Update 2026-12-08 11:40: counter runs (section A, plan phase 2) were built on Tejas's machine**
+> (`set_counter(side, player, window_s)` on `attack-run`, inert check passed; situation check running
+> there, `runs/situations/counter`). **Skip them.** Your jobs: (B) overlapping full-back and (C) the
+> position-offset test. Counter runs stay on Tejas's machine.
+
+
 **Repo / branch.** Tejas's football RL project; branch from `origin/attack-run`. Work on your own
 branches: `duty-counter`, `duty-overlap`, `lever-offset`. Your seeds: 7000-7999.
 

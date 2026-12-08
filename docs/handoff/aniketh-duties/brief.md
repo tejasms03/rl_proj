@@ -1,5 +1,11 @@
 # Brief: three player duties in the football engine (for Aniketh)
 
+> **Update 2026-12-08 11:40: counter runs (section A, plan phase 2) were built on Tejas's machine**
+> (`set_counter(side, player, window_s)` on `attack-run`, inert check passed; situation check running
+> there, `runs/situations/counter`). **Skip them.** Your jobs: (B) overlapping full-back and (C) the
+> position-offset test. Counter runs stay on Tejas's machine.
+
+
 Written 2026-12-08 on Tejas's machine, branch `attack-run`. You (and your Claude) have none of the
 conversation behind this. Every file, function and command named here was checked to exist on
 `origin/attack-run` when this was written. If something named here is missing, stop and ask Tejas;

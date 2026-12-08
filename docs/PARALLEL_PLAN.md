@@ -9,7 +9,7 @@ tests that need every piece.
 | Who | Machine | Branch | Seeds | Task |
 |---|---|---|---|---|
 | Tejas | Tejas's Mac | `attack-run` | 6000-6999 | Press (no slide, running), stepping-out fouls, freeze rate; then merge + style re-test + "how to beat each style" table |
-| Aniketh | Aniketh's PC | `duty-counter`, `duty-overlap`, `lever-offset` | 7000-7999 | Counter runs, overlapping full-back, position-offset test (full-back profiles) |
+| Aniketh | Aniketh's PC | `duty-overlap`, `lever-offset` | 7300-7999 | Overlapping full-back, position-offset test (full-back profiles). Counter runs were built on Tejas's machine (7001-7040 used there). |
 | Bernard | Bernard's machine | `duty-sweeper` | 8101-8999 (8001-8032 used by the ppo sweep test) | Sweeper keeper for the engine's own (AI) keepers |
 
 ## Rules for every task (same as everywhere in this project)

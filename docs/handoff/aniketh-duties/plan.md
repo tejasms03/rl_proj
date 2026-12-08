@@ -1,5 +1,11 @@
 # Plan: counter runs, overlapping full-back, position-offset test (Aniketh)
 
+> **Update 2026-12-08 11:40: counter runs (section A, plan phase 2) were built on Tejas's machine**
+> (`set_counter(side, player, window_s)` on `attack-run`, inert check passed; situation check running
+> there, `runs/situations/counter`). **Skip them.** Your jobs: (B) overlapping full-back and (C) the
+> position-offset test. Counter runs stay on Tejas's machine.
+
+
 Brackets point to the brief section, e.g. [3.9] = `brief.md` section 3.9. Run every command from
 the repo root. `PY` = your conda env's python (3.10). `SHIM` = your pinned engine folder.
 
