@@ -162,6 +162,12 @@ class GameEnv_Python : public GameEnv {
         ->SetPressCover(shift);
   }
 
+  bool set_press_window_python(bool left_team, float window_s) {
+    ContextHolder c(this);
+    return GetGameTask()->GetMatch()->GetTeam(left_team ? 0 : 1)->GetController()
+        ->SetPressWindow(window_s);
+  }
+
   bool set_press_slide_python(bool left_team, bool on) {
     ContextHolder c(this);
     GetGameTask()->GetMatch()->GetTeam(left_team ? 0 : 1)->GetController()->SetPressSlide(on);
@@ -285,6 +291,7 @@ BOOST_PYTHON_MODULE(_gameplayfootball) {
       .def("set_on_ball_style", &GameEnv_Python::set_on_ball_style_python)
       .def("set_step_out", &GameEnv_Python::set_step_out_python)
       .def("set_press_cover", &GameEnv_Python::set_press_cover_python)
+      .def("set_press_window", &GameEnv_Python::set_press_window_python)
       .def("set_press_slide", &GameEnv_Python::set_press_slide_python)
       .def("set_counter", &GameEnv_Python::set_counter_python)
       .def("get_last_commands", &GameEnv_Python::get_last_commands_python)

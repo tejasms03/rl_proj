@@ -252,6 +252,10 @@ class FootballEnv(gym.Env):
     """rl_project (2026-12-08): FootballEnvCore.set_counter, side 'left' or 'right'."""
     self._env.set_counter(side == 'left', player, window_s)
 
+  def set_press_window(self, side, window_s=0.0):
+    """rl_project (2026-12-08): FootballEnvCore.set_press_window, side 'left' or 'right'."""
+    self._env.set_press_window(side == 'left', window_s)
+
   def set_press_slide(self, side, on=True):
     """rl_project (2026-12-08): FootballEnvCore.set_press_slide, side 'left' or 'right'."""
     self._env.set_press_slide(side == 'left', on)

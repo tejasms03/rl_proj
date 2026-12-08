@@ -520,6 +520,14 @@ class FootballEnvCore(object):
     if not self._env.set_press_cover(left_team, float(shift)):
       raise ValueError('Engine rejected press cover %r' % (shift,))
 
+  def set_press_window(self, left_team, window_s=0.0):
+    """rl_project (2026-12-08): counter-press window for set_press. window_s > 0: the press
+    acts only for window_s seconds after they win the ball from us in open play, then the team
+    drops into its shape. 0 = off (press whenever they have the ball). Not part of
+    get_state/set_state."""
+    if not self._env.set_press_window(left_team, float(window_s)):
+      raise ValueError('Engine rejected press window %r' % (window_s,))
+
   def set_press_slide(self, left_team, on=True):
     """rl_project (2026-12-08): on=False: the press chaser never commits to a sliding
     tackle (standing tackle only); a defender stepping out still may. Default True (as

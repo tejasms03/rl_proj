@@ -113,6 +113,18 @@ void TeamAIController::Process() {
 
   if (match->GetActualTime_ms() % 1000 == 0) UpdateTactics();
 
+  if (pressWindow > 0.0f) {  // rl_project: counter-press clock (when they won the ball from us)
+    bool us = team->HasPossession();
+    bool them = match->GetTeam(abs(team->GetID() - 1))->HasPossession();
+    if (them && !us) {
+      if (pressLastPoss == 0)
+        pressLost_ms = (match->IsInPlay() && !match->IsInSetPiece()) ? match->GetActualTime_ms() : 0;
+      pressLastPoss = 1;
+    } else if (us && !them) {
+      pressLastPoss = 0;
+    }
+  }
+
   if (!counterWindow.empty()) {  // rl_project: counter-run clock (who won the ball, when)
     bool us = team->HasPossession();
     bool them = match->GetTeam(abs(team->GetID() - 1))->HasPossession();
@@ -511,7 +523,7 @@ Vector3 TeamAIController::GetAdaptedFormationPosition(
     bool back = PressBackLine(player);
     if (!back) desiredPos.coords[0] += pressPush * -team->GetDynamicSide();
     if (pressCover > 0.0f &&
-        (back || player->GetFormationEntry().role == e_PlayerRole_DM)) {
+        (back || HoldingMid(player))) {
       // rl_project (2026-12-08): cover. The back line (and DM) do not push up; they shift
       // across toward the carrier's side to close the space the chasers leave.
       Player *carrier = match->GetTeam(abs(team->GetID() - 1))->GetDesignatedTeamPossessionPlayer();
@@ -1506,17 +1518,47 @@ bool TeamAIController::CounterTarget(Player *player, Vector3 &target) {
   return true;
 }
 
+bool TeamAIController::SetPressWindow(float window_s) {
+  DO_VALIDATION;
+  if (window_s < 0.0f) return false;
+  pressWindow = window_s;
+  pressLost_ms = 0;
+  pressLastPoss = -1;
+  return true;
+}
+
 bool TeamAIController::SetPressCover(float shift) {
   DO_VALIDATION;
+  if (getenv("GRF_LOG_FORMATION")) {  // rl_project diagnostics: formation spot per player
+    std::vector<Player *> ours;
+    ObservationOrder(team, ours);
+    for (unsigned int i = 0; i < ours.size(); i++)
+      fprintf(stderr, "FORMATION team=%d slot=%u role=%d x=%.3f y=%.3f back=%d hold=%d\n", team->GetID(), i,
+              (int)ours[i]->GetFormationEntry().role, ours[i]->GetFormationEntry().position.coords[0],
+              ours[i]->GetFormationEntry().position.coords[1],
+              (int)(ours[i]->GetFormationEntry().role != e_PlayerRole_GK && ours[i]->GetFormationEntry().position.coords[0] < -0.5f),
+              (int)HoldingMid(ours[i]));
+  }
   if (shift < 0.0f || shift > 1.0f) return false;
   pressCover = shift;
   return true;
 }
 
+bool TeamAIController::HoldingMid(Player *player) {
+  // rl_project (2026-12-08, slot fix): the holding midfielder by formation spot (-0.5 .. -0.05);
+  // the scenario labels no player DM.
+  float x = player->GetFormationEntry().position.coords[0];
+  return player->GetFormationEntry().role != e_PlayerRole_GK && x >= -0.5f && x < -0.05f;
+}
+
 bool TeamAIController::PressBackLine(Player *player) {
   if (pressCover <= 0.0f) return false;
-  e_PlayerRole r = player->GetFormationEntry().role;
-  return r == e_PlayerRole_CB || r == e_PlayerRole_LB || r == e_PlayerRole_RB;
+  // rl_project (2026-12-08, slot fix): by where he plays, not his role label. The scenario's
+  // role labels do not match the formation spots (spots come from the built-in 4-3-3 by list
+  // order: the back four are slots 1-4, labelled RM, CF, LB, CB). Back line = formation spot
+  // deeper than -0.5 (back four about -0.74 / -1.0; holding midfielder -0.12; midfield 0).
+  return player->GetFormationEntry().role != e_PlayerRole_GK &&
+         player->GetFormationEntry().position.coords[0] < -0.5f;
 }
 
 bool TeamAIController::SetStepOut(int player, float range_m) {
@@ -1560,6 +1602,8 @@ bool TeamAIController::PressActive() {
   if (pressChasers <= 0) return false;
   if (!match->IsInPlay() || match->IsInSetPiece()) return false;
   if (!match->GetTeam(abs(team->GetID() - 1))->HasPossession()) return false;
+  if (pressWindow > 0.0f &&  // rl_project: counter-press only just after losing it
+      match->GetActualTime_ms() > pressLost_ms + (unsigned long)(pressWindow * 1000.0f)) return false;
   Player *carrier = match->GetTeam(abs(team->GetID() - 1))->GetDesignatedTeamPossessionPlayer();
   if (!carrier) return false;
   Vector3 ourGoal = Vector3(pitchHalfW * team->GetDynamicSide(), 0, 0);
