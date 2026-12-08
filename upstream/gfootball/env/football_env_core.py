@@ -520,6 +520,12 @@ class FootballEnvCore(object):
     if not self._env.set_press_cover(left_team, float(shift)):
       raise ValueError('Engine rejected press cover %r' % (shift,))
 
+  def set_press_slide(self, left_team, on=True):
+    """rl_project (2026-12-08): on=False: the press chaser never commits to a sliding
+    tackle (standing tackle only); a defender stepping out still may. Default True (as
+    before). Not part of get_state/set_state."""
+    self._env.set_press_slide(left_team, bool(on))
+
   ON_BALL_STYLES = {'none': 0, 'stopper': 1, 'ball_player': 2}
 
   def set_on_ball_style(self, left_team, player, style):

@@ -419,7 +419,11 @@ void ElizaController::RequestCommand(PlayerCommandQueue &commandQueue) {
     // rl_project (2026-12-08): a pressing / stepping-out duty player commits: slide for the
     // ball when it is 0.6-1.8 m away and their player has it (the upstream slide also needs a
     // clear angle and a slow carrier; a standing challenge rarely reaches a shielded ball).
-    if (duty && match->GetBallRetainer() == 0) {
+    // rl_project (2026-12-08): with set_press_slide(false) the press chaser does not slide
+    // (standing tackle only); a defender stepping out still may.
+    bool slideDuty = duty && (team->GetController()->PressSlide() ||
+                              team->GetController()->StepsOut(CastPlayer(), dutyCarrier));
+    if (slideDuty && match->GetBallRetainer() == 0) {
       Vector3 ballPos = match->GetMentalImage(20)->GetBallPrediction(200);
       Vector3 playerPos = player->GetPosition() + player->GetMovement() * 0.2;
       float ballDist = (playerPos - ballPos).GetLength();

@@ -65,5 +65,28 @@ sr.SITUATIONS["press_trace"] = {"trigger": sp.press_trigger, "measure": measure,
 
 sr.SITUATIONS["press_trace2"] = dict(sr.SITUATIONS["press_trace"])
 
+
+
+# --- no-slide check (2026-12-08): same snapshots, press + cover with and without the chaser slide
+def _cover_noslide(u, slot):
+    _cover(u, slot)
+    u.set_press_slide("left", False)
+
+
+_clear1 = sr._clear
+
+
+def _clear_slide(u):
+    _clear1(u)
+    u.set_press_slide("left", True)
+
+
+sr._clear = _clear_slide
+sr.SITUATIONS["press_noslide"] = {"trigger": sp.press_trigger, "measure": measure,
+                                  "arms": {"none": lambda u, s: None, "cover": _cover,
+                                           "cover_noslide": _cover_noslide},
+                                  "base": "none", "test": "cover_noslide", "primary": ("restart",)}
+
+
 if __name__ == "__main__":
     sr.main()
