@@ -559,7 +559,46 @@ Why these sizes: with −1 for losing the ball before a shot, a pass only pays a
 - **Bug found: goals against in an attack drill.** GRF ends an episode on a change of possession only once some team has owned the ball (`prev_ball_owned_team != -1`). Attack drills start with the ball loose, so after a first-time kick of ours (never owned) that they picked up, play went on: they attacked and scored (3–15% `goal_against`), and winning it back gave `won_ball`. **Fixed:** `OutfieldEnv` now ends an attack drill (any scene that ends on possession change and isn't a defend drill) as soon as they have the ball. Smoke 1's lost-ball and goal numbers are not comparable with later runs.
 - Also added: `shaping_gamma` env option so the potential terms (`chase`, `approach`, `duty_pot`) use the run's γ (0.995 here) and stay unfarmable; evaluation reports `passes_done` / `pass_done_share` (the old `passes` only count `left_foot` passes); attack drills take `ss_duration`.
 
-**Smoke 2** (fetch 0.5, `chase`, the fix): pending.
+**Smoke 2** (`runs/B_4v4/20261207_195351_s1`, fetch 0.5, `chase`, the fix; 200 updates, 320k steps, 11.7 min). 4v4 drill, 34 episodes per evaluation:
+
+| Update | Goals (greedy) | Had the ball | Passes struck / completed per game (greedy) | Games with a completed pass (greedy / sampled) | Ball-head entropy where a kick is allowed |
+|---|---|---|---|---|---|
+| 50 | 12% | 97% | 0 / 0 | 0% / 0% | 0.83 |
+| 100 | 9% | 94% | 0 / 0 | 0% / 3% | 0.64 |
+| 150 | 3% | 79% | 0.53 / 0.24 | 24% / 12% | 0.31 |
+| 200 | 12% | 94% | 0.65 / 0.29 | **29% / 26%** | 0.16 |
+
+- The fix worked: no `goal_against` or `won_ball` endings; we had the ball in 79–97% of games (smoke 1: 21–38%).
+- **Completed passes appeared and grew** in the 4v4 drill (29% of greedy games by update 200), while the ball head's entropy fell from 0.8 to 0.16: it is settling on a choice that now includes passing. Whether that holds needs a longer run.
+- Goals 3–12%; ~80% of games end with them on the ball (keeper saves and intercepted passes included; first pass intercepted in ~21–27% of games). `pass_bonus` never paid (no goal after 3+ passes).
+- **Academy scenes: no passes at all**; the receiver of the opening ball shoots from the wing, median 27.6 m from the centre of their goal, just outside the 27.2 m range, so `no_shot` fires in nearly every game. With 1 worker each they got 1/8 of the experience.
+
+
+## Stage B full run, the engine-seed bug, smoke 3 (2026-12-08)
+
+**Full run** `runs/B_4v4/20261207_205510_s1` (6250 updates, 10M steps, 7 h 20 min, from drill 1): the 4v4 drill learned to pass (greedy: completed pass in 44% of games at update 500, 71% at the end; 0.97 completed per game) but goals stayed flat at 11-15% (evaluation then). Training reported 41-48% goals: **not real**, see the bug below.
+- **Exploit (reward audit check 4):** two completed passes (+0.7) then losing the ball without a shot (-0.3) = +0.4, more than shooting at a ~13% goal rate. It shot 0.31 times per game; `no_shot` fired in 71%.
+
+**Bug: every episode of an engine replayed the same random draws.** We always set `game_engine_random_seed`, and GRF re-applies the config's value at every reset (upstream leaves it unset, so it's random). A scene with a fixed start played the identical game whenever the actions repeated: the training worker on `academy_pass_and_shoot_with_keeper` (seed 1002) scored 20/20 with one memorised 27.6 m shot in 1.7 s, against 1/20 on a fresh engine. That worker made most of the training goal rate. Evaluation games had the same flaw. **Fixed:** `OutfieldEnv.reset()` gives episode k of an engine made with seed s the seed s + k x 1,000,003; `reset(seed=s)` still replays exactly. Same setup after the fix: 2/20. Every earlier run on `OutfieldEnv` had it (fixed-start scenes worst; `ss_*` drills vary their start). **Re-evaluated with the fix, the full run's final checkpoint scores 9% (greedy, 200 episodes), not 13%.**
+
+**Reward changes:** `pass_done` paid only when the attack then gets a shot from within 27.2 m or scores (held until then, forfeited otherwise); `far_goal` and `no_shot` measure the shot the same way (shooter's distance, first-time shots included).
+
+**Reward audit** (`docs/reward_audit.md`) of this shape: goal dominance pass (best without a goal 0.7 < worst in-range goal 1.0); no free exit pass; safe strategy pass (p* <= 0); pass break-even c* = 0.46-0.74 vs 85% measured completion, pass; caps pass; chase gamma = ppo.gamma pass; **discount visibility weak** (45 s: a time-out's -0.3 is worth -0.03 from the start, cheaper than losing the ball when no shot is reachable); **junk shots** (a shot counts by where the shooter stands, not where it goes: 2 passes + a harmless shot from 26 m = +0.7).
+
+**Smoke 3** `runs/B_4v4/20261208_054903_s2` (200 updates from the full run, ball head kept, seed 2, constant lr, 10.5 min). 4v4 drill, greedy, 34 episodes per evaluation (+-5 points):
+
+| Update | Goals | Completed pass | Shots per game (median distance) | `no_shot` | Lost ball | Time-out |
+|---|---|---|---|---|---|---|
+| start (full run, re-evaluated, 200 eps) | 9% | | | | | |
+| 50 | 3% | 56% | 0.44 (24 m) | 65% | 88% | 0% |
+| 100 | 9% | 21% | 0.65 (26 m) | 62% | 82% | 0% |
+| 150 | 3% | 24% | 0.38 (25 m) | 74% | 88% | 0% |
+| 200 | 3% | 56% | 0.26 (21 m) | 76% | 85% | 0% |
+
+- The pass+lose exploit is gone: `pass_done` now pays ~0.03 per game (passes are rarely followed by a shot in range).
+- Goals did not rise in 200 updates (3-9% vs 9%; within noise, no gain). 82-94% of games end with them on the ball, most before any shot in range: getting into range against four defenders is the bottleneck, not the reward for passing.
+- Audit check 9 (signal share, per game): `no_shot` -0.3 x ~0.74 = -0.22 vs goals ~0.03 and `pass_done` ~0.01: the penalty carries ~80% of the signal.
+- The stalling risk (check 8) did not show: time-outs 0-3%.
 
 ## Possible improvements
 

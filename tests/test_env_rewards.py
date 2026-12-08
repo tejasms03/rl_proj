@@ -796,7 +796,7 @@ def test_far_goal_cuts_a_goal_shot_from_outside_the_range():
     t(raw((0.85, 0.0), owner=-1), 0, p, 0, False, SHOT, NAN)
     assert t(raw((1.0, 0.0), owner=-1), 0, p, +1, False, [], NAN, terminal=True)["far_goal"][1] == 0.0
     t.reset(raw((0.0, 0.0), owner=0))
-    assert t.shot_dist is None
+    assert t.last_shot_m is None
     assert 1.0 + rw.FAR_GOAL == pytest.approx(0.3)
 
 
@@ -830,9 +830,23 @@ def test_pass_done_first_time_pass_first_time_shot_and_goal():
 
 def test_pass_done_trap_counts_and_old_pass_term_does_not():
     loose = raw((0.72, -0.2), owner=-1)
-    got, t = _pd_run([(loose, FT_PASS, 0), (raw((0.72, -0.02), owner=0, player=1), [], 0)])
-    assert got[1][0] == 1.0 and t.pd["completed"] == 1
+    shot = [{"slot": 1, "button": "shot", "event": "left_foot", "dist_m": 15.0}]
+    got, t = _pd_run([(loose, FT_PASS, 0), (raw((0.72, -0.02), owner=0, player=1), [], 0),
+                      (raw((0.75, 0.0), owner=-1), shot, 0)])
+    assert t.pd["completed"] == 1 and [g[0] for g in got] == [0.0, 0.0, 1.0], "held, then paid at the shot"
     assert t.passes["completed"] == 0, "the old `pass` term never sees a first-time pass"
+
+
+def test_pass_done_pays_only_after_a_shot_in_range_or_a_goal():
+    loose = raw((0.72, -0.2), owner=-1)
+    rcv = (raw((0.72, -0.02), owner=0, player=1), [], 0)
+    far = [{"slot": 1, "button": "shot", "event": "left_foot", "dist_m": 35.0}]
+    got, t = _pd_run([(loose, FT_PASS, 0), rcv, (raw((0.7, 0.0), owner=1, player=1), [], 0)])
+    assert sum(g[0] for g in got) == 0.0 and t.pd["completed"] == 1, "passed, then lost it: nothing"
+    got, _ = _pd_run([(loose, FT_PASS, 0), rcv, (raw((0.75, 0.0), owner=-1), far, 0)])
+    assert sum(g[0] for g in got) == 0.0, "a long shot doesn't release it"
+    got, _ = _pd_run([(loose, FT_PASS, 0), rcv, (raw((1.0, 0.0), owner=-1), [], 1)])
+    assert got[-1][0] == 1.0, "a goal releases it (carried in)"
 
 
 def test_pass_done_fails_on_them_a_stoppage_or_a_long_flight_and_is_neutral_when_taken_back():

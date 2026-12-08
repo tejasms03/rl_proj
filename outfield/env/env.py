@@ -102,12 +102,27 @@ class OutfieldEnv:
             number_of_right_players_agent_controls=0,
             other_config_options={**self.config, "game_engine_random_seed": seed})
         self._env_seed = seed
+        self._episode = 0
+
+    def _next_engine_seed(self) -> None:
+        """A new engine seed for the next game of this engine. GRF re-applies the config's
+        game_engine_random_seed at every reset, and we always set one, so without this every
+        episode of an engine replayed the same random draws: a scene with a fixed start (the
+        academy scenes) played the identical game whenever the actions repeated, and a policy
+        learned one shot that only scores in that copy (B_4v4, checkpoint log 2026-12-08).
+        Episode k of the engine made with seed s uses (s + k x ENGINE_SEED_STEP) mod 2e9, so
+        reset(seed=s) followed by plain resets still replays exactly."""
+        self._episode += 1
+        self._env.unwrapped._config["game_engine_random_seed"] = (
+            (self._env_seed + self._episode * ENGINE_SEED_STEP) % 2_000_000_000)
 
     def reset(self, seed: int | None = None) -> dict:
         """seed: replay that exact game (a fresh engine); None: the next game
-        of this engine (its seed moves on by itself)."""
+        of this engine, on the next engine seed (_next_engine_seed)."""
         if self._env is None or seed is not None:
             self._make(self.seed if seed is None else seed)
+        else:
+            self._next_engine_seed()
         raw_list = self._env.reset()
         actives = [int(o["active"]) for o in raw_list]
         assert actives == list(range(self.n_left)), f"agent i must control player i, got {actives}"
@@ -273,6 +288,7 @@ def _outcome(raw, delta, possession_team) -> str:
     return "other"
 
 
+ENGINE_SEED_STEP = 1_000_003   # engine seed stride between the episodes of one engine (a prime)
 FREE_KICK_MODES = (3, 6)  # the engine's e_GameMode: free kick, penalty
 
 

@@ -92,8 +92,9 @@ same number for every present player and are never scaled by team size.
                         -0.2 x (1 - e^(-T/tau)): -0.05 after 3 s, -0.13 after 10 s, -0.17
                         after 20 s with the default, never more than -0.2.
     far_goal      team  a drill rule against long-range goals: -0.7 on a goal of ours whose
-                        last shot left the foot further than FAR_SHOT_M (or on_target_range_m
-                        when set) from the centre of their goal, so that goal nets +0.3
+                        last struck shot (first time included) was taken further than FAR_SHOT_M
+                        (or on_target_range_m when set) from the centre of their goal, measured
+                        from the shooter as no_shot does, so that goal nets +0.3
                         instead of +1. Goals from inside the range, and goals without a shot
                         of ours (carried in, an own goal of theirs), are not touched. Not for
                         matches: there a goal is a goal.
@@ -144,7 +145,10 @@ Stage B passing keys (2026-12-07). Built from how the game's AI passes in
 academy_pass_and_shoot_with_keeper: the passer strikes a loose ball first time (he never owns
 it), and in 8 of 20 passes the receiver shoots first time without ever owning it either. The
 older `pass` term needs both owners, so it saw none of those passes.
-    pass_done     team  1 per completed pass, for the first PASS_DONE_PAID_MAX of the episode.
+    pass_done     team  1 per completed pass, for the first PASS_DONE_PAID_MAX of the episode,
+                        paid when the attack then gets a shot of ours from within FAR_SHOT_M (or
+                        on_target_range_m) or scores; passes never followed by one pay nothing
+                        (B_4v4 full run: two passes and then losing the ball beat shooting).
                         A pass starts with a struck kick of ours with a pass button (events
                         "left_foot" or "first_time"). It is completed when a different one of
                         ours either becomes the raw owner or strikes the ball himself (any
@@ -347,12 +351,14 @@ class RewardTerms:
         self.t = 0                  # steps played this episode (the hurry clock)
         self.shot_steps = None      # steps our last shot has been in flight (None: no shot)
         self.shot_scale = 1.0       # share of ON_TARGET that shot would earn (its distance)
-        self.shot_dist = None       # metres from their goal of our last shot this episode
         self.shots = {"attempted": 0, "on_target": 0}
         self.pd_from = None         # pass_done: slot whose pass is in flight
         self.pd_steps = 0           # steps it has been in flight
         self.pd = {"attempted": 0, "completed": 0, "failed": 0, "first_time_received": 0}
-        self.shot_struck = False    # no_shot: a struck shot of ours this episode
+        self.shot_struck = False    # no_shot: a struck shot of ours in range this episode
+        self.last_shot_m = None     # far_goal: the shooter's distance at our last struck shot
+        self.pd_pending = 0         # pass_done: completed passes not paid yet
+        self.pd_paid = 0            # pass_done: completed passes paid this episode
 
     def __call__(self, raw, memory_team: int, present: np.ndarray, delta: int, whistle: bool,
                  kicks: list[dict], duty_ok: np.ndarray,
@@ -436,7 +442,6 @@ class RewardTerms:
                 team["shot_quality"] += SHOT_SCALE * xg(ball_x, -float(raw["ball"][1]) * Y_M)
                 self.shot_steps = 0
                 self.shot_scale = self._shot_scale(raw)
-                self.shot_dist = math.hypot(X_M - float(raw["ball"][0]) * X_M, float(raw["ball"][1]) * Y_M)
                 self.shots["attempted"] += 1
             if e["event"] == "left_foot" and e["button"] in PASS_BUTTONS:
                 if self.pass_from is not None:   # a second pass before the first landed
@@ -470,17 +475,31 @@ class RewardTerms:
 
         self._pass_done(team, kicks, owner, delta, open_play, terminal)
 
-        # No shot: the episode ends without a goal and without one struck shot of ours in range.
+        # Our struck shots (first time included), measured one way for no_shot, far_goal and
+        # pass_done: the shooter's distance to the centre of their goal (the env's dist_m;
+        # the ball's when absent).
         near = FAR_SHOT_M if self.on_target_range_m is None else self.on_target_range_m
         ball_d = math.hypot(X_M - float(raw["ball"][0]) * X_M, float(raw["ball"][1]) * Y_M)
-        self.shot_struck |= any(e["event"] in STRUCK and e["button"] in SHOT_BUTTONS
-                                and float(e.get("dist_m", ball_d)) <= near for e in kicks)
+        in_range = False
+        for e in kicks:
+            if e["event"] in STRUCK and e["button"] in SHOT_BUTTONS:
+                self.last_shot_m = float(e.get("dist_m", ball_d))
+                in_range |= self.last_shot_m <= near
+        self.shot_struck |= in_range
+
+        # pass_done is paid when the attack gets a shot in range or scores; held until then.
+        if (in_range or delta > 0) and self.pd_pending:
+            pay = min(self.pd_pending, PASS_DONE_PAID_MAX - self.pd_paid)
+            team["pass_done"] += float(max(pay, 0))
+            self.pd_paid += max(pay, 0)
+            self.pd_pending = 0
+
+        # No shot: the episode ends without a goal and without one struck shot of ours in range.
         if (terminal or timeout) and delta <= 0 and not self.shot_struck:
             team["no_shot"] = 1.0
 
         # Far goal: our goal came from a shot taken outside the range.
-        far = FAR_SHOT_M if self.on_target_range_m is None else self.on_target_range_m
-        if delta > 0 and self.shot_dist is not None and self.shot_dist > far:
+        if delta > 0 and self.last_shot_m is not None and self.last_shot_m > near:
             team["far_goal"] = FAR_GOAL
 
         # Out: a drill that ends with the ball out of play (not the corner a save gave us).
@@ -670,8 +689,7 @@ class RewardTerms:
     def _pd_settle(self, team: dict, completed: bool) -> None:
         if completed:
             self.pd["completed"] += 1
-            if self.pd["completed"] <= PASS_DONE_PAID_MAX:
-                team["pass_done"] += 1.0
+            self.pd_pending += 1        # paid at the attack's next shot in range or goal
         else:
             self.pd["failed"] += 1
         self.pd_from = None

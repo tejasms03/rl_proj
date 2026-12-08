@@ -414,3 +414,20 @@ def test_attack_drills_end_on_their_possession_even_before_we_ever_had_it():
         assert env.attack_drill and not env.defend_drill
     finally:
         env.close()
+
+
+def test_each_episode_of_an_engine_gets_a_new_engine_seed_and_a_reseed_replays():
+    from outfield.env import env as env_mod
+    from outfield.env.env import OutfieldEnv
+    env = OutfieldEnv("academy_pass_and_shoot_with_keeper", seed=1002, ai_on_ball=False, sampler=None)
+    try:
+        env.reset(seed=1002)
+        seeds = [env._env.unwrapped._config["game_engine_random_seed"]]
+        for _ in range(2):
+            env.reset()
+            seeds.append(env._env.unwrapped._config["game_engine_random_seed"])
+        assert seeds == [1002 + k * env_mod.ENGINE_SEED_STEP for k in range(3)]
+        env.reset(seed=1002)
+        assert env._env.unwrapped._config["game_engine_random_seed"] == 1002, "a reseed starts over"
+    finally:
+        env.close()

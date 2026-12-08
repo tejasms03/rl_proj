@@ -409,7 +409,9 @@ def stage_b_4v4() -> Config:
     save included) or the 45 s. 70% of the games; the other 30% play the two academy pass scenes
     (15% each) with the same reward, where a pass is the obvious play.
     Rewards (weights): goal 1; pass_done 0.35 per completed pass, first 2 per episode (first-time
-    passes and receptions count; checkpoint log "Stage B pass reward"); pass_bonus 0.1 per
+    passes and receptions count; checkpoint log "Stage B pass reward"), paid only once the attack
+    then gets a shot from within 27.2 m or scores (the first full run, 2026-12-08: two passes
+    and then losing the ball, +0.4, beat shooting, so it passed and stopped shooting); pass_bonus 0.1 per
     completed pass beyond those 2, paid on a goal (at most 5); no_shot -0.3 when the episode ends
     with no goal and no struck shot from within 27.2 m; far_goal (-0.7: a goal shot from beyond
     27.2 m nets +0.3); chase (potential-based pull of our nearest outfield player toward a loose
