@@ -162,6 +162,13 @@ class GameEnv_Python : public GameEnv {
         ->SetStepOut(player, range_m);
   }
 
+  // rl_project (2026-12-08): on-ball role, see TeamAIController::SetOnBallStyle.
+  bool set_on_ball_style_python(bool left_team, int player, int style) {
+    ContextHolder c(this);
+    return GetGameTask()->GetMatch()->GetTeam(left_team ? 0 : 1)->GetController()
+        ->SetOnBallStyle(player, style);
+  }
+
   void step_python() {
     ContextHolder c(this);
     PyThreadState* _save = NULL;
@@ -257,6 +264,7 @@ BOOST_PYTHON_MODULE(_gameplayfootball) {
       .def("set_position_offset", &GameEnv_Python::set_position_offset_python)
       .def("set_mindset", &GameEnv_Python::set_mindset_python)
       .def("set_press", &GameEnv_Python::set_press_python)
+      .def("set_on_ball_style", &GameEnv_Python::set_on_ball_style_python)
       .def("set_step_out", &GameEnv_Python::set_step_out_python)
       .def("get_last_commands", &GameEnv_Python::get_last_commands_python)
       .def("get_shadow_commands", &GameEnv_Python::get_shadow_commands_python)

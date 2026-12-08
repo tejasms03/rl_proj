@@ -1409,6 +1409,26 @@ bool TeamAIController::SetStepOut(int player, float range_m) {
   return true;
 }
 
+bool TeamAIController::SetOnBallStyle(int player, int style) {
+  DO_VALIDATION;
+  if (player < 0) {
+    onBallStyle.clear();
+    return true;
+  }
+  if (style < 0 || style > 2) return false;
+  std::vector<Player *> ours;
+  ObservationOrder(team, ours);
+  if (player >= (int)ours.size()) return false;
+  if (style == 0) onBallStyle.erase(ours[player]); else onBallStyle[ours[player]] = style;
+  return true;
+}
+
+int TeamAIController::GetOnBallStyle(Player *player) {
+  if (onBallStyle.empty()) return 0;
+  auto it = onBallStyle.find(player);
+  return it == onBallStyle.end() ? 0 : it->second;
+}
+
 bool TeamAIController::PressActive() {
   if (pressChasers <= 0) return false;
   if (!match->IsInPlay() || match->IsInSetPiece()) return false;

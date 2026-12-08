@@ -107,6 +107,11 @@ class TeamAIController {
     // him straight. range_m <= 0 removes it; player -1 clears all.
     bool SetStepOut(int player, float range_m);
     bool PressActive();
+    // rl_project (2026-12-08): on-ball role. 1 stopper: in our half with an opponent within
+    // 6 m he clears long first. 2 ball-player: never clears; prefers the short pass when its
+    // odds are >= 60% of the best long one. 0 removes; player -1 clears all.
+    bool SetOnBallStyle(int player, int style);
+    int GetOnBallStyle(Player *player);
     int PressRank(Player *player);   // 0 engages, 1.. supports, -1 not a chaser
     bool StepsOut(Player *player, Player *carrier);
     bool GetMindSetOverride(Player *player, float &value) const;
@@ -150,6 +155,7 @@ class TeamAIController {
     float pressLine = 50.0f;   // rl_project
     float pressPush = 10.0f;   // rl_project
     std::map<Player *, float> stepOutRange;  // rl_project
+    std::map<Player *, int> onBallStyle;  // rl_project
 
     float offensivenessBias = 0.0f;
 

@@ -252,6 +252,10 @@ class FootballEnv(gym.Env):
     """rl_project (2026-12-08): FootballEnvCore.set_press, side 'left' or 'right'."""
     self._env.set_press(side == 'left', chasers, line_m, push_m)
 
+  def set_on_ball_style(self, side, player, style):
+    """rl_project (2026-12-08): FootballEnvCore.set_on_ball_style, side 'left' or 'right'."""
+    self._env.set_on_ball_style(side == 'left', player, style)
+
   def set_step_out(self, side, player, range_m):
     """rl_project (2026-12-08): FootballEnvCore.set_step_out, side 'left' or 'right'."""
     self._env.set_step_out(side == 'left', player, range_m)

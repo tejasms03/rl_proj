@@ -512,6 +512,17 @@ class FootballEnvCore(object):
     if not self._env.set_press(left_team, int(chasers), float(line_m), float(push_m)):
       raise ValueError('Engine rejected press %r' % (chasers,))
 
+  ON_BALL_STYLES = {'none': 0, 'stopper': 1, 'ball_player': 2}
+
+  def set_on_ball_style(self, left_team, player, style):
+    """rl_project (2026-12-08): on-ball role for player `player` (observation order).
+    'stopper': in our half with an opponent within 6 m he clears long first.
+    'ball_player': never panic-clears; prefers the short pass when its odds are >= 60%
+    of the best long one. 'none' removes it; player=-1 removes all.
+    Not part of get_state/set_state."""
+    if not self._env.set_on_ball_style(left_team, int(player), self.ON_BALL_STYLES[style]):
+      raise ValueError('Engine rejected on-ball style for player %r' % (player,))
+
   def set_step_out(self, left_team, player, range_m):
     """rl_project (2026-12-08): player `player` (observation order) engages their
     ball carrier straight when the carrier is in front of him and within range_m.

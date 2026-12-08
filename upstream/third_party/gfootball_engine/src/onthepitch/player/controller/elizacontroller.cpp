@@ -957,7 +957,11 @@ void ElizaController::GetOnTheBallCommands(
         float passingOddsShort = _GetPassingOdds(mates[i], e_FunctionType_ShortPass, opponentPlayerImages);
         float passingOddsLong  = _GetPassingOdds(mates[i], e_FunctionType_LongPass,  opponentPlayerImages);
         float passingOddsHigh  = _GetPassingOdds(mates[i], e_FunctionType_HighPass,  opponentPlayerImages);
-        if (passingOddsShort >= passingOddsLong &&
+        if (team->GetController()->GetOnBallStyle(CastPlayer()) == 2 &&  // rl_project ball-player
+            passingOddsShort >= 0.6f * std::max(passingOddsLong, passingOddsHigh)) {
+          mateRating.passRating = passingOddsShort;
+          mateRating.passType = e_FunctionType_ShortPass;
+        } else if (passingOddsShort >= passingOddsLong &&
             passingOddsShort >= passingOddsHigh) {
           DO_VALIDATION;
           mateRating.passRating = passingOddsShort;
@@ -989,9 +993,20 @@ void ElizaController::GetOnTheBallCommands(
     }  // !self
   }
 
+  // rl_project (2026-12-08): on-ball roles. Stopper: in our half, opponent within 6 m -> clear
+  // long first. Ball-player: never panic-clears.
+  int onBallStyle = team->GetController()->GetOnBallStyle(CastPlayer());
+  if (onBallStyle == 1 &&
+      CastPlayer()->GetPosition().coords[0] * team->GetDynamicSide() > 0.0f) {
+    Player *nearOpp = AI_GetClosestPlayer(match->GetTeam(abs(team->GetID() - 1)),
+                                          CastPlayer()->GetPosition(), false);
+    if (nearOpp && (nearOpp->GetPosition() - CastPlayer()->GetPosition()).GetLength() < 6.0f)
+      _AddPanicPass(commandQueue);
+  }
+
   // panic
   float mindSet = AI_GetPlayerMindSet(CastPlayer());
-  if (mindSet < 0.25f) {
+  if (mindSet < 0.25f && onBallStyle == 0) {
     DO_VALIDATION;
     float panicProneness = 1.0f - mindSet * 2.0f;
     // rl_project (2026-12-08): a player given a mindset from Python (a duty) panic-clears over
