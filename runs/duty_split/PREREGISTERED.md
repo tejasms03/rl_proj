@@ -19,3 +19,7 @@ Decision: the leaking duty gets the engine fix first (press -> the players behin
 chasers leave; step out -> the other centre-back and the full-back cover the space behind the one who
 steps). Neither leaks alone but both does -> the two together leave the centre empty: cover rule for
 the combination. Nothing leaks on 128 -> the 64-pair result was luck; no fix.
+
+Fix 2026-12-08 04:00 (no match counted yet): the first start stopped at the reuse check because it
+compared the fresh result's tuples with the stored lists ((0, 0) != [0, 0]); seed 5201 off was in
+fact identical. The check now compares the stored (JSON) form. Pass mark and measures unchanged.

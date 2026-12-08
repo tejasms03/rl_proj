@@ -68,6 +68,7 @@ def main():
     keys = ("score", "xg", "shots_against", "stalled")
     chk = [(s, arm) for s in CHECK for arm in ("off", "both")]
     for (s, arm), r in zip(chk, pool.map(_run, chk)):
+        r = json.loads(json.dumps(r))            # tuples -> lists, as stored
         if any(r[k] != old[(s, arm)][k] for k in keys):
             raise SystemExit(f"reuse check failed on {s} {arm}: {r} vs {old[(s, arm)]}")
     print("reuse check: identical", flush=True)
