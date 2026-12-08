@@ -1482,6 +1482,9 @@ bool TeamAIController::StepsOut(Player *player, Player *carrier) {
   auto it = stepOutRange.find(player);
   if (it == stepOutRange.end()) return false;
   if (!match->GetTeam(abs(team->GetID() - 1))->HasPossession()) return false;
+  // rl_project (2026-12-08): with the press cover on, nobody steps out while the press is on
+  // (the back line holds behind the chasers); stepping out works as before otherwise.
+  if (pressCover > 0.0f && PressActive()) return false;
   Vector3 d = carrier->GetPosition() - player->GetPosition();
   if (d.GetLength() > it->second) return false;
   return d.coords[0] * -team->GetDynamicSide() > -1.0f;  // carrier not behind him
