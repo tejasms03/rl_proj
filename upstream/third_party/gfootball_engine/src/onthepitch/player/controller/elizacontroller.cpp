@@ -356,6 +356,12 @@ void ElizaController::RequestCommand(PlayerCommandQueue &commandQueue) {
     bool boundForGoal = goalieStrategy.IsBallBoundForGoal();
     if (boundForGoal) manualMovement = true;
     if (CastPlayer() != match->GetDesignatedPossessionPlayer()) manualMovement = true;
+    {  // rl_project (2026-12-08): sweeper keeper. When he is the player nearest the loose ball the
+       // engine gives him no movement until he is within 1 s of it; while the sweeper rule holds,
+       // use the goalie strategy's sprint to the interception point instead.
+      Vector3 sweepTarget;
+      if (team->GetController()->SweeperTarget(sweepTarget)) manualMovement = true;
+    }
     goalieStrategy.RequestInput(this, _mentalImage,
                                 manualMovementDirection,
                                 manualMovementVelocityFloat);
