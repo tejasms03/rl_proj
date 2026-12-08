@@ -44,6 +44,9 @@ same number for every present player and are never scaled by team size.
                         the ball (raw owner), paid for the first PASS_PAID_MAX completed passes
                         of an episode only (no farming by passing back and forth). Neutral if
                         the passer takes it back himself or we score.
+                        Only "left_foot" kicks count (the passer owned the ball): a first-time
+                        pass, the game's AI's usual pass in the academy drills, is invisible
+                        to it (checkpoint log, "Stage B pass reward"); see pass_done.
     pass_fail     team  -0.3 when a pass of ours fails instead: they are next on it, it goes out
                         of play or the episode ends with it in flight. A key of its own so a
                         stage can reward passing without punishing attempts yet.
@@ -137,6 +140,21 @@ clearance, and counts for nothing.
                           target (0 when no such duty applies); pays DUTY_POT_GAMMA x phi' -
                           phi. phi' is the real value on the last step too, so no ending is free
 
+Stage B passing keys (2026-12-07). Built from how the game's AI passes in
+academy_pass_and_shoot_with_keeper: the passer strikes a loose ball first time (he never owns
+it), and in 8 of 20 passes the receiver shoots first time without ever owning it either. The
+older `pass` term needs both owners, so it saw none of those passes.
+    pass_done     team  1 per completed pass, for the first PASS_DONE_PAID_MAX of the episode.
+                        A pass starts with a struck kick of ours with a pass button (events
+                        "left_foot" or "first_time"). It is completed when a different one of
+                        ours either becomes the raw owner or strikes the ball himself (any
+                        button, first time included) before anyone else has it. It fails when
+                        they have it, play stops, the episode ends or it has been loose for
+                        PASS_DONE_FLIGHT_S. The passer getting it back, or the pass itself going
+                        in, is neutral. A pass struck on from a received pass starts a new one.
+    pass_bonus    team  on our goal: the episode's completed passes beyond PASS_DONE_PAID_MAX,
+                        at most PASS_BONUS_MAX (so the weight x count can't outgrow a goal)
+
 Which "who has the ball": checkpoint uses the raw owner (as upstream);
 progression and turnover use the 1 s possession memory, so a dribble's
 touches don't reset or penalise anything; progression settles held-back metres
@@ -154,7 +172,7 @@ KEYS = ("goal", "result", "checkpoint", "advance", "approach", "progression", "s
         "chase", "pass", "pass_fail", "loose", "hold", "duty",
         "shot_on_target", "shot_wide", "out_off_us", "timeout", "pass_first", "lose_ball", "win_ball", "foul",
         "advance_attack", "duty_pot",
-        "on_target", "out", "lost", "hurry", "far_goal")
+        "on_target", "out", "lost", "hurry", "far_goal", "pass_done", "pass_bonus")
 OWN_KEYS = ("duty", "duty_pot")      # per player; every other key is a team term
 
 CHECKPOINTS, CHECKPOINT_REWARD = 10, 0.1
@@ -177,6 +195,9 @@ PASS_FLIGHT_S = 2.0      # the loose clock is paused at most this long per pass
 LOOSE_MAX = -0.03        # per step, reached after LOOSE_RAMP_S
 LOOSE_RAMP_S = 4.0
 LOOSE_EPISODE_MAX = -1.0  # the most the term takes in one episode
+PASS_DONE_PAID_MAX = 2    # completed passes paid by pass_done per episode
+PASS_DONE_FLIGHT_S = 4.0  # a pass still loose after this long has failed
+PASS_BONUS_MAX = 5        # extra completed passes pass_bonus counts at a goal
 HOLD_FREE_S = 1.5         # on the ball this long without kicking is free...
 HOLD_RAMP_S = 2.0         # ...then the hold penalty ramps to HOLD_MAX over this long
 HOLD_MAX = -0.03          # per step
@@ -314,6 +335,9 @@ class RewardTerms:
         self.shot_scale = 1.0       # share of ON_TARGET that shot would earn (its distance)
         self.shot_dist = None       # metres from their goal of our last shot this episode
         self.shots = {"attempted": 0, "on_target": 0}
+        self.pd_from = None         # pass_done: slot whose pass is in flight
+        self.pd_steps = 0           # steps it has been in flight
+        self.pd = {"attempted": 0, "completed": 0, "failed": 0, "first_time_received": 0}
 
     def __call__(self, raw, memory_team: int, present: np.ndarray, delta: int, whistle: bool,
                  kicks: list[dict], duty_ok: np.ndarray,
@@ -428,6 +452,8 @@ class RewardTerms:
                 self.shot_steps = None
             elif owner[0] != -1 or not open_play or self.shot_steps * STEP_S > SHOT_FLIGHT_S:
                 self.shot_steps = None   # ours again, a defender's, wide, or too long ago
+
+        self._pass_done(team, kicks, owner, delta, open_play, terminal)
 
         # Far goal: our goal came from a shot taken outside the range.
         far = FAR_SHOT_M if self.on_target_range_m is None else self.on_target_range_m
@@ -588,6 +614,44 @@ class RewardTerms:
         me = np.asarray(team[self.hold_player][:2], np.float64)
         d = (np.asarray(raw["ball"][:2], np.float64) - me) * (X_M, Y_M)
         return float(np.hypot(*d)) < HOLD_GAP_M
+
+    def _pass_done(self, team: dict, kicks: list[dict], owner: tuple[int, int], delta: int,
+                   open_play: bool, terminal: bool) -> None:
+        """pass_done and pass_bonus (module docstring). Kicks first (they left the foot before
+        this observation), then what the observation shows."""
+        for e in kicks:
+            if e["event"] not in STRUCK:
+                continue
+            slot = int(e["slot"])
+            if self.pd_from is not None and slot != self.pd_from:
+                self._pd_settle(team, True)             # struck on by a teammate: received
+                self.pd["first_time_received"] += owner != (0, slot)
+            if e["button"] in PASS_BUTTONS:
+                self.pd_from, self.pd_steps = slot, 0   # a new pass (a repeat replaces his last)
+                self.pd["attempted"] += 1
+            elif slot == self.pd_from:
+                self.pd_from = None                     # the passer shot it himself: neutral
+        if self.pd_from is not None:
+            self.pd_steps += 1
+            if owner[0] == 0 and owner[1] != self.pd_from:
+                self._pd_settle(team, True)
+            elif owner == (0, self.pd_from) or delta > 0:
+                self.pd_from = None                     # he took it back, or it went in: neutral
+            elif (owner[0] == 1 or not open_play or terminal
+                  or self.pd_steps * STEP_S > PASS_DONE_FLIGHT_S):
+                self._pd_settle(team, False)
+        if delta > 0:
+            extra = self.pd["completed"] - PASS_DONE_PAID_MAX
+            team["pass_bonus"] = float(min(max(extra, 0), PASS_BONUS_MAX))
+
+    def _pd_settle(self, team: dict, completed: bool) -> None:
+        if completed:
+            self.pd["completed"] += 1
+            if self.pd["completed"] <= PASS_DONE_PAID_MAX:
+                team["pass_done"] += 1.0
+        else:
+            self.pd["failed"] += 1
+        self.pd_from = None
 
     def _shot_scale(self, raw) -> float:
         """1 without a range; else max(0, 1 - d / range), d = metres from the ball to the

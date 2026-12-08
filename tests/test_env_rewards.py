@@ -798,3 +798,67 @@ def test_far_goal_cuts_a_goal_shot_from_outside_the_range():
     t.reset(raw((0.0, 0.0), owner=0))
     assert t.shot_dist is None
     assert 1.0 + rw.FAR_GOAL == pytest.approx(0.3)
+
+
+# --- Stage B passing keys (pass_done, pass_bonus) ---------------------------------------------
+
+FT_PASS = [{"slot": 2, "button": "short_pass", "event": "first_time"}]
+
+
+def _pd_run(steps, start=None):
+    """steps: (raw view, kicks, delta) in order; returns per-step (pass_done, pass_bonus) for slot 1 and the terms."""
+    t = rw.RewardTerms()
+    t.reset(start if start is not None else raw((0.7, -0.28), owner=-1))
+    p = present(3)
+    out = []
+    for r, kicks, delta in steps:
+        g = t(r, 0, p, delta, False, kicks, NAN, terminal=delta != 0)
+        out.append((float(g["pass_done"][1]), float(g["pass_bonus"][1])))
+    return out, t
+
+
+def test_pass_done_first_time_pass_first_time_shot_and_goal():
+    """The game's AI in academy_pass_and_shoot: neither player ever owns the ball."""
+    loose = raw((0.72, -0.2), owner=-1)
+    shot = [{"slot": 1, "button": "shot", "event": "first_time"}]
+    got, t = _pd_run([(loose, FT_PASS, 0), (raw((0.72, -0.05), owner=-1), [], 0),
+                      (raw((0.73, 0.0), owner=-1), shot, 0), (raw((1.0, 0.0), owner=-1), [], 1)])
+    assert [g[0] for g in got] == [0.0, 0.0, 1.0, 0.0], "paid when the receiver strikes it"
+    assert t.pd == {"attempted": 1, "completed": 1, "failed": 0, "first_time_received": 1}
+    assert got[-1][1] == 0.0, "no bonus for the first two passes"
+
+
+def test_pass_done_trap_counts_and_old_pass_term_does_not():
+    loose = raw((0.72, -0.2), owner=-1)
+    got, t = _pd_run([(loose, FT_PASS, 0), (raw((0.72, -0.02), owner=0, player=1), [], 0)])
+    assert got[1][0] == 1.0 and t.pd["completed"] == 1
+    assert t.passes["completed"] == 0, "the old `pass` term never sees a first-time pass"
+
+
+def test_pass_done_fails_on_them_a_stoppage_or_a_long_flight_and_is_neutral_when_taken_back():
+    loose = raw((0.72, -0.2), owner=-1)
+    _, t = _pd_run([(loose, FT_PASS, 0), (raw((0.72, -0.1), owner=1, player=1), [], 0)])
+    assert t.pd["failed"] == 1 and t.pd["completed"] == 0
+    _, t = _pd_run([(loose, FT_PASS, 0), (raw((0.72, 0.42), owner=-1, mode=5), [], 0)])
+    assert t.pd["failed"] == 1, "out of play"
+    steps = [(loose, FT_PASS, 0)] + [(loose, [], 0)] * int(rw.PASS_DONE_FLIGHT_S / rw.STEP_S + 1)
+    _, t = _pd_run(steps)
+    assert t.pd["failed"] == 1, "loose too long"
+    _, t = _pd_run([(loose, FT_PASS, 0), (raw((0.72, -0.2), owner=0, player=2), [], 0)])
+    assert t.pd == {"attempted": 1, "completed": 0, "failed": 0, "first_time_received": 0}
+    got, t = _pd_run([(loose, FT_PASS, 0), (raw((1.0, 0.0), owner=-1), [], 1)])
+    assert got[1] == (0.0, 0.0) and t.pd["completed"] == 0, "the pass itself went in: neutral"
+
+
+def test_pass_done_caps_at_two_and_the_rest_pay_at_a_goal_only():
+    def pass_from(a, b):
+        return [(raw((0.6, 0.0), owner=-1), [{"slot": a, "button": "short_pass", "event": "left_foot"}], 0),
+                (raw((0.6, 0.1), owner=0, player=b), [], 0)]
+    steps = pass_from(1, 2) + pass_from(2, 1) + pass_from(1, 2) + pass_from(2, 1)
+    got, t = _pd_run(steps + [(raw((1.0, 0.0), owner=-1), [], 1)], start=raw((0.6, 0.0), owner=0, player=1))
+    assert sum(g[0] for g in got) == rw.PASS_DONE_PAID_MAX and t.pd["completed"] == 4
+    assert got[-1][1] == 2.0, "passes 3 and 4, paid on the goal"
+    got, _ = _pd_run(steps * 4 + [(raw((1.0, 0.0), owner=-1), [], 1)], start=raw((0.6, 0.0), owner=0, player=1))
+    assert got[-1][1] == rw.PASS_BONUS_MAX
+    got, _ = _pd_run(steps + [(raw((0.6, 0.1), owner=1, player=1), [], 0)], start=raw((0.6, 0.0), owner=0, player=1))
+    assert all(g[1] == 0.0 for g in got), "no goal, no bonus"

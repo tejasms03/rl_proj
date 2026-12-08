@@ -513,9 +513,43 @@ D1a's 62.5% is 16 episodes after two updates, starting 8 to 22 m from goal; it i
 
 **Results:** pending.
 
+## Stage B pass reward: how the game's AI passes, and `pass_done` (2026-12-07, no training)
+
+**Question:** why did the `pass` reward (runs 3–6) never see a completed pass, and what would a pass reward look like that credits the passes our agents can actually make?
+
+**How the game's AI passes** (`python -m outfield.scripted.ai_pass_trace 20`): `academy_pass_and_shoot_with_keeper`, the game's AI on our side, 20 episodes, each player's chosen command read with the engine's `get_last_commands`.
+- Every episode, same pattern: the passer presses short pass on **step 2**, 1.5 m from a **loose** ball he never owns (a first-time pass). He runs at it 11° off the line to the receiver, so he strikes it at ~3.1 m/s **without turning** (run 6's passers turned ~75° at the same speed and lost the ball before striking it, Test 1a-bis).
+- The pass command carries no direction: the engine picks the target. The ball leaves at ~18 m/s, 5–7° off the receiver, over **~24.5 m** (about power 0.68 on our short-pass distance formula; inferred, not measured).
+- The receiver slows to 0–2 m/s and moves across the ball's path, letting it come to him. Then: control or trap and shoot (12 of 20), or a **first-time shot without ever owning the ball (8 of 20)**. 9 goals.
+- After the pass the passer sprints forward on a run (~70–85° off the pass line). Nothing in our rewards pays for that.
+
+**What that means for the old term:** `pass` / `pass_fail` count a pass only on a `left_foot` event, which needs the passer to have owned the ball, and settle it only when a teammate becomes the raw owner. **None of the AI's 20 passes would register as a pass at all**, and the 8 first-time finishes (5 of the 9 goals) would not count as completed either.
+
+**New keys in `outfield/env/rewards.py`** (indicators; the preset's weight sets the size; Stage B plan: `pass_done` 0.35, `pass_bonus` 0.1):
+
+| Key | Fires |
+|---|---|
+| `pass_done` | 1 per completed pass, first `PASS_DONE_PAID_MAX` = 2 of the episode. A pass starts with a struck kick of ours with a pass button (`left_foot` **or `first_time`**). It is completed when a different one of ours becomes the raw owner **or strikes the ball on himself** (any button, first time included) before anyone else has it. It fails when they have it, play stops, the episode ends or it has been loose for 4 s. The passer taking it back, or the pass itself going in, is neutral. |
+| `pass_bonus` | On our goal: the episode's completed passes beyond the paid 2, at most 5. Reading of "additional passing pays +0.1 only if the episode ends in a goal"; to confirm. |
+
+**Engine check** (`python -m outfield.scripted.stage_b_pass_check`): the AI's pass copied through our own heads and adapter (no AI on the ball), 20 seeds per row.
+
+| Script | Pass struck | `pass_done` paid | old `pass` paid | Goals |
+|---|---|---|---|---|
+| Pass power for the receiver's distance (≈ 0.68), receiver shoots first time | 20/20 | **20/20** | 0/20 | 5/20 |
+| Same, receiver controls it, then shoots | 20/20 | **20/20** | 0/20 | 2/20 |
+| Power 0.2 (run 6's starting short-pass power, ~9.4 m), receiver controls it | 20/20 | 7/20 | 0/20 | 0/20 |
+
+**Conclusions**
+- **The old `pass` term could not have credited a first-time pass**, which is how the game's AI passes in this drill. The curriculum `pass_first` already counts first-time strikes (20/20 here too), but only the first pass of each attack. `pass_done` is its every-pass version, capped at 2.
+- **Starting pass power matters:** at 0.2 only 7 of 20 arrived over ~25 m. Stage B needs `model.power_per_kick` with pass power starting near the drill's pass distance, not 9 m.
+- **The first-time reception path never fired in the engine:** our scripted receiver always became the owner before striking. It is covered by a unit test only.
+- **The goals and time-outs in the check say little about the reward.** They come from the crude receiver script, which never goes to a ball that stops out of reach.
+- No Stage B preset yet: the −1 at episode end, what counts as losing the ball and the drill layout are still open.
+
 ## Possible improvements
 
-*(Item 2, rewarding passing, was tried in run 3 and run 4; neither produced passing.)*
+*(Item 2, rewarding passing, was tried in run 3 and run 4; neither produced passing. The `pass` term could not have credited a first-time pass: see "Stage B pass reward" above.)*
 
 1. **Continue from run 2 with a fresh learning-rate schedule** (`--set run.init_from=runs/3v2_attack/20261201_215850_s1/checkpoint.pt`). This is the cheapest way to tell whether the ~20% plateau is real or caused by the learning-rate decay. A constant or slower-decaying learning rate would avoid the dead last stretch.
 2. **Reward passing.** Put `progression` back in, which pays ball progress only after a completed pass and was fixed against punting. Alternatively, add a small bonus for a completed pass. Currently nothing rewards the third attacker for drawing a defender, which fits the ~70% lost-ball rate.
