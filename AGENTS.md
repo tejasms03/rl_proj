@@ -9,3 +9,6 @@ Read, in this order, before doing anything:
 
 Never touch the main checkout `~/projects/rl_ppo`. Never put Co-Authored-By or "Generated with"
 lines in commits.
+
+Also read `docs/HANDOVER.md` §2b (no-hallucination rules) before reporting anything. Scripts for the
+2026-12-08 diagnoses: `ops/diag/`; their result files: `ops/diag/evidence/`.

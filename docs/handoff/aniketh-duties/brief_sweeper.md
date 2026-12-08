@@ -163,3 +163,13 @@ Tejas's machine merges `duty-sweeper` into `attack-run`, re-runs the inert check
 `set_sweeper(side, on, margin_s)` in the style tests (including giving opponents a sweeper keeper).
 The Python signature and "off by default, inert when off" must not drift. Keep the C++ change in new
 functions plus one call in `Process`, marked `// rl_project (date): ...`.
+
+
+## Status update 2026-12-08 (read before this brief; it overrides older slot numbers)
+
+- Real slots (`manager/slots.py`, both teams): 0 GK, 1 full-back A, 2 CB A, 3 CB B, 4 full-back B,
+  5 mid A, 6 holding mid, 7 mid B, 8 winger A, 9 striker, 10 winger B. Overlap pairs 8→1, 10→4.
+  The scenario role labels do not match these (slot 2 is labelled CF, 9 CM, 5 CB); the engine read
+  routines from the labels. `set_position_roles(side, True)` (attack-run a9bda37) fixes it and is
+  being tested in whole matches (`runs/roles_matches/`); if it passes, every arm must switch it on.
+- Current state of every lever and the reporting / no-hallucination rules: `docs/HANDOVER.md`.

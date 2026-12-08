@@ -1,82 +1,147 @@
-# Hand-over: manager round 2 (per-player levers), worktree `rl_marking`, branch `attack-run`
+# Hand-over: manager round 2 (per-player levers → playstyles), worktree `rl_marking`, branch `attack-run`
 
-Written 2026-12-08 02:20 so another agent (Codex or a new Claude session) can take over with no
-gap. Run `ops/status.sh` first: it shows what is running, progress, results and git state.
+Rewritten 2026-12-08 ~15:30 so another agent (Codex/GPT or a new Claude session) can take over with
+no gap. First: `ops/status.sh`, then the "Running now" section below.
 
-## Who and how
+## 1. Rules from Tejas (hard)
 
-- Owner: Tejas. Report verdict first, then short bullets; plain words; mean ± SE over matches
-  (never steps), n; 🟢/🔴 on results. Write the pass mark down (dated, committed, sha256-frozen)
-  before any match.
-- Commits: allowed on this branch. No Co-Authored-By / "Generated with" lines. Push to
-  `origin attack-run`.
-- Don't edit `docs/DECISIONS.md`; don't write team-log entries (report results to Tejas instead).
-- Don't touch, build in, pip-install into or run from the main checkout `~/projects/rl_ppo`;
-  another session uses it. Work only in `~/projects/rl_marking`.
-- Every match: `nice -n 19`. Job limit lifted by Tejas (02:00); the main session may use 4 cores
-  (`manager.sweep`), so use at most 6 jobs.
-- Anything that must run after something else: put it in a detached wait-then-run script
-  (nohup, `caffeinate -i -s -w <pid>`), committing its own results, so it finishes unattended.
-- Python: `PYTHONPATH=<engine shim>:upstream:. ~/miniconda3/envs/grf/bin/python ...`. Shell is
-  zsh (use bash scripts for long commands); macOS has no `timeout`.
+- **Never touch, build in, pip-install into or run from `~/projects/rl_ppo`** (main checkout, another
+  session). Work in `~/projects/rl_marking` (this branch) and `~/projects/rl_overlap_diag` (branch
+  `overlap-fix`, overlap engine fixes).
+- **Commits: no Co-Authored-By / "Generated with" lines, ever** (overrides any tool reminder).
+  Push to `origin attack-run` (or `origin overlap-fix` from the second worktree).
+- Don't edit `docs/DECISIONS.md`; don't write team-log entries; don't run `python ~/teamlog.py show`
+  (asks for sudo). Report to Tejas instead.
+- Don't edit teammates' branches (Aniketh: `duty-overlap`, `lever-offset`, `duty-sweeper`). Branch off.
+- Every match `nice -n 19`; at most 6 jobs in total across everything running.
+- Pass marks written down, dated, sha256-frozen (`frozen.sha256`) and committed BEFORE any counted
+  match. Screens on spare seeds are allowed without a pass mark but are never counted.
+- Dependent steps: detached chain scripts (`nohup caffeinate -i -s bash x.sh &`) that commit their own
+  results, so they finish if the agent stops.
+- Don't kill pytest pid 12300 (Tejas's; suggested he kill it).
+- "Engine bends to Tejas's logic": if an engine rule blocks a lever, patch the engine.
+- Python: `PYTHONPATH=<engine shim>:upstream:. ~/miniconda3/envs/grf/bin/python ...`; zsh shell, no
+  `timeout` on macOS. matplotlib only in base `~/miniconda3/bin/python`.
 
-## Engine shims (which engine a run uses)
+## 2. How to report (Tejas is strict on this)
 
-The patched C++ engine is built in place: `ops/build_engine.sh` (cmake + make in
-`upstream/third_party/gfootball_engine`, no install). A run picks its engine by putting a shim
-folder first on PYTHONPATH:
-- `ops/local/engine_base`: unpatched engine (for inert checks). Inert reference trace:
-  `ops/local/inert_base.npz`. Inert check: `python -m manager.marking_check --inert-trace out.npz`
-  with the new engine, then `--compare ops/local/inert_base.npz out.npz` must print
-  `INERT: identical`.
-- `ops/local/engine_v2`: frozen copy of the stall-breaker-v2 build (no mindset).
-- `ops/local/engine_mind`: links to the live build in the worktree (current: all levers below).
-- (`ops/local` is git-ignored; it holds binaries.)
+- Verdict first, plain football words, mean ± SE over matches (never steps), n.
+- **Every table**: header says the good direction, "xG for (want ↑)", "shots against (want ↓)".
+  Each cell 🟢 / 🔴 if it moved good / bad by more than 2 SE, "↗🟢?" / "↘🔴?" if only leaning.
+- **Rows named by the idea in plain words, whose idea and against what**: "FIX: everyone plays his
+  real position, vs normal", "YOUR IDEA (attackers all-out, 3 anchors) vs the fix alone". Never arm
+  names (`roles`, `mind_anchor`) or jargon synonyms. Say what a red row means.
+- **Never say a lever "has no effect"/"doesn't work".** Say where in the move it breaks and why:
+  space, numbers (e.g. 1.0 v 1.6 on the flank), timing, or an engine rule. Show what worked (🟢) too.
+- Give live peeks while long runs go (`ops/diag/roles_peek.py` is the pattern).
+- Styles goal: playstyles must beat each other in a **rock-paper-scissors cycle** (style-duel check 3).
+  One safe style that beats everything ("Arteta") is a design FAILURE, not a win.
 
-## Levers built (all for either side, `env.unwrapped.<call>("left"|"right", ...)`, inert unused)
+## 2b. No-hallucination rules (Tejas will check)
 
-| Call | What | Check | Result |
-|---|---|---|---|
-| `set_marking` | player marks a named opponent | runs/marking | FAIL 🔴 (engine keeps marker near goal) |
-| `set_runner` | named attacking runner | runs/attack_run | PASS 🟢 winger in behind 5.7% → 18.1% |
-| `set_position_offset` | per-player formation spot, attack/defend (dx, dy) m | not yet | inert only |
-| `set_mindset` | per-player mindset 0..1 (role default GK/CB 0, FB/DM .25, CM .5, AM .75, CF 1) for on/off-ball decisions | runs/mindset (whole matches), runs/situations/cb_mindset (replay) | matches: FAIL 🔴 on pass gain (too noisy); CBs stand 2.3 ± 0.9 m higher, hold ball longer |
-| config `stall_breaker` | marker hunts a stalled carrier | runs/stall_v2 | FAIL 🔴 (1 freeze in 64 vs 4 off); kept OFF |
+- Every number you give names the file it came from (summary.md / jsonl / log) and n. If you did not
+  read it this session, do not quote it; say "not measured".
+- Before naming a file, function, setter or flag, grep that it exists on the branch you mean
+  (`git show <branch>:<path>`). Engine code differs between attack-run, overlap-fix, lever-offset
+  and duty-sweeper.
+- Label every guess "hypothesis" and every unagreed threshold "proposal (Tejas's call)". Start each
+  report with an "Assumptions" list: what you took as true without checking.
+- A cause is "found" only with a measurement or a quoted code line. Otherwise it is "not yet
+  diagnosed": say what would tell them apart.
+- If a recomputation disagrees with this file, the recomputation wins: fix this file and say so.
+  (2026-12-08: three earlier press/counter figures here were wrong and were corrected from the
+  jsonl.)
 
-`manager/ai_env.py`: `end_stalls=True` ends frozen matches; `our_difficulty`, `their_difficulty`
-(same names as on ppo).
+## 3. Method for a lever that does not move the result: `docs/levers/METHOD.md`
 
-## Running now (started by Claude, detached; logs in /private/tmp/claude-501/s/773808948379/scratchpad)
+Write the move as a chain → find the first broken link (measure each link on replayed moments) → name
+the cause (space / numbers / timing / engine rule) → several fixes, each off by default and inert →
+screen on spare seeds → pre-register the survivor → whole-match test (xG for ↑ by > 2 SE, shots
+against not ↑ by > 2 SE). Stop after three fix rounds. Overlap is the first lever being put through it.
 
-1. `manager.situation_replay cb_mindset --seeds 4801-4830 --jobs 2`: pass mark
-   runs/situations/cb_mindset/PREREGISTERED.md. Commits its own result. ETA ~02:30.
-2. `manager.runner_style_test --jobs 6`: 1,344 matches + sealed re-check of any winner; main
-   measure xG difference. Pass marks runs/runner_style/PREREGISTERED.md. Commits and pushes.
-   ETA ~06:00.
-3. `finalise.sh`: after both end, retries a crashed run once (they resume from their jsonl),
-   commits leftovers, pushes.
+## 4. The big finding today: role labels don't match the formation (slot map)
 
-If the Mac rebooted: re-run the same commands (both resume from their jsonl), e.g.
-`nohup caffeinate -i -s bash -c 'cd ~/projects/rl_marking && PYTHONPATH=ops/local/engine_mind:upstream:. nice -n 19 ~/miniconda3/envs/grf/bin/python -m manager.runner_style_test --jobs 6' > runner_style.log 2>&1 &`
-then commit `runs/runner_style/summary.md` and `matches.jsonl` (`git add -f`, runs/ is ignored).
-Check the pass mark hash first: `shasum -a 256 -c runs/runner_style/frozen.sha256`.
+Slots (`manager/slots.py`, both teams): 0 GK, 1 full-back A (y+), 2 CB A, 3 CB B, 4 full-back B,
+5 mid A, 6 holding mid, 7 mid B, 8 winger A, 9 striker, 10 winger B. Overlap pairs: winger 8 → FB 1,
+winger 10 → FB 4.
 
-## Reporting a finished result
+The scenario's role label (e_PlayerRole) is wrong for most slots: slot 2 (a centre-back) carries CF,
+striker 9 CM, mid 5 CB, 6 RB, 1 RM, 3 LB, 4 CB. The engine takes from the label: off-ball routine
+(`elizacontroller.cpp` ~315), default mindset (`AI_GetPlayerMindSet`), positioning tweaks
+(`teamAIcontroller.cpp` mixup, side focus, defendFactor), opponent repel. So CB2 played as a striker
+(caught 6-7 m higher than CB3 in open play), and **positioning never read the Python mindset**, so
+the earlier "anchors" idea could not work as meant.
 
-Read `summary.md`, check the hash, give Tejas: verdict (🟢/🔴 against the written pass mark),
-the main number (mean ± SE, n), 2-4 bullets of what else moved, what it means for the plan.
+**Fix (commit a9bda37, engine shim `ops/local/engine_roles`, INERT: identical):**
+- `set_position_roles(side, on)`: role for every role-driven rule comes from the formation spot
+  (`TeamAIController::RealRole`).
+- `set_mindset_positioning(side, on)`: a Python `set_mindset` value also drives side focus and how far
+  a player drops (`defendFactor`).
 
-## Next steps (agreed order)
+## 5. Levers and where each stands (all `env.unwrapped.<call>("left"|"right", ...)`, inert when off)
 
-1. Report situation replay and runner × style results.
-2. More situations in `manager/situation_replay.py` (add to SITUATIONS: trigger, arms, measure):
-   winger on the ball in their half (runner, mindset), their counter-attack (offsets, mindset),
-   formation-spot check (striker attack dx -15 m -> deeper in possession). Every lever check now
-   uses situation replay; whole matches only for "does it win".
-3. Pressing bundle signature check (compact + press_high + higher line), then full-back profiles
-   (stays home / Koundé / Cancelo / balanced, on `set_position_offset`): plan in the parent
-   session's notes.
-4. Then the "how to beat each style" table (their style × our answer × gap, crossed).
-Report frame: round 1 = optimisation that fixed the base structure (compact); round 2 = per-player
-levers for real playstyles (`docs/manager_playstyles.md`). Uncommitted marking-head draft
-(`manager/marking_env.py`, `tests/test_marking_env.py`, `manager/train_ai.py` changes): leave as is.
+| Lever | Status | Where it breaks / next |
+|---|---|---|
+| `set_marking` v4 | PASS 🟢 −7.58 ± 0.33 m, distance 2.82 ± 0.14 m (40) | goes into Haramball; whole-match test on the right slots still to do |
+| `set_runner` | PASS 🟢 winger in behind 5.7% → 18.1% | |
+| press (3 hunters, cover 0.3, no slides) | whole matches PASS 🟢 (xG for +0.05 ± 0.07, shots against −0.01 ± 0.10, 128) | replay (`ops/diag/evidence/press_diag_summary.md`, 160 moments, 15 seeds): men within 8 m +0.23 ± 0.10 but won back in 10 s only +0.02 ± 0.05; within 15 m of the ball 4.9 ours v 5.2 theirs; ours goal-side of the ball −0.43 ± 0.11; kept 3 s after winning 0.61 → 0.58. When they get past the press, shots against in 15 s 0.23 (press) vs 0.10 (no press). Next: 4th hunter / cover-shadow, keep-ball after winning (proposals) |
+| `set_counter` v4 | FAIL 🔴 final third −0.02 ± 0.04 | replay (`ops/diag/evidence/counter_diag_summary.md`, 85 moments, 15 seeds): runners gain +2.9 ± 0.6 m in 4 s but final third −0.01 ± 0.07; 7+ of their outfield goal-side in 60% of regains. NOT YET DIAGNOSED: when ≤ 5 of theirs are back (28 moments) final third falls 0.75 → 0.57 with the counter on; first pass identical, cause unknown. Diagnose before any fix |
+| `set_mindset` attackers + anchors (Tejas's idea) | whole matches FAIL 🔴 xG for −0.23 ± 0.06, shots against +0.39 ± 0.12 | 69-90% of shots against within 10 s of a loss; own kick-off leak (10/45 shots); final-third time 52 s → 20 s. Re-tested on top of the roles fix now (§6) |
+| `set_overlap` v2 (Aniketh) | PASS 🟢 both checks: FB +5.0 ± 0.6 m, shots against +0.156 ± 0.095 | xG for only +0.01: FB gets past while winger still has it in only 5/29 moments; winger holds 2.5 s, 1.0 v 1.6 on flank, loses it 41%; when past, FB free (12 m) but lane blocked (1.2 m) and engine rates him lower (−0.08). Fixes on `overlap-fix` (§6) |
+| `set_position_offset` v3 (Aniketh, `origin/lever-offset` 7f06df1) | deep striker PASS 🟢 −13.09 ± 0.74 m; full-back 15 m up FAIL 🔴 +9.49 ± 0.56 | cause confirmed in code: off-ball players are held 0.08 units onside of their last defender (`elizacontroller.cpp:867`, `forceNoOffside`); the offset is added after the formation bounds, so those are not the cap. A spot beyond their back line is offside, so the target was wrong, not the lever |
+| sweeper keeper (Aniketh, `origin/duty-sweeper` 04962fe) | stopped: rule fires, keeper out only +1.05 ± 0.44 m (spare seeds) | keeper's movement command is pushed last in his queue (`elizacontroller.cpp` ~584), after deflect / ball-control / trap commands. Unproven: needs a tick trace of which command he executes |
+| stall_breaker | FAIL, kept OFF | |
+
+## 6. Running now (detached, all nice 19; 6 + 2 jobs, Tejas OK'd)
+
+1. **Roles whole-match test** `ops/roles.sh` → `manager/roles_matches.py`, seeds 10801-10928, arms
+   off / roles / roles_mind. Pass marks: `runs/roles_matches/PREREGISTERED.md` (frozen). Log
+   `ops/local/roles_chain.log`; ends "ROLES DONE", commits `summary.md` + `matches.jsonl` and pushes.
+   At 272/384 arm-matches (later peek, 80/arm: FIX vs normal shots against −0.24 ± 0.10 🟢). Peek at 42/arm: FIX vs normal 🟢 xG against −0.17 ± 0.06, 🟢 shots
+   against −0.40 ± 0.16, xG for +0.10 ± 0.10, CB2-above-CB3 🟢 −6.8 m; YOUR IDEA vs fix leaning bad
+   (shots against +0.26 ± 0.15). Live peek: `~/miniconda3/envs/grf/bin/python ops/diag/roles_peek.py`.
+   Decision written: roles PASS → `set_position_roles` is the base for every style and for training.
+2. **Overlap fix screen** (spare seeds 10516-10540, 2 jobs, not counted) in worktree
+   `rl_overlap_diag`, branch `overlap-fix` (b3035e5): `set_overlap_options(side, early, pass_bonus,
+   hold_s)`: early = FB starts as soon as the winger gets it (from 10 m inside our half), pass_bonus
+   added to the FB's pass rating, hold_s = winger waits for the FB. Shim `ops/local/engine_fix` (in
+   that worktree), inert vs Aniketh's build. Script `ops/diag/overlap_diag/screen.py`; log
+   `/private/tmp/claude-501/s/773808948379/scratchpad/overlap_diag/screen_chain.log` (SCREEN DONE
+   15:00, results not yet read or reported);
+   output `.../overlap_diag/screen/runs/situations/overlap_screen/`. Smoke (4 moments) passes to FB:
+   none 0, overlap 0, early 1, +bonus 1, +bonus+hold 2. Next: pick the arm that moves "ball reaches
+   the FB past the winger" most, pre-register it on fresh seeds, then whole matches.
+3. **Build-up breakdown** (queued, `ops/diag/buildup_chain.sh`, waits for 1 and 2): where Tejas's
+   attacking-mindset idea breaks in possession, on top of the roles fix; seeds 11001-11020; output
+   `.../scratchpad/buildup_diag/work/runs/situations/buildup_diag/`. Then propose fixes (leave mid 7
+   out, mindset that depends on where the ball is, staggered runs).
+
+If the scratchpad is gone (reboot): copies of every diagnosis script are in `ops/diag/` (they contain
+scratchpad paths; change `S=`). Re-run `ops/roles.sh` resumes from its jsonl.
+
+## 7. Pending decisions / next work
+
+- Report roles verdict, overlap screen, build-up breakdown (coloured, plain-named tables).
+- Styles (`manager/styles2.py`, uncommitted, redefined on `slots`): Haramball (marking CB_A on the
+  striker), Gegenpressing, Kamikaze (proposed: drop mindset from Kamikaze; Tejas hasn't decided).
+  Design a real rock-paper-scissors cycle, freeze, run the style duel (`manager/style_duel.py`,
+  `ops/style_duel.sh`, uncommitted). Check 3 must pass.
+- Then counter fix, press fix, cover-on-loss for CB3's zone, marking whole matches, trace press freezes.
+- Messages for Tejas to send Aniketh: offset v3 slots (FBs 1/4, striker 9); overlap v2 fine; check
+  `duty-sweeper` when pushed.
+- Leave as is: uncommitted marking-head draft (`manager/marking_env.py`, `tests/test_marking_env.py`,
+  `manager/train_ai.py`).
+
+## 8. Engine shims
+
+Build: `ops/build_engine.sh` (cmake + make -j 2 in place). A run picks its engine by putting a shim
+first on PYTHONPATH; shims link to a pinned `ops/local/lib_X/libgame.dylib` (`ops/local` git-ignored).
+`engine_base` (unpatched; reference `ops/local/inert_base.npz`), `engine_roles` (current, all levers +
+roles fix), `engine_slotfix`, `engine_mind`, `engine_v2`. Inert check: `python -m
+manager.marking_check --inert-trace out.npz` then `--compare ops/local/inert_base.npz out.npz` →
+`INERT: identical`. Situation replay: `manager/situation_replay.py` (SITUATIONS dict: trigger,
+measure, arms, base, test, primary; `HORIZON` 100 = 10 s; writes `runs/situations/<name>/`).
+Whole matches: `ai_env.play_fixed(seed, "compact", end_stalls=False, stall_breaker=False)`.
+
+Report frame for Tejas's write-up: round 1 = optimisation that fixed the base structure (compact);
+round 2 = per-player levers for real playstyles (`docs/manager_playstyles.md`).

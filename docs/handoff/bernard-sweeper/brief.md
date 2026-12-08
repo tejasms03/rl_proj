@@ -163,3 +163,9 @@ Tejas's machine merges `duty-sweeper` into `attack-run`, re-runs the inert check
 `set_sweeper(side, on, margin_s)` in the style tests (including giving opponents a sweeper keeper).
 The Python signature and "off by default, inert when off" must not drift. Keep the C++ change in new
 functions plus one call in `Process`, marked `// rl_project (date): ...`.
+
+## Status update 2026-12-08
+
+This job moved to Aniketh (branch `duty-sweeper`, status `runs/situations/sweeper/STATUS.md` on that
+branch: rule fires, keeper barely moves). Do not start it from this brief. Current state:
+`docs/HANDOVER.md` on `attack-run`.

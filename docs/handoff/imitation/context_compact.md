@@ -66,3 +66,9 @@ playing).**
 17. Don't touch `upstream/` (except building), `manager/`, `grf_tools/`, `ppo/`, `rl/`,
     `docs/DECISIONS.md`.
 18. No AI attribution lines in commits; don't commit `runs/` data or `.pt` files.
+
+## Status update 2026-12-08
+
+Unchanged by today's lever work. Note for any 11 v 11 work: the scenario's role labels do not match
+the formation slots (`manager/slots.py`; details in `docs/HANDOVER.md` §4 on `attack-run`), so
+anything keyed on role labels picks the wrong player.

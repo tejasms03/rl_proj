@@ -53,3 +53,13 @@ ends within 3 m (stays-home must not move: the control).
 Sweeper pass marks and its own traps: `brief_sweeper.md` sections 3-4.
 
 Full detail: `docs/handoff/aniketh-duties/brief.md`. Steps: `docs/handoff/aniketh-duties/plan.md`.
+
+
+## Status update 2026-12-08 (read before this brief; it overrides older slot numbers)
+
+- Real slots (`manager/slots.py`, both teams): 0 GK, 1 full-back A, 2 CB A, 3 CB B, 4 full-back B,
+  5 mid A, 6 holding mid, 7 mid B, 8 winger A, 9 striker, 10 winger B. Overlap pairs 8→1, 10→4.
+  The scenario role labels do not match these (slot 2 is labelled CF, 9 CM, 5 CB); the engine read
+  routines from the labels. `set_position_roles(side, True)` (attack-run a9bda37) fixes it and is
+  being tested in whole matches (`runs/roles_matches/`); if it passes, every arm must switch it on.
+- Current state of every lever and the reporting / no-hallucination rules: `docs/HANDOVER.md`.

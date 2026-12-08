@@ -38,3 +38,9 @@ whole matches with the engine keeper.
 10. Pass mark frozen and committed first; both difficulties 0.95; no AI attribution lines; plugged in, lid open.
 
 Full detail: `docs/handoff/bernard-sweeper/brief.md`. Steps: `docs/handoff/bernard-sweeper/plan.md`.
+
+## Status update 2026-12-08
+
+This job moved to Aniketh (branch `duty-sweeper`, status `runs/situations/sweeper/STATUS.md` on that
+branch: rule fires, keeper barely moves). Do not start it from this brief. Current state:
+`docs/HANDOVER.md` on `attack-run`.
