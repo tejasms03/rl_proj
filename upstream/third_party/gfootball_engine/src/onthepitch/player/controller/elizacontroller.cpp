@@ -659,12 +659,13 @@ float ElizaController::GetLazyVelocity(float desiredVelocityFloat) {
 }
 
 Vector3 ElizaController::GetSupportPosition_ForceField(
-    const MentalImage *mentalImage, const Vector3 &basePosition, bool makeRun) {
+    const MentalImage *mentalImage, const Vector3 &basePosition, bool makeRun,
+    const Vector3 &selfShift) {
   DO_VALIDATION;
   auto _mentalImage = match->GetMentalImage(_mentalImageTime);
   Player *designatedPlayer = team->GetDesignatedTeamPossessionPlayer();
 
-  Vector3 currentPos = player->GetPosition() + CastPlayer()->GetMovement() * 0.1f; //basePosition;
+  Vector3 currentPos = player->GetPosition() - selfShift + CastPlayer()->GetMovement() * 0.1f; //basePosition;  // rl_project: selfShift
   Vector3 mainManPos = designatedPlayer->GetPosition() + designatedPlayer->GetMovement() * 0.1f;
 
   std::vector<ForceSpot> forceField;
@@ -673,8 +674,8 @@ Vector3 ElizaController::GetSupportPosition_ForceField(
   // support position
 
   float dynamicMindSet = AI_GetPlayerMindSet(CastPlayer());
-  float ballDistance = (match->GetBall()->Predict(250).Get2D() - player->GetPosition()).GetLength();
-  float ballDistanceX = fabs(match->GetBall()->Predict(250).coords[0] - player->GetPosition().coords[0]);
+  float ballDistance = (match->GetBall()->Predict(250).Get2D() - (player->GetPosition() - selfShift)).GetLength();
+  float ballDistanceX = fabs(match->GetBall()->Predict(250).coords[0] - (player->GetPosition() - selfShift).coords[0]);
 
   bool forceNoOffside = true;
 

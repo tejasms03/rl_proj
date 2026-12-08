@@ -31,11 +31,12 @@ void DefaultDefenseStrategy::RequestInput(ElizaController *controller,
   // effort and is not pulled onto the offside line (no order = upstream).
   bool ordered_marker = controller->GetTeam()->GetController()->HasMarkingOverride(
       static_cast<Player*>(controller->GetPlayer()));
-  // rl_project (2026-12-08, offset v2): a player with a position offset gets his usual target
-  // computed WITHOUT the offset (support field, defensive component), then the full offset added
-  // at the end, and runs there without laziness or the offside-trap pull. Offset v1 put the
+  // rl_project (2026-12-08, offset v2): a player with a position offset plays exactly as his
+  // un-offset self (formation spot, support field computed from his un-offset place, defensive
+  // component, offside trap, laziness), shifted by the full offset at the end. Offset v1 put the
   // offset only into the formation spot, which the support field diluted (65-90% reached,
-  // runs/situations/offset). No offset = upstream.
+  // runs/situations/offset); adding it after a field centred on his real position fed back
+  // (about 2x overshoot). No offset = upstream.
   Player *self_ = static_cast<Player*>(controller->GetPlayer());
   TeamAIController *tac_ = controller->GetTeam()->GetController();
   bool offset_player = tac_->HasPositionOffset(self_);
@@ -55,7 +56,7 @@ void DefaultDefenseStrategy::RequestInput(ElizaController *controller,
     DO_VALIDATION;
     // support position
     float attackBias = NormalizedClamp((controller->GetFadingTeamPossessionAmount() - 0.5f) * 1.0f, 0.2f, 0.9f);
-    Vector3 supportPosition = controller->GetSupportPosition_ForceField(mentalImage, desiredPosition);
+    Vector3 supportPosition = controller->GetSupportPosition_ForceField(mentalImage, desiredPosition, false, offsetVec);
     desiredPosition = desiredPosition * (1.0f - attackBias) + supportPosition * attackBias;
   }
 
@@ -71,7 +72,7 @@ void DefaultDefenseStrategy::RequestInput(ElizaController *controller,
             0.7f));
 
     // offside trap (used to be applied before AddDefensiveComponent)
-    if (!ordered_marker && !offset_player) controller->GetTeam()->GetController()->ApplyOffsideTrap(desiredPosition);
+    if (!ordered_marker) controller->GetTeam()->GetController()->ApplyOffsideTrap(desiredPosition);
   }
 
   if (offset_player) {  // rl_project (offset v2): the full offset, on top of the usual target
@@ -84,7 +85,7 @@ void DefaultDefenseStrategy::RequestInput(ElizaController *controller,
   float desiredVelocity = (desiredPosition - controller->GetPlayer()->GetPosition()).GetLength() * distanceToVelocityMultiplier;
 
   // laziness
-  if (laziness && !ordered_marker && !offset_player) desiredVelocity = controller->GetLazyVelocity(desiredVelocity);
+  if (laziness && !ordered_marker) desiredVelocity = controller->GetLazyVelocity(desiredVelocity);
 
   desiredVelocity = clamp(desiredVelocity, 0, sprintVelocity);
 
