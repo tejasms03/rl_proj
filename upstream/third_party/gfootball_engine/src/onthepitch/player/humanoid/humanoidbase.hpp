@@ -226,6 +226,33 @@ struct SpatialState {
 class HumanoidBase {
 
   public:
+    // rl_project (2026-12-03): the last command this player's controller
+    // chose (the first applicable one in the queue), for imitation labels:
+    // function type, use movement, direction x, y (engine frame), desired
+    // velocity, number of choices so far. Written only; never read by play.
+    float lastCommand[6] = {0, 0, 0, 0, 0, 0};
+    void RecordCommand(const PlayerCommand &c) {
+      lastCommand[0] = c.desiredFunctionType;
+      lastCommand[1] = c.useDesiredMovement ? 1.0f : 0.0f;
+      lastCommand[2] = c.desiredDirection.coords[0];
+      lastCommand[3] = c.desiredDirection.coords[1];
+      lastCommand[4] = c.desiredVelocityFloat;
+      lastCommand[5] += 1.0f;
+    }
+    // rl_project (DAgger): what the game's AI would have chosen for this player, asked from a
+    // throwaway copy of its controller whenever the player makes a choice (Match shadow mode).
+    // Same layout as lastCommand. shadowChecks / shadowAgree: validation mode only (AI-played
+    // players): how often the copy's whole command list equalled the real AI's.
+    float shadowCommand[6] = {0, 0, 0, 0, 0, 0};
+    float shadowChecks = 0, shadowAgree = 0;
+    void RecordShadow(const PlayerCommand &c) {
+      shadowCommand[0] = c.desiredFunctionType;
+      shadowCommand[1] = c.useDesiredMovement ? 1.0f : 0.0f;
+      shadowCommand[2] = c.desiredDirection.coords[0];
+      shadowCommand[3] = c.desiredDirection.coords[1];
+      shadowCommand[4] = c.desiredVelocityFloat;
+      shadowCommand[5] += 1.0f;
+    }
     HumanoidBase(PlayerBase *player, Match *match, boost::intrusive_ptr<Node> humanoidSourceNode, boost::intrusive_ptr<Node> fullbodySourceNode, std::map<Vector3, Vector3> &colorCoords, boost::shared_ptr<AnimCollection> animCollection, boost::intrusive_ptr<Node> fullbodyTargetNode, boost::intrusive_ptr < Resource<Surface> > kit);
     virtual ~HumanoidBase();
     void Mirror();

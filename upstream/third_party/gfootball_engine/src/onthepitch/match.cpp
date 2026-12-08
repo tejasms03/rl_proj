@@ -16,6 +16,8 @@
 // i do not offer support, so don't ask. to be used for inspiration :)
 
 #include "match.hpp"
+#include "teamAIcontroller.hpp"  // rl_project: oracle values
+#include "player/controller/elizacontroller.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -864,6 +866,82 @@ bool Match::SetPlayerStats(int team_id, int index, const std::vector<float> &sta
     }
   }
   return false;
+}
+
+std::vector<float> Match::GetLastCommands(int team_id) {
+  DO_VALIDATION;
+  std::vector<float> out;
+  std::vector<Player *> players;
+  teams[team_id]->GetAllPlayers(players);
+  for (auto player : players) {
+    DO_VALIDATION;
+    if (player->CastHumanoid() == NULL) continue;
+    for (float v : player->CastHumanoid()->lastCommand) out.push_back(v);
+    out.push_back(player->ExternalControllerActive() ? 1.0f : 0.0f);
+  }
+  return out;
+}
+
+std::vector<float> Match::GetShadowCommands(int team_id) {
+  DO_VALIDATION;  // rl_project: per player shadowCommand[6], external, checks, agree
+  std::vector<float> out;
+  std::vector<Player *> players;
+  teams[team_id]->GetAllPlayers(players);
+  for (auto player : players) {
+    DO_VALIDATION;
+    if (player->CastHumanoid() == NULL) continue;
+    for (float v : player->CastHumanoid()->shadowCommand) out.push_back(v);
+    out.push_back(player->ExternalControllerActive() ? 1.0f : 0.0f);
+    out.push_back(player->CastHumanoid()->shadowChecks);
+    out.push_back(player->CastHumanoid()->shadowAgree);
+  }
+  return out;
+}
+
+std::vector<float> Match::GetOracle(int team_id) {
+  DO_VALIDATION;  // rl_project (2026-12-06): read-only AI internals per player, ORACLE_COLUMNS
+  std::vector<float> out;
+  std::vector<Player *> players;
+  Team *team = teams[team_id];
+  TeamAIController *tc = team->GetController();
+  team->GetAllPlayers(players);
+  const unsigned long now = GetActualTime_ms();
+  Vector3 b30 = GetBall()->GetAveragePosition(3000), b35 = GetBall()->GetAveragePosition(3500);
+  for (auto p : players) {
+    DO_VALIDATION;
+    if (p->CastHumanoid() == NULL) continue;
+    Vector3 fs = tc->GetAdaptedFormationPosition(p, false);
+    Vector3 fd = tc->GetAdaptedFormationPosition(p, true);
+    Player *mm = p->GetManMarking();
+    Vector3 me = p->GetPosition();
+    Vector3 mp = mm ? mm->GetPosition() : me;
+    ElizaController *ec = p->CastController();
+    float v[] = {fs.coords[0], fs.coords[1], fd.coords[0], fd.coords[1],
+                 (float)p->GetDynamicFormationEntry().role,
+                 mm ? 1.0f : 0.0f, mp.coords[0], mp.coords[1],
+                 (float)p->GetTimeNeededToGetToBall_ms(),
+                 GetDesignatedPossessionPlayer() == p ? 1.0f : 0.0f,
+                 team->GetDesignatedTeamPossessionPlayer() == p ? 1.0f : 0.0f,
+                 (tc->GetTeamPressurePlayer() == p && tc->GetEndApplyTeamPressure_ms() > now) ? 1.0f : 0.0f,
+                 (tc->GetAttackingRunPlayer() == p && tc->GetEndApplyAttackingRun_ms() > now) ? 1.0f : 0.0f,
+                 team->GetFadingTeamPossessionAmount(),
+                 ec ? ec->GetFadingTeamPossessionAmount() : 0.0f,
+                 tc->GetOffsideTrapX(),
+                 b30.coords[0], b30.coords[1], b35.coords[0], b35.coords[1],
+                 me.coords[0], me.coords[1]};
+    for (float x : v) out.push_back(x);
+  }
+  return out;
+}
+
+bool Match::SetTeamTactic(int team_id, const std::string &name, float value) {
+  DO_VALIDATION;
+  TeamAIController *c = teams[team_id]->GetController();
+  if (name.empty()) {
+    c->ClearTacticOverrides();
+    return true;
+  }
+  return c->SetTacticOverride(name, value);
 }
 
 void Match::GetState(SharedInfo *state) {

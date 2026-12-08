@@ -652,6 +652,7 @@ void HumanoidBase::Process() {
     DO_VALIDATION;
 
     PlayerCommandQueue commandQueue;
+    bool requestedCmd = false;  // rl_project
 
     if (interruptAnim == e_InterruptAnim_Trip && tripType != 0) {
       DO_VALIDATION;
@@ -660,6 +661,7 @@ void HumanoidBase::Process() {
       commandQueue.push_back(GetBasicMovementCommand(tripDirection, spatialState.floatVelocity)); // backup, if there's no applicable trip anim
     } else {
       player->RequestCommand(commandQueue);
+      requestedCmd = true;
     }
 
     // iterate through the command queue and pick the first that is applicable
@@ -671,7 +673,10 @@ void HumanoidBase::Process() {
       const PlayerCommand &command = commandQueue[i];
 
       found = SelectAnim(command, interruptAnim);
-      if (found) break;
+      if (found) {
+        if (requestedCmd) RecordCommand(command);  // rl_project
+        break;
+      }
     }
 
     if (interruptAnim != e_InterruptAnim_ReQueue && !found) {

@@ -121,6 +121,16 @@ class FootballEnvCore(object):
             scenario_config.controllable_left_players,
             scenario_config.controllable_right_players)
     self._env.reset(scenario_config, animations)
+    # rl_project (2026-12-03): team tactics from the config, re-applied each
+    # episode (a new match starts with no overrides).
+    for side in ('left', 'right'):
+      key = side + '_team_tactics'
+      if key in self._config and self._config[key]:
+        self.set_team_tactics(side == 'left', self._config[key])
+    # rl_project (2026-12-05): shadow AI (DAgger labels), off unless the
+    # config asks; 1 = agent-controlled players, 2 = every player (validation).
+    self._env.set_shadow_mode(int(self._config['shadow_commands'])
+                              if 'shadow_commands' in self._config else 0)
 
   def reset(self, inc=1):
     """Reset environment for a new episode using a given config."""
@@ -394,6 +404,86 @@ class FootballEnvCore(object):
       raise ValueError('No player %d on the %s team' %
                        (player, 'left' if left_team else 'right'))
     self._player_attributes = None  # refresh *_team_attributes
+
+  # rl_project (2026-12-03): the game AI's team tactics, settable mid-game.
+  TEAM_TACTICS = (
+      'position_offense_depth_factor', 'position_defense_depth_factor',
+      'position_offense_width_factor', 'position_defense_width_factor',
+      'position_offense_ownhalf_factor', 'position_defense_ownhalf_factor',
+      'position_offense_midfieldfocus', 'position_defense_midfieldfocus',
+      'position_offense_midfieldfocus_strength',
+      'position_defense_midfieldfocus_strength',
+      'position_offense_sidefocus_strength',
+      'position_defense_sidefocus_strength',
+      'position_offense_microfocus_strength',
+      'position_defense_microfocus_strength', 'press_scale')
+
+  def set_team_tactics(self, left_team, tactics):
+    """rl_project: override the game AI's team tactics for one team.
+
+    `tactics` maps names in TEAM_TACTICS to values: position_* in [0, 1]
+    (replacing the live value, see TeamAIController::UpdateTactics);
+    press_scale in [0.25, 2] multiplies how far players hunt the ball
+    (1 = upstream). An empty dict clears all overrides. Only players the game
+    AI controls are affected. Not part of get_state/set_state.
+    """
+    if not tactics:
+      self._env.set_team_tactic(left_team, '', 0.0)
+      return
+    for name, value in tactics.items():
+      if name not in self.TEAM_TACTICS:
+        raise ValueError('Unknown team tactic %r' % (name,))
+      lo, hi = (0.25, 2.0) if name == 'press_scale' else (0.0, 1.0)
+      if not lo <= value <= hi:
+        raise ValueError('Team tactic %s=%r is outside [%s, %s]' % (name, value, lo, hi))
+      if not self._env.set_team_tactic(left_team, name, float(value)):
+        raise ValueError('Engine rejected team tactic %r' % (name,))
+
+  # rl_project (2026-12-03): imitation labels. Columns of get_last_commands.
+  COMMAND_COLUMNS = ('function_type', 'use_movement', 'dir_x', 'dir_y',
+                     'velocity', 'n_choices', 'external')
+  FUNCTION_TYPES = ('none', 'movement', 'ball_control', 'trap', 'short_pass',
+                    'long_pass', 'high_pass', 'header', 'shot', 'deflect',
+                    'catch', 'interfere', 'trip', 'sliding', 'special')
+
+  def get_last_commands(self, left_team):
+    """rl_project: per player (observation order) the last command its
+    controller chose: COMMAND_COLUMNS; function_type indexes FUNCTION_TYPES,
+    direction in the engine frame, n_choices counts choices so far (a new
+    choice this step when it went up), external = 1 when an agent / human
+    controller was active (0 = the game's AI chose)."""
+    v = np.asarray(self._env.get_last_commands(left_team), np.float32)
+    return v.reshape(-1, len(self.COMMAND_COLUMNS))
+
+  # rl_project (2026-12-05): DAgger labels. Columns of get_shadow_commands.
+  SHADOW_COLUMNS = ('function_type', 'use_movement', 'dir_x', 'dir_y',
+                    'velocity', 'n_choices', 'external', 'checks', 'agree')
+
+  def get_shadow_commands(self, left_team):
+    """rl_project: per player (observation order) what the game's AI would
+    have chosen at that player's last choice: the first command of a
+    throwaway copy of its controller, asked in the same moment (config
+    shadow_commands 1 or 2; play is unchanged). Same first six columns as
+    get_last_commands, n_choices counting the AI's answers; external = 1
+    when our agent controlled the player; checks / agree (mode 2 only, AI
+    players) count how often the copy's command list equalled the real AI's."""
+    v = np.asarray(self._env.get_shadow_commands(left_team), np.float32)
+    return v.reshape(-1, len(self.SHADOW_COLUMNS))
+
+  # rl_project (2026-12-06): oracle test. Columns of get_oracle (engine metres).
+  ORACLE_COLUMNS = ('form_static_x', 'form_static_y', 'form_dyn_x', 'form_dyn_y',
+                    'dyn_role', 'marking', 'marked_x', 'marked_y', 'time_to_ball_ms',
+                    'designated', 'team_designated', 'team_pressure', 'attacking_run',
+                    'team_fading_possession', 'ctrl_fading_possession', 'offside_trap_x',
+                    'ball_avg3000_x', 'ball_avg3000_y', 'ball_avg3500_x', 'ball_avg3500_y',
+                    'pos_x', 'pos_y')
+
+  def get_oracle(self, left_team):
+    """rl_project: per player (observation order) values the game's AI reads
+    when it chooses (formation spot, marking, time to ball, who presses / runs,
+    smoothed possession, offside line, the ball's average position). Read only."""
+    v = np.asarray(self._env.get_oracle(left_team), np.float32)
+    return v.reshape(-1, len(self.ORACLE_COLUMNS))
 
   def _convert_players_observation(self, players, name, result):
     """Converts internal players representation to the public one.
