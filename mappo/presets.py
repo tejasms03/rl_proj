@@ -395,8 +395,57 @@ def d4a_match() -> Config:
                   sampler=True, eval_every=250, eval_episodes=70, gate_episodes=200)
 
 
+# --- Stage B (2026-12-07): 4 v 4 attack that pays for passing --------------------------------
+
+STAGE_B = {"goal": 1.0, "pass_done": 0.35, "pass_bonus": 0.1, "no_shot": -0.3, "far_goal": 1.0, "chase": 1.0}
+STAGE_B_PASS_SCENES = ["academy_pass_and_shoot_with_keeper", "academy_run_pass_and_shoot_with_keeper"]
+
+
+def stage_b_4v4() -> Config:
+    """Stage B, 4 v 4 attack with passing paid: four attackers v four defenders and their keeper
+    (ss_4v4_attack), the ball at a random spot in their half every episode (ss_start_x 0-0.85,
+    10-53 m from their goal line; ss_start_y -0.3 to 0.3; the attackers keep their shape around
+    it), 45 s (ss_duration 450). Ends on a goal, the ball out of play, them winning it (a keeper
+    save included) or the 45 s. 70% of the games; the other 30% play the two academy pass scenes
+    (15% each) with the same reward, where a pass is the obvious play.
+    Rewards (weights): goal 1; pass_done 0.35 per completed pass, first 2 per episode (first-time
+    passes and receptions count; checkpoint log "Stage B pass reward"); pass_bonus 0.1 per
+    completed pass beyond those 2, paid on a goal (at most 5); no_shot -0.3 when the episode ends
+    with no goal and no struck shot from within 27.2 m; far_goal (-0.7: a goal shot from beyond
+    27.2 m nets +0.3); chase (potential-based pull of our nearest outfield player toward a loose
+    ball, ~0.005 per metre closed, at gamma = ppo.gamma via env.config.shaping_gamma, so it can't
+    be farmed). Sum check without chase: at most 0.7 without a goal, 2.2 with one; worst -0.3.
+    First touch: in half the episodes a script walks our player nearest the ball to it
+    (env.fetch_first_touch 0.5, as runs 2-5). Added with chase after the first smoke (2026-12-07):
+    the re-opened ball head kicked the loose opening ball at once (~1 first-time kick per game),
+    we had the ball in only ~30% of games, and in the academy scenes nobody went back to it.
+    Why these sizes: with -1 for losing the ball before a shot a pass only pays above ~74%
+    completion (0.35 p = 1 - p); with -0.3, above ~46%. Raise no_shot toward -1 in a later stage.
+    Episode length: at gamma 0.995 (a ~20 s horizon) the end of a 120 s episode is invisible
+    from its start, so holding the ball would look free; attacks so far lasted 4-15 s.
+    Model: one power per kick type, passes starting at 16 m (model.pass_init_m: the carrier's
+    teammates start 6-18 m from him, median 16 m, 30 seeds). The ball head is re-initialised with
+    "none" at 0.9 (run.reinit ball_head_none): drill 1 never pressed pass.
+    Gate (provisional): goals >= 40% and a completed pass in >= 25% of attacks, 500 greedy
+    episodes. Budget 10 M (6250 updates of 8 x 200).
+    Warm start from drill 1 (shared power: its pair goes to the shot types, the pass types start
+    fresh): --set run.init_from=checkpoints/drill1_finish_close_s11/checkpoint.pt"""
+    gate = [{"name": "goals", "metric": "goal_rate", "min": 0.40},
+            {"name": "completed pass", "metric": "pass_done_share", "min": 0.25}]
+    cfg = _stage("B_4v4", "ss_4v4_attack", STAGE_B, gate, 6250,
+                 scene={"ss_start_x": [0.0, 0.85], "ss_start_y": [-0.3, 0.3], "ss_duration": 450,
+                        "shaping_gamma": 0.995},
+                 mix={"ss_4v4_attack": 0.7, **{scene: 0.15 for scene in STAGE_B_PASS_SCENES}},
+                 reinit=["ball_head_none"])
+    cfg.model.pass_init_m = 16.0
+    cfg.ppo.gamma = 0.995
+    cfg.env.fetch_first_touch = 0.5
+    return cfg
+
+
 PRESETS = {"mock": mock, "D1a_shoot": d1a_shoot, "D1b_shoot": d1b_shoot, "D2_pass": d2_pass,
            "D3a_defend": d3a_defend, "D3b_defend": d3b_defend, "D4a_match": d4a_match, "A_1v0": stage_a_1v0,
+           "B_4v4": stage_b_4v4,
            "finish_1v0": finish_1v0, "finish_near": finish_near, "finish_v3": finish_v3, "finish_close": finish_close, "pass_2v1": pass_2v1, "3v2_attack": attack_3v2, "3v2_pass": pass_3v2, "3v2_nodribble": nodribble_3v2, "3v2_support": support_3v2, "3v2_pass_power": pass_power_3v2, "3v3_attack": attack_3v3, "4v4_match": match_4v4, "11v11": full_11v11}
 
 

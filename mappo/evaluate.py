@@ -120,6 +120,11 @@ class _Tally:
             "passes": {k: float(np.mean([e["passes"].get(k, 0) for e in eps]))
                        for k in ("attempted", "completed", "failed")},
             "pass_share": float(np.mean([e["passes"].get("completed", 0) > 0 for e in eps])),
+            # The same as pass_done counts them (first-time passes and receptions included).
+            "passes_done": {k: float(np.mean([e.get("passes_done", {}).get(k, 0) for e in eps]))
+                            for k in ("attempted", "completed", "failed", "first_time_received")},
+            "pass_done_share": float(np.mean([e.get("passes_done", {}).get("completed", 0) > 0 for e in eps])),
+            "no_shot_share": share("no_shot"),
             # Completed / attempted over all games (attempts = passes that really left the foot).
             "pass_completion": _ratio(sum(e["passes"].get("completed", 0) for e in eps),
                                       sum(e["passes"].get("attempted", 0) for e in eps)),
@@ -227,7 +232,8 @@ def evaluate(policy, cfg, envs, episodes: int, greedy: bool = False) -> dict:
                 if not tally.full:
                     tally.eps.append({"outcome": info.get("outcome"), "parts": acc[k],
                                       "touched": bool(bs and bs["touched"]), "after": tuple(after[k]),
-                                      "passes": dict((bs or {}).get("passes", {})), "kicks": kicks[k],
+                                      "passes": dict((bs or {}).get("passes", {})),
+                                      "passes_done": dict((bs or {}).get("passes_done", {})), "kicks": kicks[k],
                                       "shots": shots[k]})
                 kicks[k] = {}
                 shots[k] = []
@@ -249,6 +255,7 @@ def by_scene(result: dict) -> dict[str, dict]:
 
 
 GATE_LABELS = {"goal_rate": "goals", "win_rate": "win rate", "pass_share": "completed pass",
+               "pass_done_share": "completed pass (pass_done)",
                "conceded_share": "conceded", "ball_won_share": "ball won"}
 
 

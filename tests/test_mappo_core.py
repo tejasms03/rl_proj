@@ -697,7 +697,7 @@ def test_3v2_pass_power_preset():
     assert cfg.run.updates == 100
     assert cfg.env == base.env and cfg.reward == base.reward and cfg.ppo == base.ppo
     for name in presets.PRESETS:                               # existing presets unchanged
-        if name not in ("3v2_pass_power", "A_1v0") and name not in STAGE_TABLE:   # the curriculum stages are new
+        if name not in ("3v2_pass_power", "A_1v0", "B_4v4") and name not in STAGE_TABLE:   # the curriculum stages are new
             p = presets.get(name)
             assert not p.model.power_per_kick and p.run.reinit == []
 
@@ -883,3 +883,32 @@ def test_evaluate_gate_mode_exits_3_when_the_gate_fails(capsys):
     assert stop.value.code == 3 and "GATE FAIL mock (greedy, 4 episodes; the gate needs 500): goals 0.0% >= 50% NO" in capsys.readouterr().out
     E.main(base + ["run.gate=[{'metric': 'conceded_share', 'max': 0.4}]", "run.gate_episodes=4"])
     assert "GATE PASS mock (greedy, 4 episodes): conceded 0.0% <= 40% ok" in capsys.readouterr().out
+
+
+def test_pass_init_m_sets_the_starting_pass_distance_and_stage_b_builds():
+    from mappo import presets
+    from mappo.model import PASS_DISTANCE, Actor, power_init_means
+    m = power_init_means(20.0)
+    d0, span = PASS_DISTANCE["short_pass"]
+    assert d0 + span * m["short_pass"] == pytest.approx(20.0)
+    assert power_init_means(None) == power_init_means()
+    cfg = presets.get("B_4v4")
+    assert cfg.env.scenario == "ss_4v4_attack" and cfg.env.config["ss_duration"] == 450
+    assert cfg.reward.weights == {"goal": 1.0, "pass_done": 0.35, "pass_bonus": 0.1, "no_shot": -0.3, "far_goal": 1.0,
+                                  "chase": 1.0}
+    assert cfg.env.config["shaping_gamma"] == cfg.ppo.gamma == 0.995 and cfg.env.fetch_first_touch == 0.5
+    assert sum(cfg.env.scenario_mix.values()) == pytest.approx(1.0) and cfg.run.reinit == ["ball_head_none"]
+    actor = Actor(cfg.model)
+    m = power_init_means(cfg.model.pass_init_m)
+    a, b = (1 + torch.nn.functional.softplus(actor.power.bias.view(-1, 2))).unbind(-1)
+    assert float((a / (a + b))[0].detach()) == pytest.approx(m["short_pass"], abs=1e-4)
+
+
+def test_reinit_ball_head_none_favours_none_where_every_kick_is_legal():
+    from mappo import presets
+    from mappo.model import BALL_NONE_INIT, Actor
+    actor = Actor(presets.get("B_4v4").model)
+    log = actor.reinit(["ball_head_none"])
+    p = torch.softmax(actor.heads["ball"].bias.detach(), -1)
+    assert float(p[0]) == pytest.approx(BALL_NONE_INIT, abs=1e-5) and "none 0.90" in log[0]
+    assert torch.allclose(p[1:], torch.full((7,), (1 - BALL_NONE_INIT) / 7), atol=1e-6)

@@ -547,6 +547,20 @@ D1a's 62.5% is 16 episodes after two updates, starting 8 to 22 m from goal; it i
 - **The goals and time-outs in the check say little about the reward.** They come from the crude receiver script, which never goes to a ball that stops out of reach.
 - No Stage B preset yet: the −1 at episode end, what counts as losing the ball and the drill layout are still open.
 
+## Stage B preset `B_4v4` and its first smoke test (2026-12-07)
+
+**Preset** (`mappo/presets.py`, `stage_b_4v4`): `ss_4v4_attack` 70% + the two academy pass scenes 15% each, ball at a random spot in their half, 45 s, γ 0.995. Reward: goal 1, `pass_done` 0.35 (first 2), `pass_bonus` 0.1 (passes beyond 2, on a goal), `no_shot` −0.3 (no goal and no struck shot from inside 27.2 m), `far_goal`, `chase`. Warm start from drill 1 with per-kick power (passes start at 16 m, `model.pass_init_m`) and the ball head re-initialised with "none" at 0.9 (`run.reinit ball_head_none`). Fetch 0.5 and `chase` were added after smoke 1.
+
+Why these sizes: with −1 for losing the ball before a shot, a pass only pays above ~74% completion (0.35p = 1 − p); with −0.3, above ~46%. At γ 0.995 (~20 s horizon) a 120 s episode's end is invisible from its start, so holding the ball would look free. A shot from anywhere cancelling the penalty would keep drill 1's long shots, hence the 27.2 m range and `far_goal`.
+
+**Smoke 1** (`runs/B_4v4/20261207_193411_s1`, 200 updates, 320k steps, 12.3 min; no fetch, no chase):
+- Passes started: 0.4–0.7 struck per game in the 4v4 drill (drill 1: 0), 0.03–0.09 completed, then 0.09 / 0 by update 200.
+- The re-opened ball head kicked the loose opening ball at once (~1 first-time kick per game): we had the ball in only 21–38% of games, ~50% ended out of play, goals 0–3%. In the academy scenes nobody went back to the ball after a missed kick (greedy: 100% time-outs).
+- **Bug found: goals against in an attack drill.** GRF ends an episode on a change of possession only once some team has owned the ball (`prev_ball_owned_team != -1`). Attack drills start with the ball loose, so after a first-time kick of ours (never owned) that they picked up, play went on: they attacked and scored (3–15% `goal_against`), and winning it back gave `won_ball`. **Fixed:** `OutfieldEnv` now ends an attack drill (any scene that ends on possession change and isn't a defend drill) as soon as they have the ball. Smoke 1's lost-ball and goal numbers are not comparable with later runs.
+- Also added: `shaping_gamma` env option so the potential terms (`chase`, `approach`, `duty_pot`) use the run's γ (0.995 here) and stay unfarmable; evaluation reports `passes_done` / `pass_done_share` (the old `passes` only count `left_foot` passes); attack drills take `ss_duration`.
+
+**Smoke 2** (fetch 0.5, `chase`, the fix): pending.
+
 ## Possible improvements
 
 *(Item 2, rewarding passing, was tried in run 3 and run 4; neither produced passing. The `pass` term could not have credited a first-time pass: see "Stage B pass reward" above.)*

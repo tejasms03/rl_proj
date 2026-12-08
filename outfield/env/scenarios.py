@@ -33,6 +33,13 @@ def is_full_match(name: str) -> bool:
     return parsed is not None and parsed[2] == "match"
 
 
+@lru_cache(maxsize=None)
+def ends_on_possession_change(name: str) -> bool:
+    """The scene asks the engine to end the episode when the ball changes teams (attack drills,
+    the academy scenes, defend drills)."""
+    return bool(gfootball_config.Config({"level": name}).ScenarioConfig().end_episode_on_possession_change)
+
+
 def is_defend_drill(name: str) -> bool:
     """A small-sided `ss_*_defend` scene: one of their attacks per episode."""
     parsed = smallsided.parse(name)

@@ -49,6 +49,8 @@ class ModelCfg:
     compact: bool = False             # forward only present rows (same results, less compute)
     power_per_kick: bool = False      # one Beta power per kick type (7 pairs) instead of one shared:
                                       # shots pull a shared power to ~1 and short passes overshoot
+    pass_init_m: float | None = None  # power_per_kick: metres the pass types start at (None: 9.4 m,
+                                      # POWER_INIT_SHORT); the academy pass is ~25 m (checkpoint log)
 
 
 @dataclass

@@ -251,7 +251,7 @@ class Runner:
             self.init_weights(Path(cfg.run.init_from))
         self._ball_head_before = None
         if cfg.run.reinit:
-            if "ball_head" in cfg.run.reinit:   # kept to log the entropy before / after
+            if {"ball_head", "ball_head_none"} & set(cfg.run.reinit):   # kept to log the entropy before / after
                 self._ball_head_before = {k: v.detach().clone() for k, v in self.actor.heads["ball"].state_dict().items()}
             self.init_log += self.actor.reinit(cfg.run.reinit)
         for line in self.init_log:

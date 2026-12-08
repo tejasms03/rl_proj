@@ -41,7 +41,7 @@ from outfield.env import instructions as ins
 from outfield.env import observation as ob
 from outfield.env import rewards as rw
 from outfield.env.possession import Possession
-from outfield.env.scenarios import counts, is_defend_drill, is_full_match
+from outfield.env.scenarios import counts, ends_on_possession_change, is_defend_drill, is_full_match
 
 N = 11
 OBS_SIZE = ob.ACTOR_SIZE + ins.SIZE
@@ -69,6 +69,8 @@ class OutfieldEnv:
         _ENGINE_TICKS = ticks
         self.n_left, self.n_right = counts(scenario)
         self.defend_drill = is_defend_drill(scenario)
+        # An attack drill: one of our attacks per episode, over when they have the ball.
+        self.attack_drill = not self.defend_drill and ends_on_possession_change(scenario)
         self.present = np.zeros(N, bool)
         self.present[:self.n_left] = True
         self.keeper_agent = keeper == "agent"
@@ -84,7 +86,8 @@ class OutfieldEnv:
         self.memory = ins.Memory()
         self.duties = du.DutyChecker(keeper_check)
         self.reward_terms = rw.RewardTerms(self.config.get("on_target_range_m"),
-                                           self.config.get("hurry_tau_s"))
+                                           self.config.get("hurry_tau_s"),
+                                           self.config.get("shaping_gamma"))
         self._env = None
         self._env_seed = None
 
@@ -161,6 +164,11 @@ class OutfieldEnv:
             # We have the ball: their attack is over. The engine ends the episode itself when
             # the ball changes teams, but not if ours get to it before they ever had it.
             done = True
+        if self.attack_drill and int(raw["ball_owned_team"]) == 1:
+            # They have the ball: our attack is over. The engine only ends on a change of teams,
+            # so a first-time kick of ours (the ball starts loose, ours never owned it) that they
+            # picked up used to play on: they attacked and could score (B_4v4 smoke, 2026-12-07).
+            done = True
         terminated = bool(done and (not timed_out or is_full_match(self.scenario)))
         truncated = bool(done and not terminated)
         view = dict(raw, ball_owned_team=self.possession.owner[0],
@@ -192,12 +200,14 @@ class OutfieldEnv:
         """Behaviour numbers for evaluation (raw observations stay in VecEnv workers):
         touched = one of ours has had the ball this episode; loose = nobody has it in open
         play; heading = our nearest outfield player's heading vs the ball while loose;
-        passes = this episode's passes so far {attempted, completed, failed} (rewards.py)."""
+        passes = this episode's passes so far {attempted, completed, failed} (rewards.py, the
+        `pass` term: left_foot kicks only); passes_done = the same as pass_done counts them
+        (first-time passes and receptions included)."""
         self.touched |= int(raw["ball_owned_team"]) == 0
         loose = int(raw["ball_owned_team"]) == -1 and int(raw["game_mode"]) == 0
         return {"touched": bool(self.touched), "loose": bool(loose),
                 "heading": _heading_to_ball(raw) if loose else float("nan"),
-                "passes": dict(self.reward_terms.passes)}
+                "passes": dict(self.reward_terms.passes), "passes_done": dict(self.reward_terms.pd)}
 
     def _observe(self, pressed, instructions) -> dict:
         raw = self.raw_list[0]

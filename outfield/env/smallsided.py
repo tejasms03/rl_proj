@@ -211,7 +211,7 @@ def _build(n: int, m: int, mode: str):
             _build_defend(builder, n, m, rng, jitter)
             return
         if mode == "attack":
-            config.game_duration = ATTACK_STEPS
+            config.game_duration = int(_option(builder, "ss_duration", ATTACK_STEPS))
             config.offsides = bool(_option(builder, "ss_offsides", False))
             config.end_episode_on_score = True
             config.end_episode_on_out_of_play = True

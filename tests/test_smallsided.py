@@ -182,7 +182,7 @@ def test_fetch_share_and_ball_stats():
                 obs, rewards, term, trunc, info = env.step(random_actions(obs["masks"], rng))
                 fetched += int(info["overridden"][1:].any())
                 bs = info["ball_stats"]
-                assert set(bs) == {"touched", "loose", "heading", "passes"} and {"chase", "pass", "loose"} <= set(rewards)
+                assert set(bs) == {"touched", "loose", "heading", "passes", "passes_done"} and {"chase", "pass", "loose"} <= set(rewards)
             assert (fetched, 6 - fetched) == expect
         finally:
             env.close()
@@ -394,3 +394,23 @@ def test_mixed_scenes_one_per_worker_single_threaded_and_metrics_per_scene(tmp_p
     assert set(by_scene(last["eval"]["greedy"])) == set(scenes)
     assert last["eval"]["gate"]["line"].startswith(("GATE PASS D1a_shoot", "GATE FAIL D1a_shoot"))
     assert check_gate(cfg, by_scene(last["eval"]["greedy"]))[1] == last["eval"]["gate"]["line"]
+
+
+def test_attack_duration_option():
+    from gfootball.env import config as gfootball_config
+    def duration(**opts):
+        return gfootball_config.Config({"level": "ss_4v4_attack", **opts}).ScenarioConfig().game_duration
+    assert duration() == smallsided.ATTACK_STEPS
+    assert duration(ss_duration=1200) == 1200
+
+
+def test_attack_drills_end_on_their_possession_even_before_we_ever_had_it():
+    from outfield.env.scenarios import ends_on_possession_change
+    assert ends_on_possession_change("ss_4v4_attack") and ends_on_possession_change("academy_pass_and_shoot_with_keeper")
+    assert not ends_on_possession_change("ss_3v3_match")
+    from outfield.env.env import OutfieldEnv
+    env = OutfieldEnv("ss_4v4_attack", seed=2, ai_on_ball=False, sampler=None)
+    try:
+        assert env.attack_drill and not env.defend_drill
+    finally:
+        env.close()

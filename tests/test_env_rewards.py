@@ -862,3 +862,37 @@ def test_pass_done_caps_at_two_and_the_rest_pay_at_a_goal_only():
     assert got[-1][1] == rw.PASS_BONUS_MAX
     got, _ = _pd_run(steps + [(raw((0.6, 0.1), owner=1, player=1), [], 0)], start=raw((0.6, 0.0), owner=0, player=1))
     assert all(g[1] == 0.0 for g in got), "no goal, no bonus"
+
+
+def test_no_shot_on_a_goalless_end_without_a_struck_shot_only():
+    p = present(3)
+    shot = [{"slot": 1, "button": "shot", "event": "left_foot", "dist_m": 15.0}]
+    far = [{"slot": 1, "button": "shot", "event": "left_foot", "dist_m": 35.0}]
+    missed = [{"slot": 1, "button": "shot", "event": "missed"}]
+
+    def end(kicks_before, **last):
+        t = rw.RewardTerms()
+        t.reset(raw((0.5, 0.0), owner=0))
+        t(raw((0.6, 0.0), owner=-1), 0, p, 0, False, kicks_before, NAN)
+        return t(raw((0.7, 0.0), owner=1), 1, p, last.pop("delta", 0), False, [], NAN, **last)["no_shot"][1]
+
+    assert end([], terminal=True) == 1.0, "lost it without a shot"
+    assert end([], timeout=True) == 1.0, "ran out the clock"
+    assert end(missed, terminal=True) == 1.0, "a press that never struck the ball is no shot"
+    assert end(shot, terminal=True) == 0.0, "a saved or wide shot from inside the range is a shot"
+    assert end(far, terminal=True) == 1.0, "a shot from beyond FAR_SHOT_M doesn't count"
+    assert end([], terminal=True, delta=1) == 0.0, "a goal is never charged"
+    assert end([]) == 0.0, "only on the last step"
+
+
+def test_shaping_gamma_replaces_the_potential_terms_gamma():
+    p = present(3)
+    loose_far, loose_far2 = raw((0.5, 0.0), owner=-1), raw((0.5, 0.0), owner=-1)
+    for g in (None, 0.995):
+        t = rw.RewardTerms(shaping_gamma=g)
+        t.reset(loose_far)
+        phi = rw.chase_potential(loose_far)
+        got = t(loose_far2, -1, p, 0, False, [], NAN)["chase"][1]
+        assert got == pytest.approx(((rw.CHASE_GAMMA if g is None else g) - 1.0) * phi, abs=1e-7)
+    with pytest.raises(ValueError):
+        rw.RewardTerms(shaping_gamma=1.5)

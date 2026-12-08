@@ -60,6 +60,7 @@ SHOT_KICKS = (3, 4, 5)
 PASS_DISTANCE = {"short_pass": (3.0, 32.0), "high_pass": (10.0, 50.0), "long_pass": (15.0, 35.0),
                  "through_ball": (3.0, 32.0)}
 POWER_INIT_SHORT = 0.2        # short pass starts at 3 + 32 x 0.2 = 9.4 m (Test 1a: 0.1-0.2 arrive and are kept)
+BALL_NONE_INIT = 0.9          # reinit ball_head_none: P(none) where every kick is legal
 POWER_INIT_CONC = 6.0         # alpha + beta: loose enough to move
 POWER_INIT_MIN_ALPHA = 1.1    # alpha = 1 + softplus >= 1: the lowest mean at this concentration is ~0.18
 
@@ -68,21 +69,21 @@ def _softplus_inv(y: float) -> float:
     return math.log(math.expm1(y))
 
 
-def power_init_means() -> dict[str, float]:
-    """Starting Beta mean per pass type: the power that sends it as far as a short pass at
-    POWER_INIT_SHORT (9.4 m), floored where the type can't go that short (high >= 10 m,
-    long >= 15 m) at the lowest mean the concentration allows."""
+def power_init_means(target_m: float | None = None) -> dict[str, float]:
+    """Starting Beta mean per pass type: the power that sends it target_m metres (None: as far
+    as a short pass at POWER_INIT_SHORT, 9.4 m), clipped where the type can't go that short
+    (high >= 10 m, long >= 15 m) or that far at the means the concentration allows."""
     d0, span = PASS_DISTANCE["short_pass"]
-    target = d0 + span * POWER_INIT_SHORT
+    target = d0 + span * POWER_INIT_SHORT if target_m is None else float(target_m)
     floor = POWER_INIT_MIN_ALPHA / POWER_INIT_CONC
     return {name: max(floor, min(1.0 - floor, (target - a) / b)) for name, (a, b) in PASS_DISTANCE.items()}
 
 
-def power_init_bias() -> torch.Tensor:
+def power_init_bias(target_m: float | None = None) -> torch.Tensor:
     """[7, 2] raw (pre-softplus) biases: pass types at power_init_means with concentration
     POWER_INIT_CONC; shot types 0 (alpha = beta = 1 + softplus(0), mean 0.5, as the shared layer)."""
     bias = torch.zeros(len(KICK_NAMES), 2)
-    for name, m in power_init_means().items():
+    for name, m in power_init_means(target_m).items():
         k = KICK_NAMES.index(name)
         a, b = m * POWER_INIT_CONC, (1.0 - m) * POWER_INIT_CONC
         bias[k] = torch.tensor([_softplus_inv(a - 1.0), _softplus_inv(b - 1.0)])
@@ -159,10 +160,11 @@ class Actor(nn.Module):
         self.heads = nn.ModuleDict({h: init_layer(nn.Linear(cfg.trunk, n), 0.01)
                                     for h, n in (("move", 17), ("speed", 3), ("ball", 8), ("defend", 5))})
         self.per_kick = bool(getattr(cfg, "power_per_kick", False))
+        self.pass_init_m = getattr(cfg, "pass_init_m", None)
         self.power = init_layer(nn.Linear(cfg.trunk, 2 * len(KICK_NAMES) if self.per_kick else 2), 0.01)
         if self.per_kick:
             with torch.no_grad():
-                self.power.bias.copy_(power_init_bias().reshape(-1))
+                self.power.bias.copy_(power_init_bias(self.pass_init_m).reshape(-1))
         # Pass exploration (ppo.pass_explore; the runner sets and fades it, 0 = off): for the
         # player on the ball, the ball head becomes (1 - eps) x policy + eps x short pass. It is
         # part of the network's output, so sampling and PPO's log-probabilities agree.
@@ -188,27 +190,37 @@ class Actor(nn.Module):
 
     def reinit(self, parts) -> list[str]:
         """Give named parts their fresh initialisation: "ball_head" (the ball head's output layer,
-        gain 0.01: on-ball choices start near uniform), "power_pass" (per-kick power rows of the
-        pass types: weights as a fresh layer, biases power_init_bias). Returns what was done."""
+        gain 0.01: on-ball choices start near uniform), "ball_head_none" (the same, with the bias
+        giving "none" BALL_NONE_INIT where every kick is legal and the 7 kicks the rest equally:
+        kicks get tried without a press on most steps near the ball, which broke run 6's play off
+        the ball), "power_pass" (per-kick power rows of the pass types: weights as a fresh layer,
+        biases power_init_bias). Returns what was done."""
         done = []
         for part in parts:
             if part == "ball_head":
                 init_layer(self.heads["ball"], 0.01)
                 done.append("ball_head: output layer re-initialised (orthogonal, gain 0.01, zero bias)")
+            elif part == "ball_head_none":
+                init_layer(self.heads["ball"], 0.01)
+                n = self.heads["ball"].out_features
+                with torch.no_grad():
+                    self.heads["ball"].bias[0] = math.log(BALL_NONE_INIT * (n - 1) / (1.0 - BALL_NONE_INIT))
+                done.append(f"ball_head_none: output layer re-initialised (gain 0.01), none {BALL_NONE_INIT:.2f}, "
+                            f"each kick {(1.0 - BALL_NONE_INIT) / (n - 1):.3f} where all are legal")
             elif part == "power_pass":
                 if not self.per_kick:
                     raise ValueError("reinit power_pass needs model.power_per_kick=True")
                 fresh = init_layer(nn.Linear(self.power.in_features, self.power.out_features), 0.01)
-                bias = power_init_bias().reshape(-1)
+                bias = power_init_bias(self.pass_init_m).reshape(-1)
                 rows = [2 * k + j for k in PASS_KICKS for j in (0, 1)]
                 with torch.no_grad():
                     self.power.weight[rows] = fresh.weight[rows]
                     self.power.bias[rows] = bias[rows]
                 done.append("power_pass: " + ", ".join(
                     f"{KICK_NAMES[k]} mean {m:.3f}" for k, m in
-                    ((KICK_NAMES.index(n), v) for n, v in power_init_means().items())))
+                    ((KICK_NAMES.index(n), v) for n, v in power_init_means(self.pass_init_m).items())))
             else:
-                raise ValueError(f"unknown reinit part {part!r}: ball_head, power_pass")
+                raise ValueError(f"unknown reinit part {part!r}: ball_head, ball_head_none, power_pass")
         return done
 
 

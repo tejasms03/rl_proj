@@ -154,6 +154,11 @@ older `pass` term needs both owners, so it saw none of those passes.
                         in, is neutral. A pass struck on from a received pass starts a new one.
     pass_bonus    team  on our goal: the episode's completed passes beyond PASS_DONE_PAID_MAX,
                         at most PASS_BONUS_MAX (so the weight x count can't outgrow a goal)
+    no_shot       team  1 on the last step of an episode (terminated, or an attack drill's time
+                        limit) that ends without a goal and without one struck shot of ours
+                        (shot / curl shot / chip, "left_foot" or "first_time"; on target or not)
+                        taken from within FAR_SHOT_M (or on_target_range_m when set) of the centre
+                        of their goal: a long shot doesn't avoid it
 
 Which "who has the ball": checkpoint uses the raw owner (as upstream);
 progression and turnover use the 1 s possession memory, so a dribble's
@@ -172,7 +177,7 @@ KEYS = ("goal", "result", "checkpoint", "advance", "approach", "progression", "s
         "chase", "pass", "pass_fail", "loose", "hold", "duty",
         "shot_on_target", "shot_wide", "out_off_us", "timeout", "pass_first", "lose_ball", "win_ball", "foul",
         "advance_attack", "duty_pot",
-        "on_target", "out", "lost", "hurry", "far_goal", "pass_done", "pass_bonus")
+        "on_target", "out", "lost", "hurry", "far_goal", "pass_done", "pass_bonus", "no_shot")
 OWN_KEYS = ("duty", "duty_pot")      # per player; every other key is a team term
 
 CHECKPOINTS, CHECKPOINT_REWARD = 10, 0.1
@@ -287,10 +292,19 @@ def duty_potential(raw, duty_active, duty_target) -> np.ndarray:
 class RewardTerms:
     """Per-episode state lives here; reset() at every episode start."""
 
-    def __init__(self, on_target_range_m: float | None = None, hurry_tau_s: float | None = None):
+    def __init__(self, on_target_range_m: float | None = None, hurry_tau_s: float | None = None,
+                 shaping_gamma: float | None = None):
         """on_target_range_m: None pays every shot on target in full; a distance in metres
         scales the payment by how close to their goal the shot was taken (see on_target).
-        hurry_tau_s: the time constant of the hurry cost in seconds (None: HURRY_TAU_S)."""
+        hurry_tau_s: the time constant of the hurry cost in seconds (None: HURRY_TAU_S).
+        shaping_gamma: the gamma of the potential-based terms (chase, approach, duty_pot); must
+        equal the trainer's ppo.gamma to keep them policy-invariant (None: their 0.99)."""
+        if shaping_gamma is not None and not 0.0 < float(shaping_gamma) <= 1.0:
+            raise ValueError(f"shaping_gamma must be in (0, 1], got {shaping_gamma}")
+        g = None if shaping_gamma is None else float(shaping_gamma)
+        self.chase_gamma = CHASE_GAMMA if g is None else g
+        self.approach_gamma = APPROACH_GAMMA if g is None else g
+        self.duty_pot_gamma = DUTY_POT_GAMMA if g is None else g
         if on_target_range_m is not None and not float(on_target_range_m) > 0.0:
             raise ValueError(f"on_target_range_m must be positive, got {on_target_range_m}")
         self.on_target_range_m = None if on_target_range_m is None else float(on_target_range_m)
@@ -338,6 +352,7 @@ class RewardTerms:
         self.pd_from = None         # pass_done: slot whose pass is in flight
         self.pd_steps = 0           # steps it has been in flight
         self.pd = {"attempted": 0, "completed": 0, "failed": 0, "first_time_received": 0}
+        self.shot_struck = False    # no_shot: a struck shot of ours this episode
 
     def __call__(self, raw, memory_team: int, present: np.ndarray, delta: int, whistle: bool,
                  kicks: list[dict], duty_ok: np.ndarray,
@@ -391,7 +406,7 @@ class RewardTerms:
         # Approach: potential-based, gamma x phi(s') - phi(s); phi' stays real at the end.
         phi = APPROACH_TOTAL if delta > 0 else approach_potential(raw)
         if self.approach_phi is not None:
-            team["approach"] = APPROACH_GAMMA * phi - self.approach_phi
+            team["approach"] = self.approach_gamma * phi - self.approach_phi
         self.approach_phi = phi
 
         # Progression and turnovers (possession memory), open play only.
@@ -408,7 +423,7 @@ class RewardTerms:
 
         # Chase: potential-based, gamma x phi(s') - phi(s).
         phi = 0.0 if terminal else chase_potential(raw)
-        team["chase"] = CHASE_GAMMA * phi - self.phi
+        team["chase"] = self.chase_gamma * phi - self.phi
         self.phi = phi
         if memory_team == 1 and self.prev_team == 0 and ball_x < OUR_THIRD_X_M:
             team["turnover"] = TURNOVER_PENALTY
@@ -454,6 +469,14 @@ class RewardTerms:
                 self.shot_steps = None   # ours again, a defender's, wide, or too long ago
 
         self._pass_done(team, kicks, owner, delta, open_play, terminal)
+
+        # No shot: the episode ends without a goal and without one struck shot of ours in range.
+        near = FAR_SHOT_M if self.on_target_range_m is None else self.on_target_range_m
+        ball_d = math.hypot(X_M - float(raw["ball"][0]) * X_M, float(raw["ball"][1]) * Y_M)
+        self.shot_struck |= any(e["event"] in STRUCK and e["button"] in SHOT_BUTTONS
+                                and float(e.get("dist_m", ball_d)) <= near for e in kicks)
+        if (terminal or timeout) and delta <= 0 and not self.shot_struck:
+            team["no_shot"] = 1.0
 
         # Far goal: our goal came from a shot taken outside the range.
         far = FAR_SHOT_M if self.on_target_range_m is None else self.on_target_range_m
@@ -504,7 +527,7 @@ class RewardTerms:
         out["duty"] = np.where((duty == 1.0) & present, DUTY_BONUS, 0.0).astype(np.float32)
         # duty_pot: gamma x phi(s') - phi(s) per player; phi' stays real at the end.
         phi = duty_potential(raw, duty_active, duty_target)
-        paid = np.zeros(N) if self.duty_phi is None else DUTY_POT_GAMMA * phi - self.duty_phi
+        paid = np.zeros(N) if self.duty_phi is None else self.duty_pot_gamma * phi - self.duty_phi
         self.duty_phi = phi
         out["duty_pot"] = (paid * p).astype(np.float32)
         return out
