@@ -31,7 +31,7 @@ class BandEnv(AIManagerEnv):
     not told them). Every finished match appends one line to `match_log`: the levels, the gap
     (ours - theirs), the opponent's style, the share of each style the manager chose, the score."""
 
-    def __init__(self, *a, band=(0.65, 1.0), match_log=None, **kw):
+    def __init__(self, *a, band=(0.5, 0.95), match_log=None, **kw):
         super().__init__(*a, **kw)
         self.band, self.match_log = band, match_log
 
