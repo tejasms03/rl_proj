@@ -110,8 +110,8 @@ def profile_table(rows):
          "Move = profile − none on the same snapshot (metres, forward / outward for that player). "
          "Toward = move along the ordered direction. Distance = |move − ordered offset|. "
          "Per match first, then mean ± SE over matches.", "",
-         "| profile | player | ordered (dx, dy) | forward move | outward move | toward | distance to spot | matches (moments) |",
-         "|---|---|---|---|---|---|---|---|"]
+         "| profile | player | ordered (dx, dy) | forward move | outward move | toward | mean move to spot | per-moment distance | matches (moments) | verdict |",
+         "|---|---|---|---|---|---|---|---|---|---|"]
     out = {}
     for p, (slot, (dx, dy)) in PROFILES.items():
         per = {}
@@ -125,15 +125,22 @@ def profile_table(rows):
             dist = float(np.hypot(fx - dx, fy - dy))
             per.setdefault(r["seed"], []).append((fx, fy, tow, dist))
         if not per:
-            L.append(f"| {p} | {slot} | ({dx:g}, {dy:g}) | – | – | – | – | 0 |")
+            L.append(f"| {p} | {slot} | ({dx:g}, {dy:g}) | – | – | – | – | – | 0 | no data |")
             continue
         m = np.array([np.mean(v, axis=0) for v in per.values()])
         mean = m.mean(0)
         se = m.std(0, ddof=1) / np.sqrt(len(m)) if len(m) > 1 else np.full(4, np.nan)
-        out[p] = (mean, se, len(m))
         n_mom = sum(len(v) for v in per.values())
+        to_spot = float(np.hypot(mean[0] - dx, mean[1] - dy))
+        if dx == 0 and dy == 0:   # control: no move (within 2 SE, both components)
+            ok = all(abs(mean[i]) <= 2 * se[i] or (mean[i] == 0 and se[i] == 0) for i in (0, 1))
+            verdict = "control OK 🟢" if ok else "control MOVED 🔴 (measure broken)"
+        else:
+            ok = mean[2] > 2.5 * se[2] and to_spot <= 3.0
+            verdict = "PASS 🟢" if ok else ("FAIL 🔴 (" + ("no move > 2.5 SE" if mean[2] <= 2.5 * se[2] else f"{to_spot:.1f} m from spot") + ")")
+        out[p] = (mean, se, len(m), to_spot, ok)
         L.append(f"| {p} | {slot} | ({dx:g}, {dy:g}) | {mean[0]:+.2f} ± {se[0]:.2f} | {mean[1]:+.2f} ± {se[1]:.2f} | "
-                 f"{mean[2]:+.2f} ± {se[2]:.2f} | {mean[3]:.2f} ± {se[3]:.2f} | {len(m)} ({n_mom}) |")
+                 f"{mean[2]:+.2f} ± {se[2]:.2f} | {to_spot:.2f} | {mean[3]:.2f} ± {se[3]:.2f} | {len(m)} ({n_mom}) | {verdict} |")
     return L, out
 
 
