@@ -136,6 +136,41 @@ def record(args):
             f.write(json.dumps(r) + "\n")
 
 
+def probe(args):
+    """Diagnostic: one match through AIManagerEnv (we play compact), printing every --every env
+    steps who has the ball and how long the play has been frozen (ball and ownership unchanged)."""
+    from manager.ai_env import NAMES, AIManagerEnv
+
+    class Probe(AIManagerEnv):
+        def _track(self, raw):
+            super()._track(raw)
+            n = self.env.steps
+            key = (int(raw["ball_owned_team"]), int(raw["ball_owned_player"]), int(raw["game_mode"]),
+                   tuple(np.round(np.asarray(raw["ball"])[:2], 3)))
+            self.frozen = self.frozen + 1 if key == getattr(self, "last", None) else 0
+            self.last = key
+            self.max_frozen = max(getattr(self, "max_frozen", 0), self.frozen)
+            if n % args.every == 0:
+                t, j, mode, (bx, by) = key
+                roles = raw["left_team_roles"] if t == 0 else raw["right_team_roles"] if t == 1 else None
+                role = ROLE_NAMES.get(int(roles[j]), "?") if roles is not None and j >= 0 else "-"
+                kpos = np.asarray(raw["left_team"])[0, :2] * (54.4, 83.6)
+                print(f"step {n:4d} mode {mode} owner team {t:2d} player {j:2d} ({role}) "
+                      f"ball ({bx * 54.4:6.1f}, {by * 83.6:5.1f}) m  our keeper ({kpos[0]:6.1f}, {kpos[1]:5.1f}) m  "
+                      f"frozen {self.frozen} steps  score {tuple(int(v) for v in raw['score'])}", flush=True)
+
+    env = Probe(seed=args.seed, opponent=args.style)
+    env.frozen = 0
+    env.reset(seed=args.seed)
+    k = NAMES.index(OURS)
+    while True:
+        _, _, term, trunc, _ = env.step({"tactic": np.array([k])})
+        if term or trunc:
+            break
+    env.close()
+    print(f"longest frozen stretch: {env.max_frozen} steps ({env.max_frozen / 10:.0f} s)")
+
+
 def _sc_play(job):
     from manager.style_counter import play as sc_play
     return sc_play(*job)
@@ -372,12 +407,16 @@ def main():
     s = sub.add_parser("shape")
     s.add_argument("--jobs", type=int, default=4)
     s.add_argument("--config-path", action="store_true", help="also play narrow/wide via style_counter")
+    q = sub.add_parser("probe")
+    q.add_argument("--style", default="press_high")
+    q.add_argument("--seed", type=int, default=5007)
+    q.add_argument("--every", type=int, default=150)
     f = sub.add_parser("fit")
     f.add_argument("--data", default="runs/readability_ai")
     f.add_argument("--mark", type=float, default=0.7, help="style accuracy pass mark (PREREGISTERED.md)")
     f.add_argument("--danger-mark", type=float, default=0.6, help="danger pass marks (PREREGISTERED.md)")
     a = p.parse_args()
-    {"record": record, "shape": shape, "fit": fit}[a.cmd](a)
+    {"record": record, "shape": shape, "fit": fit, "probe": probe}[a.cmd](a)
 
 
 if __name__ == "__main__":
