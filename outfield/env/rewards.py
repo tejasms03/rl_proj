@@ -154,6 +154,13 @@ older `pass` term needs both owners, so it saw none of those passes.
                         in, is neutral. A pass struck on from a received pass starts a new one.
     pass_bonus    team  on our goal: the episode's completed passes beyond PASS_DONE_PAID_MAX,
                         at most PASS_BONUS_MAX (so the weight x count can't outgrow a goal)
+    pass_shot     team  passes paid only when a shot follows: on the step our first struck shot
+                        from within range leaves the foot (the same shot no_shot looks for), or
+                        we score without one, 1 per pass completed so far in the episode, at
+                        most PASS_DONE_PAID_MAX. Once per episode. Passing without ever shooting
+                        earns nothing (B_2v0 with pass_done at 1.5-3 learned to pass and never
+                        shoot: 84-94% of games with a completed pass, 0 shots in 50 games,
+                        2026-12-07), so it takes pass_done's place rather than adding to it.
     no_shot       team  1 on the last step of an episode (terminated, or an attack drill's time
                         limit) that ends without a goal and without one struck shot of ours
                         (shot / curl shot / chip, "left_foot" or "first_time"; on target or not)
@@ -177,7 +184,8 @@ KEYS = ("goal", "result", "checkpoint", "advance", "approach", "progression", "s
         "chase", "pass", "pass_fail", "loose", "hold", "duty",
         "shot_on_target", "shot_wide", "out_off_us", "timeout", "pass_first", "lose_ball", "win_ball", "foul",
         "advance_attack", "duty_pot",
-        "on_target", "out", "lost", "hurry", "far_goal", "pass_done", "pass_bonus", "no_shot")
+        "on_target", "out", "lost", "hurry", "far_goal", "pass_done", "pass_bonus", "no_shot",
+        "pass_shot")
 OWN_KEYS = ("duty", "duty_pot")      # per player; every other key is a team term
 
 CHECKPOINTS, CHECKPOINT_REWARD = 10, 0.1
@@ -353,6 +361,7 @@ class RewardTerms:
         self.pd_steps = 0           # steps it has been in flight
         self.pd = {"attempted": 0, "completed": 0, "failed": 0, "first_time_received": 0}
         self.shot_struck = False    # no_shot: a struck shot of ours this episode
+        self.pass_shot_paid = False  # pass_shot: paid this episode
 
     def __call__(self, raw, memory_team: int, present: np.ndarray, delta: int, whistle: bool,
                  kicks: list[dict], duty_ok: np.ndarray,
@@ -473,8 +482,12 @@ class RewardTerms:
         # No shot: the episode ends without a goal and without one struck shot of ours in range.
         near = FAR_SHOT_M if self.on_target_range_m is None else self.on_target_range_m
         ball_d = math.hypot(X_M - float(raw["ball"][0]) * X_M, float(raw["ball"][1]) * Y_M)
+        struck_before = self.shot_struck
         self.shot_struck |= any(e["event"] in STRUCK and e["button"] in SHOT_BUTTONS
                                 and float(e.get("dist_m", ball_d)) <= near for e in kicks)
+        if not self.pass_shot_paid and ((self.shot_struck and not struck_before) or delta > 0):
+            team["pass_shot"] = float(min(self.pd["completed"], PASS_DONE_PAID_MAX))
+            self.pass_shot_paid = True
         if (terminal or timeout) and delta <= 0 and not self.shot_struck:
             team["no_shot"] = 1.0
 

@@ -443,9 +443,54 @@ def stage_b_4v4() -> Config:
     return cfg
 
 
+STAGE_B_2V0 = {"goal": 1.0, "on_target": 2.0, "out": 1.0, "advance": 0.2, "lost": 1.0, "chase": 1.0,
+               "loose": 0.3, "far_goal": 1.0, "pass_done": 0.6, "pass_bonus": 0.1, "no_shot": -1.0}
+
+
+def stage_b_2v0() -> Config:
+    """Passing with nobody to stop it: two attackers v their keeper alone (ss_2v0_attack), the
+    step between the finishing drill (finish_close, 1 v 0) and B_4v4. Passing is overpaid on
+    purpose so that it appears at all, then the weight comes down.
+    Scene: the ball 22-44 m from their goal line (ss_start_x 0.2-0.6), anywhere across the
+    middle (ss_start_y -0.2 to 0.2), the other attacker close and open (ss_support, ~9.5 m);
+    their keeper at full difficulty, as finish_close.
+    Rewards: finish_close's own (goal, on_target x2, out, advance x0.2, lost, chase, loose x0.3,
+    far_goal) plus pass_done 0.6 per completed pass (first 2 per episode), pass_bonus 0.1 per
+    pass beyond those on a goal, and no_shot -1 (no goal and no struck shot from within 27.2 m).
+    Warm start from the 1 v 0 checkpoint, which never presses pass (0 attempts in 100 games,
+    2026-12-07): the ball head is re-initialised with "none" at 0.9 (run.reinit ball_head_none)
+    and the pass powers start at a short pass (power_per_kick); low actor learning rate.
+    --set run.init_from=runs/finish_close/<run>/checkpoint.pt
+    Later rounds from this preset's own checkpoints must not re-initialise again:
+    --set 'run.reinit=[]'"""
+    cfg = _stage("B_2v0", "ss_2v0_attack", STAGE_B_2V0, [], 300,
+                 scene={"ss_start_x": [0.2, 0.6], "ss_start_y": [-0.2, 0.2], "ss_support": [0.03, 0.11],
+                        "on_target_range_m": 27.2},
+                 reinit=["ball_head_none"], eval_every=100, eval_episodes=100)
+    cfg.env.difficulty = 1.0
+    cfg.env.fetch_first_touch = 0.5
+    cfg.ppo.lr_actor = 1e-4
+    return cfg
+
+
+def stage_b_2v0_shot() -> Config:
+    """B_2v0 with the passes paid only when a shot follows (pass_shot in pass_done's place,
+    1.5 per pass, first 2). B_2v0 itself learned to pass and never shoot; here passing without
+    a shot earns nothing and still costs no_shot. Continue from a B_2v0 checkpoint that passes,
+    without re-initialising the ball head, with a ball-head bonus so the shot gets tried again:
+    --set run.init_from=runs/B_2v0/<run>/checkpoint.pt 'run.reinit=[]'"""
+    cfg = stage_b_2v0()
+    cfg.preset = "B_2v0_shot"
+    weights = {k: v for k, v in STAGE_B_2V0.items() if k != "pass_done"}
+    weights["pass_shot"] = 1.5
+    cfg.reward.keys, cfg.reward.weights = list(weights), dict(weights)
+    cfg.ppo.entropy_ball = 0.02
+    return cfg
+
+
 PRESETS = {"mock": mock, "D1a_shoot": d1a_shoot, "D1b_shoot": d1b_shoot, "D2_pass": d2_pass,
            "D3a_defend": d3a_defend, "D3b_defend": d3b_defend, "D4a_match": d4a_match, "A_1v0": stage_a_1v0,
-           "B_4v4": stage_b_4v4,
+           "B_4v4": stage_b_4v4, "B_2v0": stage_b_2v0, "B_2v0_shot": stage_b_2v0_shot,
            "finish_1v0": finish_1v0, "finish_near": finish_near, "finish_v3": finish_v3, "finish_close": finish_close, "pass_2v1": pass_2v1, "3v2_attack": attack_3v2, "3v2_pass": pass_3v2, "3v2_nodribble": nodribble_3v2, "3v2_support": support_3v2, "3v2_pass_power": pass_power_3v2, "3v3_attack": attack_3v3, "4v4_match": match_4v4, "11v11": full_11v11}
 
 

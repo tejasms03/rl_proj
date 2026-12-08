@@ -896,3 +896,27 @@ def test_shaping_gamma_replaces_the_potential_terms_gamma():
         assert got == pytest.approx(((rw.CHASE_GAMMA if g is None else g) - 1.0) * phi, abs=1e-7)
     with pytest.raises(ValueError):
         rw.RewardTerms(shaping_gamma=1.5)
+
+
+def test_pass_shot_pays_the_passes_when_a_shot_in_range_follows():
+    p = present(3)
+
+    def pass_from(a, b):
+        return [(raw((0.6, 0.0), owner=-1), [{"slot": a, "button": "short_pass", "event": "left_foot"}], 0),
+                (raw((0.6, 0.1), owner=0, player=b), [], 0)]
+
+    def run(steps):
+        t = rw.RewardTerms()
+        t.reset(raw((0.6, 0.0), owner=0, player=1))
+        return [float(t(r, 0, p, delta, False, kicks, NAN, terminal=delta != 0)["pass_shot"][1])
+                for r, kicks, delta in steps]
+
+    shot = lambda slot, d: (raw((0.7, 0.0), owner=-1), [{"slot": slot, "button": "shot", "event": "left_foot", "dist_m": d}], 0)
+    assert run(pass_from(1, 2) + [shot(2, 15.0)]) == [0.0, 0.0, 1.0], "one pass, then a shot"
+    assert run(pass_from(1, 2) + pass_from(2, 1) + pass_from(1, 2) + [shot(2, 15.0)])[-1] == 2.0, "capped at two"
+    assert sum(run(pass_from(1, 2) + pass_from(2, 1))) == 0.0, "passes without a shot: nothing"
+    assert sum(run(pass_from(1, 2) + [shot(2, 40.0)])) == 0.0, "a shot from out of range does not count"
+    assert run([shot(1, 15.0)]) == [0.0], "a shot with no pass before it"
+    got = run(pass_from(1, 2) + [shot(2, 15.0)] + pass_from(2, 1) + [shot(1, 12.0)])
+    assert got == [0.0, 0.0, 1.0, 0.0, 0.0, 0.0], "once per episode"
+    assert run(pass_from(1, 2) + [(raw((1.0, 0.0), owner=-1), [], 1)])[-1] == 1.0, "a goal without a struck shot pays too"
