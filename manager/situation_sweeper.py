@@ -40,7 +40,9 @@ def _obs(u):
             "ball": [float(v) for v in o["ball"]], "ball_direction": [float(v) for v in o["ball_direction"]],
             "left": np.asarray(o["left_team"])[:, :2].astype(float).tolist(),
             "right": np.asarray(o["right_team"])[:, :2].astype(float).tolist(),
-            "score": [int(v) for v in o["score"]]}
+            "score": [int(v) for v in o["score"]],
+            "sweeps": int(u.get_sweeper_sweeps("left")),
+            "ball_z": float(o["ball"][2]), "owned": int(o["ball_owned_team"])}
 
 
 sr._obs = _obs
@@ -98,7 +100,7 @@ def trigger(o, prev):
 def measure(trace, slot):
     t = _table()
     out = {"keeper_first": 0, "their_shot_5s": 0, "their_xg_5s": 0.0, "goal_against_5s": 0,
-           "keeper_out_m": 0.0, "free_kick": 0}
+           "keeper_out_m": 0.0, "free_kick": 0, "rule_fired_5s": 0, "loose_low_steps": 0}
     g0 = trace[0]["score"][1]
     owner, last_ball, shot_open, first = 1, {0: None, 1: None}, False, None
     for k, o in enumerate(trace[:WINDOW + 1]):
@@ -108,6 +110,8 @@ def measure(trace, slot):
             out["free_kick"] = int(o["mode"] == 3)
             break
         out["keeper_out_m"] = max(out["keeper_out_m"], (o["left"][0][0] * sr.MX) - GOAL_X)
+        out["rule_fired_5s"] = int(o["sweeps"] > trace[0]["sweeps"])   # engine sweep counter (diagnostic)
+        out["loose_low_steps"] += int(o["owned"] == -1 and o["ball_z"] <= HIGH_M)
         team = o["team"]
         if first is None and team != -1:
             first = (team, o["player"])
