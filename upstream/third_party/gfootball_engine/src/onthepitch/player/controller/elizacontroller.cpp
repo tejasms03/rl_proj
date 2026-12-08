@@ -618,7 +618,7 @@ float ElizaController::GetFloatVelocity() {
   return lastDesiredVelocity;
 }
 
-float ElizaController::GetLazyVelocity(float desiredVelocityFloat) {
+float ElizaController::GetLazyVelocity(float desiredVelocityFloat, const Vector3 &selfShift) {
   DO_VALIDATION;
 
   // input is unclamped! use large values (less lazy, apparently we are more off-position)
@@ -630,7 +630,7 @@ float ElizaController::GetLazyVelocity(float desiredVelocityFloat) {
   float endLazinessDistance = 65.0f * (CastPlayer()->GetFatigueFactorInv() * 0.5f + 0.5f);
 
   Vector3 oppPos = match->GetTeam(abs(team->GetID() - 1))->GetDesignatedTeamPossessionPlayer()->GetPosition();
-  float actionDistance = (player->GetPosition() - oppPos).GetLength();
+  float actionDistance = (player->GetPosition() - selfShift - oppPos).GetLength();  // rl_project: selfShift
   float teamPossession = clamp(GetFadingTeamPossessionAmount() - 0.5f, 0.0f, 1.0f);
   float mindSet = AI_GetPlayerMindSet(CastPlayer());
 

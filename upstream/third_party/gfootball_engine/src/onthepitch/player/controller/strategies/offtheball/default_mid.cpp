@@ -46,7 +46,10 @@ void DefaultMidfieldStrategy::RequestInput(ElizaController *controller,
   bool offset_player = tac_->HasPositionOffset(self_);
   Vector3 desiredPosition_static = tac_->GetAdaptedFormationPosition(self_, false, !offset_player);
   Vector3 desiredPosition_dynamic = tac_->GetAdaptedFormationPosition(self_, true, !offset_player);
-  float actionDistance = NormalizedClamp(controller->GetPlayer()->GetPosition().GetDistance(controller->GetMatch()->GetDesignatedPossessionPlayer()->GetPosition()), 15.0f, 20.0f);
+  // rl_project (offset v2): distances from his un-offset place (shiftEst = his formation offset)
+  Vector3 shiftEst(0);
+  if (offset_player) shiftEst = tac_->GetAdaptedFormationPosition(self_, false, true) - desiredPosition_static;
+  float actionDistance = NormalizedClamp((controller->GetPlayer()->GetPosition() - shiftEst).GetDistance(controller->GetMatch()->GetDesignatedPossessionPlayer()->GetPosition()), 15.0f, 20.0f);
   float staticPositionBias = curve(0.9f * actionDistance, 1.0f); // lower values = swap position with other players' formation positions more easily
   Vector3 desiredPosition = desiredPosition_static * staticPositionBias + desiredPosition_dynamic * (1.0f - staticPositionBias);
   Vector3 offsetVec(0);
@@ -100,7 +103,7 @@ void DefaultMidfieldStrategy::RequestInput(ElizaController *controller,
   float desiredVelocity = (desiredPosition - controller->GetPlayer()->GetPosition()).GetLength() * distanceToVelocityMultiplier;
 
   // laziness
-  if (laziness && !ordered_marker) desiredVelocity = controller->GetLazyVelocity(desiredVelocity);
+  if (laziness && !ordered_marker) desiredVelocity = controller->GetLazyVelocity(desiredVelocity, offsetVec);
 
   desiredVelocity = clamp(desiredVelocity, 0, sprintVelocity);
 

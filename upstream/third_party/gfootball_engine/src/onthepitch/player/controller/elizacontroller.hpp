@@ -42,7 +42,7 @@ class ElizaController : public PlayerController {
     virtual Vector3 GetDirection();
     virtual float GetFloatVelocity();
 
-    float GetLazyVelocity(float desiredVelocityFloat);
+    float GetLazyVelocity(float desiredVelocityFloat, const Vector3 &selfShift = Vector3(0));  // rl_project: selfShift (offset v2)
     // rl_project (2026-12-08, offset v2): selfShift = the player's position offset; the field is
     // computed as if he stood selfShift away (at his un-offset place). Zero = upstream.
     Vector3 GetSupportPosition_ForceField(const MentalImage *mentalImage,
