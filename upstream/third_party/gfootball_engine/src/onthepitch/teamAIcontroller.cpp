@@ -1462,7 +1462,17 @@ bool TeamAIController::CounterTarget(Player *player, Vector3 &target) {
     if (opps[i]->GetFormationEntry().role == e_PlayerRole_GK) continue;
     lastDef = std::max(lastDef, opps[i]->GetPosition().coords[0] * fwd);
   }
-  float tx = clamp(lastDef + 4.0f, -pitchHalfW + 1.0f, pitchHalfW - 3.0f);
+  // rl_project (2026-12-08, counter v2): stay onside. Until the ball is played forward, wait on
+  // the shoulder of their last defender (or level with the ball if it is further forward); once
+  // the ball is loose and travelling forward, sprint in behind. (v1 ran straight in behind:
+  // 21 of 32 extra free kicks were offside against us, runs/situations/counter.)
+  Ball *ball = match->GetBall();
+  float ballX = ball->Predict(0).coords[0] * fwd;
+  float ballVx = ball->GetMovement().coords[0] * fwd;
+  bool forwardBall = match->GetBallRetainer() == 0 && ballVx > 5.0f;
+  float onsideLine = std::max(lastDef, ballX);
+  float tx = forwardBall ? lastDef + 4.0f : onsideLine - 0.7f;
+  tx = clamp(tx, -pitchHalfW + 1.0f, pitchHalfW - 3.0f);
   target = Vector3(tx * fwd, player->GetPosition().coords[1], 0);
   return true;
 }
