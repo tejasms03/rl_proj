@@ -124,6 +124,14 @@ class TeamAIController {
     Player *OverlapFullBackOf(Player *winger);  // 0 if none
     float OverlapPassBonus() const { return overlapPassBonus; }
     bool OverlapHolding(Player *winger, Player *&fullBack);
+    // rl_project (2026-12-08, overlap round 3; branch overlap-fix): finishing the overlap.
+    // box_runner = slot (observation order) who runs into the box while an overlapping full-back
+    // has the ball in their half (-1 = off; stays onside until the ball is played forward).
+    // cross = drop the engine's flat high-pass penalty (danger += 0.4) for that full-back's passes
+    // to a teammate in the box while he is in their wide final third. Both off = as before.
+    bool SetOverlapFinish(int box_runner, bool cross);
+    bool BoxRunTarget(Player *player, Vector3 &target);
+    bool CrossMode(Player *passer, Player *mate);
     void SetPressSlide(bool on) { pressSlide = on; }  // rl_project
     bool PressSlide() { return pressSlide; }  // rl_project: back line holds and shifts while pressing
     // Step out: if their carrier is in front of this player and within range_m, he engages
@@ -188,6 +196,8 @@ class TeamAIController {
     bool overlapEarly = false;       // rl_project: overlap fixes
     float overlapPassBonus = 0.0f;
     float overlapHold_s = 0.0f;
+    int overlapBoxRunner = -1;       // rl_project: overlap round 3
+    bool overlapCross = false;
     int counterLastPoss = -1;                   // rl_project: 0 us, 1 them, -1 unknown    // rl_project: press chaser may commit to a slide   // rl_project: 0 = off; else lateral shift toward the carrier
     bool PressBackLine(Player *player);
     std::map<Player *, float> stepOutRange;  // rl_project

@@ -543,6 +543,15 @@ class FootballEnvCore(object):
     if not self._env.set_overlap_options(left_team, bool(early), float(pass_bonus), float(hold_s)):
       raise ValueError('Engine rejected overlap options')
 
+  def set_overlap_finish(self, left_team, box_runner=-1, cross=False):
+    """rl_project (2026-12-08, overlap round 3): box_runner = slot who runs into the box (near
+    post, onside until the ball is played forward) while an overlapping full-back has the ball in
+    their half, -1 = off; cross = no flat high-pass penalty for that full-back's passes to a
+    teammate in the box from their wide final third. Defaults = as before. Not part of
+    get_state/set_state."""
+    if not self._env.set_overlap_finish(left_team, int(box_runner), bool(cross)):
+      raise ValueError('Engine rejected overlap finish')
+
   def set_overlap(self, left_team, full_back, winger):
     """rl_project (2026-12-08): overlapping full-back. When our player `winger` (observation
     order) has held the ball 0.5 s in the opponent's half, our `full_back` sprints past him on

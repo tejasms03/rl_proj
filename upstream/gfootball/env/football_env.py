@@ -256,6 +256,10 @@ class FootballEnv(gym.Env):
     """rl_project (2026-12-08): FootballEnvCore.set_overlap_options, side 'left' or 'right'."""
     self._env.set_overlap_options(side == 'left', early, pass_bonus, hold_s)
 
+  def set_overlap_finish(self, side, box_runner=-1, cross=False):
+    """rl_project (2026-12-08): FootballEnvCore.set_overlap_finish, side 'left' or 'right'."""
+    self._env.set_overlap_finish(side == 'left', box_runner, cross)
+
   def set_overlap(self, side, full_back, winger):
     """rl_project (2026-12-08): FootballEnvCore.set_overlap, side 'left' or 'right'."""
     self._env.set_overlap(side == 'left', full_back, winger)

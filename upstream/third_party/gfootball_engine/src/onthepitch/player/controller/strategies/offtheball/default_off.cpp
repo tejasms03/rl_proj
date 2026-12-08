@@ -88,6 +88,16 @@ void DefaultOffenseStrategy::RequestInput(ElizaController *controller,
     }
   }
 
+  {  // rl_project (2026-12-08, overlap round 3): box run while the overlapping full-back has it
+    Vector3 boxTarget;
+    if (controller->GetTeam()->GetController()->BoxRunTarget(
+            static_cast<Player *>(controller->GetPlayer()), boxTarget)) {
+      direction = (boxTarget - controller->GetPlayer()->GetPosition())
+                      .GetNormalized(controller->GetPlayer()->GetDirectionVec());
+      desiredVelocity = sprintVelocity;
+    }
+  }
+
   {  // rl_project (2026-12-08): overlapping full-back (set_overlap) overrides the movement
     Vector3 overlapTarget;
     if (controller->GetTeam()->GetController()->OverlapTarget(

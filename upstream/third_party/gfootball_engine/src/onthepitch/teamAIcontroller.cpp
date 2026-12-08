@@ -1485,6 +1485,62 @@ bool TeamAIController::SetOverlapOptions(bool early, float pass_bonus, float hol
   return true;
 }
 
+bool TeamAIController::SetOverlapFinish(int box_runner, bool cross) {
+  std::vector<Player *> ours;
+  ObservationOrder(team, ours);
+  if (box_runner >= (int)ours.size()) return false;
+  overlapBoxRunner = box_runner < 0 ? -1 : box_runner;
+  overlapCross = cross;
+  return true;
+}
+
+bool TeamAIController::BoxRunTarget(Player *player, Vector3 &target) {
+  if (overlapBoxRunner < 0 || overlapPairs.empty()) return false;
+  if (!match->IsInPlay() || match->IsInSetPiece()) return false;
+  if (match->GetBestPossessionTeam() != team && match->GetBallRetainer() != 0) return false;  // they have it
+  std::vector<Player *> ours;
+  ObservationOrder(team, ours);
+  if (overlapBoxRunner >= (int)ours.size() || ours[overlapBoxRunner] != player) return false;
+  // v2 (run on the cross): hold just onside while the overlapping full-back has it in their half;
+  // sprint into the box the moment he releases it (ball loose, he touched it last). v1 waited for
+  // a ball moving forward (> 5 m/s in x), and stalled at their last line about 14 m short of the
+  // box after 3 s (ops/diag/evidence/overlap_fincheck_summary.md).
+  float fwd = -team->GetDynamicSide();
+  Player *carrier = team->GetDesignatedTeamPossessionPlayer();
+  Player *lastTouch = match->GetLastTouchPlayer();
+  bool fbHasIt = carrier && overlapPairs.find(carrier) != overlapPairs.end() &&
+                 carrier->GetPosition().coords[0] * fwd > 0.0f;
+  bool released = match->GetBallRetainer() == 0 && lastTouch &&
+                  lastTouch->GetTeam() == team &&
+                  overlapPairs.find(lastTouch) != overlapPairs.end() &&
+                  lastTouch->GetPosition().coords[0] * fwd > 0.0f;
+  if (!fbHasIt && !released) return false;
+  Player *fbRef = fbHasIt ? carrier : lastTouch;
+  float lastDef = -pitchHalfW;
+  std::vector<Player *> opps;
+  match->GetTeam(abs(team->GetID() - 1))->GetActivePlayers(opps);
+  for (unsigned int i = 0; i < opps.size(); i++) {
+    if (opps[i]->GetFormationEntry().role == e_PlayerRole_GK) continue;
+    lastDef = std::max(lastDef, opps[i]->GetPosition().coords[0] * fwd);
+  }
+  Ball *ball = match->GetBall();
+  float ballX = ball->Predict(0).coords[0] * fwd;
+  const float boxX = pitchHalfW - 8.0f;                    // between penalty spot and six-yard box
+  float tx = released ? boxX : std::min(boxX, std::max(lastDef, ballX) - 1.0f);  // onside until released
+  float side = fbRef->GetPosition().coords[1] >= 0.0f ? 1.0f : -1.0f;
+  target = Vector3(tx * fwd, side * 4.0f, 0);              // near-post side of the goal
+  return true;
+}
+
+bool TeamAIController::CrossMode(Player *passer, Player *mate) {
+  if (!overlapCross || overlapPairs.find(passer) == overlapPairs.end()) return false;
+  float fwd = -team->GetDynamicSide();
+  float px = passer->GetPosition().coords[0] * fwd, py = std::fabs(passer->GetPosition().coords[1]);
+  if (px < pitchHalfW - 35.0f || py < 12.0f) return false;          // their wide final third
+  float mx = mate->GetPosition().coords[0] * fwd, my = std::fabs(mate->GetPosition().coords[1]);
+  return mx > pitchHalfW - 16.5f && my < 20.16f;                    // mate in the box
+}
+
 Player *TeamAIController::OverlapFullBackOf(Player *winger) {
   for (auto &p : overlapPairs)
     if (p.second == winger) return p.first;

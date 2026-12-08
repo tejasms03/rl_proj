@@ -20,6 +20,8 @@
 #include "elizacontroller.hpp"
 
 #include <cmath>
+#include <cstdio>
+#include <cstdlib>
 
 #include "../../AIsupport/mentalimage.hpp"
 #include "../../AIsupport/AIfunctions.hpp"
@@ -935,6 +937,9 @@ void ElizaController::GetOnTheBallCommands(
 
   tacticalRating /= totalWeight1;
 
+  static const bool crossLog = std::getenv("RL_CROSS_LOG") != nullptr;  // rl_project debug
+  bool crossSeen = false;
+
   // collect pass target candidates
   std::vector<Player*> mates;
   team->GetActivePlayers(mates);
@@ -978,6 +983,19 @@ void ElizaController::GetOnTheBallCommands(
         }
       }
 
+      if (crossLog && team->GetController()->CrossMode(CastPlayer(), mates[i])) {
+        // rl_project debug (RL_CROSS_LOG set; reads only, play unchanged): why the cross is not chosen
+        float oS = _GetPassingOdds(mates[i], e_FunctionType_ShortPass, opponentPlayerImages);
+        float oL = _GetPassingOdds(mates[i], e_FunctionType_LongPass, opponentPlayerImages);
+        float oH = _GetPassingOdds(mates[i], e_FunctionType_HighPass, opponentPlayerImages);
+        noHighPassPenalty = true;
+        float oHn = _GetPassingOdds(mates[i], e_FunctionType_HighPass, opponentPlayerImages);
+        noHighPassPenalty = false;
+        fprintf(stderr, "CROSSLOG cand t=%lu mate_rating=%.3f self=%.3f thr=%.3f gate=%d short=%.3f long=%.3f high=%.3f high_nopen=%.3f\n",
+                match->GetActualTime_ms(), mateTacticalRating, tacticalRating, tacticalImprovementThreshold,
+                (int)(mateTacticalRating > tacticalRating + tacticalImprovementThreshold), oS, oL, oH, oHn);
+        crossSeen = true;
+      }
       MateRating mateRating;
       mateRating.player = mates[i];
       mateRating.tacticalRating = mateTacticalRating;
@@ -991,6 +1009,11 @@ void ElizaController::GetOnTheBallCommands(
         float passingOddsShort = _GetPassingOdds(mates[i], e_FunctionType_ShortPass, opponentPlayerImages);
         float passingOddsLong  = _GetPassingOdds(mates[i], e_FunctionType_LongPass,  opponentPlayerImages);
         float passingOddsHigh  = _GetPassingOdds(mates[i], e_FunctionType_HighPass,  opponentPlayerImages);
+        noHighPassPenalty = team->GetController()->CrossMode(CastPlayer(), mates[i]);  // rl_project
+        if (noHighPassPenalty) {
+          passingOddsHigh = _GetPassingOdds(mates[i], e_FunctionType_HighPass, opponentPlayerImages);
+          noHighPassPenalty = false;
+        }
         if (team->GetController()->GetOnBallStyle(CastPlayer()) == 2 &&  // rl_project ball-player
             passingOddsShort >= 0.6f * std::max(passingOddsLong, passingOddsHigh)) {
           mateRating.passRating = passingOddsShort;
@@ -1026,6 +1049,11 @@ void ElizaController::GetOnTheBallCommands(
 
     }  // !self
   }
+
+  if (crossSeen)
+    fprintf(stderr, "CROSSLOG pick t=%lu best_rating=%.3f thr=%.3f type=%d to_box=%d\n", match->GetActualTime_ms(),
+            bestTotalRating, passThreshold, (int)bestMateRating.passType,
+            (int)(bestMateRating.player && team->GetController()->CrossMode(CastPlayer(), bestMateRating.player)));
 
   // rl_project (2026-12-08): on-ball roles. Stopper: in our half, opponent within 6 m -> clear
   // long first. Ball-player: never panic-clears.
@@ -1257,7 +1285,7 @@ float ElizaController::_GetPassingOdds(
     }
   }
 
-  if (passType == e_FunctionType_HighPass) danger += 0.4f; // just don't prefer high passing when low passing is applicable as well
+  if (passType == e_FunctionType_HighPass && !noHighPassPenalty) danger += 0.4f;  // rl_project: overlap cross // just don't prefer high passing when low passing is applicable as well
 
   danger = NormalizedClamp(danger, 0.0f, secondScale); // 1 super dangerous dude is basically the same as 100% danger
   float odds = 1.0f - danger;

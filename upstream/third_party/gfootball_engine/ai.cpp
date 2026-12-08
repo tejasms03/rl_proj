@@ -181,6 +181,13 @@ class GameEnv_Python : public GameEnv {
         ->SetOverlapOptions(early, pass_bonus, hold_s);
   }
 
+  // rl_project (2026-12-08, overlap round 3): see TeamAIController::SetOverlapFinish.
+  bool set_overlap_finish_python(bool left_team, int box_runner, bool cross) {
+    ContextHolder c(this);
+    return GetGameTask()->GetMatch()->GetTeam(left_team ? 0 : 1)->GetController()
+        ->SetOverlapFinish(box_runner, cross);
+  }
+
   bool set_overlap_python(bool left_team, int full_back, int winger) {
     ContextHolder c(this);
     return GetGameTask()->GetMatch()->GetTeam(left_team ? 0 : 1)->GetController()
@@ -302,6 +309,7 @@ BOOST_PYTHON_MODULE(_gameplayfootball) {
       .def("set_counter", &GameEnv_Python::set_counter_python)
       .def("set_overlap", &GameEnv_Python::set_overlap_python)
       .def("set_overlap_options", &GameEnv_Python::set_overlap_options_python)
+      .def("set_overlap_finish", &GameEnv_Python::set_overlap_finish_python)
       .def("get_last_commands", &GameEnv_Python::get_last_commands_python)
       .def("get_shadow_commands", &GameEnv_Python::get_shadow_commands_python)
       .def("get_oracle", &GameEnv_Python::get_oracle_python)
