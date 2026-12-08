@@ -73,7 +73,7 @@ def measure(trace, slot):
                 ys[s].append(o["left"][s][1] * MY)
     n = len(xs[LB])
     if n == 0:
-        return {"lb_x_m": None, "lb_out_m": None, "cf_x_m": None, "steps": 0}
+        return {"lb_x_m": None, "lb_out_m": None, "cf_x_m": None, "left_side": None, "steps": 0}
     left_side = 1.0 if np.mean(ys[LM]) >= np.mean(ys[RM]) else -1.0
     return {"lb_x_m": float(np.mean(xs[LB])), "lb_out_m": float(np.mean(ys[LB]) * left_side),
             "cf_x_m": float(np.mean(xs[CF])), "left_side": left_side, "steps": n}
