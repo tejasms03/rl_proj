@@ -1,4 +1,4 @@
-"""Strength test, weak band (2026-12-08; copy of strength_test.py with weaker levels and its own seeds): does the best style change when we are the weaker or the stronger
+"""Strength test, wide band (2026-12-08; copy of strength_test.py with a wider band and its own seeds): does the best style change when we are the weaker or the stronger
 team? Pass mark: runs/strength/PREREGISTERED.md.
 
     PYTHONPATH=upstream:. python -m manager.strength_test_low main --jobs 8
@@ -6,7 +6,7 @@ team? Pass mark: runs/strength/PREREGISTERED.md.
     PYTHONPATH=upstream:. python -m manager.strength_test_low report
 
 Our side: game AI + keeper v3, one style all match. Opponent: game AI, style drawn from the match
-seed. Each "level" is a gap (ours - theirs) with both teams inside 0.3-0.65 (PAIRS). Main: 7 styles
+seed. Each "level" is a gap (ours - theirs) with both teams inside 0.5-0.95 (PAIRS). Main: 7 styles
 x 5 gaps x seeds 7001-7024 (840 matches). Sealed: for each gap whose best style on the main seeds
 is not the overall best, that style vs the overall best on seeds 7101-7124.
 """
@@ -21,8 +21,8 @@ from pathlib import Path
 import numpy as np
 
 OUT = Path("runs/strength_gap_low")
-# gap (ours - theirs) -> (our level, their level); both inside 0.3-0.65
-PAIRS = {-0.35: (0.3, 0.65), -0.15: (0.4, 0.55), 0.0: (0.475, 0.475), 0.15: (0.55, 0.4), 0.35: (0.65, 0.3)}
+# gap (ours - theirs) -> (our level, their level); both inside 0.5-0.95
+PAIRS = {-0.45: (0.5, 0.95), -0.2: (0.625, 0.825), 0.0: (0.725, 0.725), 0.2: (0.825, 0.625), 0.45: (0.95, 0.5)}
 LEVELS = tuple(PAIRS)
 MAIN = list(range(7001, 7025))
 SEALED = list(range(7101, 7125))

@@ -1,4 +1,4 @@
-# Compact context: strength-gap test, weak band (paste into a fresh chat first)
+# Compact context: strength-gap test, wide band (paste into a fresh chat first)
 
 Repo `github.com/tejasms03/rl_proj`. Make branch `strength_low` from `origin/ppo`; run
 `./build.sh`. Full brief: `docs/handoff/strength_low/brief.md`; steps: `plan.md`.
@@ -10,8 +10,8 @@ from 7 styles (`manager/style_counter.py` `STYLES`).
 **Why.** Trained at equal strength, the manager always picked `compact` (gate test FAIL,
 `runs/gate/summary.md`). Question: does the best style change with the strength gap?
 
-**Job.** Run `manager/strength_test_low.py` (ready, don't edit): both teams' levels in 0.3-0.65,
-5 gaps (−0.35, −0.15, 0, +0.15, +0.35), 7 styles, seeds 7001-7024 (840 matches), then sealed
+**Job.** Run `manager/strength_test_low.py` (ready, don't edit): both teams' levels in 0.5-0.95,
+5 gaps (−0.45, −0.2, 0, +0.2, +0.45), 7 styles, seeds 7001-7024 (840 matches), then sealed
 re-checks on 7101-7124. Commit `summary.md` + `matches.jsonl` to `strength_low`, push.
 
 **Pass mark (pre-registered, committed):** a gap's best style beats the overall best on sealed

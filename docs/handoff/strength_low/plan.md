@@ -1,4 +1,4 @@
-# Plan: strength-gap test, weak band
+# Plan: strength-gap test, wide band
 
 Section numbers in [ ] point to `brief.md`.
 
@@ -13,8 +13,8 @@ Section numbers in [ ] point to `brief.md`.
    - see: a path ending in `upstream/gfootball/__init__.py` inside your clone
 5. `shasum -a 256 -c runs/strength_gap_low/frozen.sha256` [3.5]
    - see: four lines ending `OK`
-6. `PYTHONPATH=upstream:. python -c "from manager.ai_env import play_fixed; print(play_fixed(7999, 'compact', our_difficulty=0.3, their_difficulty=0.65)['levels'])"` [3.3]
-   - see: `[0.3, 0.65]` after about 20-60 s (an estimate)
+6. `PYTHONPATH=upstream:. python -c "from manager.ai_env import play_fixed; print(play_fixed(7999, 'compact', our_difficulty=0.5, their_difficulty=0.95)['levels'])"` [3.3]
+   - see: `[0.5, 0.95]` after about 20-60 s (an estimate)
    - **pass check: exactly that. If not, stop and report.**
 
 ## Phase 2: run
@@ -22,7 +22,7 @@ Section numbers in [ ] point to `brief.md`.
 7. `caffeinate -i env PYTHONPATH=upstream:. python -m manager.strength_test_low main --jobs <cores>` [2, 3.6]
    - see: `840 matches to play`, then `50/840`, `100/840`, …; ends by printing the GD table
 8. `head -3 runs/strength_gap_low/matches.jsonl` [3.3]
-   - see: `"levels"` matches `"level"` (−0.35 → `[0.3, 0.65]`, 0.0 → `[0.475, 0.475]`, …)
+   - see: `"levels"` matches `"level"` (−0.45 → `[0.5, 0.95]`, 0.0 → `[0.725, 0.725]`, …)
 9. `caffeinate -i env PYTHONPATH=upstream:. python -m manager.strength_test_low sealed --jobs <cores>` [2]
    - see: `N matches to play` (0 if one style was best at every gap), then the table and a `Verdict:` line
 10. `shasum -a 256 -c runs/strength_gap_low/frozen.sha256` [3.5]
@@ -31,7 +31,7 @@ Section numbers in [ ] point to `brief.md`.
 ## Phase 3: report
 
 11. `git add -f runs/strength_gap_low/summary.md runs/strength_gap_low/matches.jsonl` [5]
-12. `git commit -m "Strength-gap test, weak band: result"` [3.8]
+12. `git commit -m "Strength-gap test, wide band: result"` [3.8]
     - see: commit made, no attribution lines
 13. `git push -u origin strength_low`
     - see: pushed
@@ -45,7 +45,7 @@ Section numbers in [ ] point to `brief.md`.
 
 ## Pass and fail
 
-- Sanity: GD rises from gap −0.35 to +0.35. If flat: the levels don't reach the engine; stop.
+- Sanity: GD rises from gap −0.45 to +0.45. If flat: the levels don't reach the engine; stop.
 - PASS: some gap's best style beats the overall best on sealed seeds by > 2 SE.
 - FAIL: one style is best at every gap (still a useful result).
 

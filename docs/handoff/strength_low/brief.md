@@ -1,4 +1,4 @@
-# Brief: strength-gap test, weak band (for Aniketh's machine)
+# Brief: strength-gap test, wide band (for Aniketh's machine)
 
 ## 0. The job in one paragraph
 
@@ -6,7 +6,7 @@ Run one ready-made test and push the result. The question: **when the two teams 
 strength, does the best team style change?** If yes, the manager (the network that picks our
 team's style every 10 s) has something real to learn: "against a stronger team, play X". If one
 style wins at every strength gap, it doesn't. The main Mac is running the same test with strong
-teams (both levels 0.65-1.0); you run it with weak teams (both 0.3-0.65). No code to write. A
+teams (both levels 0.65-1.0); you run it with a wider band (both 0.5-0.95, largest gap 0.45). No code to write. A
 FAIL ("one style wins everywhere") is a valid, useful result.
 
 ## 1. Background you need (and only that)
@@ -24,8 +24,8 @@ FAIL ("one style wins everywhere") is a valid, useful result.
   `compact`; vs mixed opponent styles compact was +0.32 ± 0.08 GD (128 matches), and a
   pre-registered gate test of style switching FAILED (`runs/gate/summary.md`). Open question:
   was that because strength never varied?
-- **Gap** = our level − their level. Your 5 gaps: −0.35 (0.3 v 0.65), −0.15 (0.4 v 0.55),
-  0 (0.475 v 0.475), +0.15 (0.55 v 0.4), +0.35 (0.65 v 0.3).
+- **Gap** = our level − their level. Your 5 gaps: −0.45 (0.5 v 0.95), −0.2 (0.625 v 0.825),
+  0 (0.725 v 0.725), +0.2 (0.825 v 0.625), +0.45 (0.95 v 0.5).
 
 ## 2. Exactly what to run
 
@@ -58,8 +58,8 @@ The engine is C++; after pulling `ppo` run `./build.sh` or the style patch may b
 
 ### 3.3 Levels not reaching the engine
 `AIManagerEnv.reset` asserts the opponent level is applied. **Check:** in `matches.jsonl` each line
-has `"levels": [ours, theirs]` matching its gap (e.g. `"level": -0.35` → `[0.3, 0.65]`). In
-`summary.md`, mean GD should rise from gap −0.35 to +0.35; if flat, stop and report.
+has `"levels": [ours, theirs]` matching its gap (e.g. `"level": -0.45` → `[0.5, 0.95]`). In
+`summary.md`, mean GD should rise from gap −0.45 to +0.45; if flat, stop and report.
 
 ### 3.4 zsh doesn't split variables (happened)
 `P="... -m x"; $P` runs nothing useful in zsh. Type commands out, or run them from a bash script.

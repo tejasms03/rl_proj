@@ -6,7 +6,7 @@ team? Pass mark: runs/strength/PREREGISTERED.md.
     PYTHONPATH=upstream:. python -m manager.strength_test report
 
 Our side: game AI + keeper v3, one style all match. Opponent: game AI, style drawn from the match
-seed. Each "level" is a gap (ours - theirs) with both teams inside 0.5-0.95 (PAIRS). Main: 7 styles
+seed. Each "level" is a gap (ours - theirs) with both teams inside 0.65-1.0 (PAIRS). Main: 7 styles
 x 5 gaps x seeds 6001-6024 (840 matches). Sealed: for each gap whose best style on the main seeds
 is not the overall best, that style vs the overall best on seeds 6101-6124.
 """
@@ -20,9 +20,9 @@ from pathlib import Path
 
 import numpy as np
 
-OUT = Path("runs/strength_gap_wide")
-# gap (ours - theirs) -> (our level, their level); both inside 0.5-0.95
-PAIRS = {-0.45: (0.5, 0.95), -0.2: (0.625, 0.825), 0.0: (0.725, 0.725), 0.2: (0.825, 0.625), 0.45: (0.95, 0.5)}
+OUT = Path("runs/strength_gap")
+# gap (ours - theirs) -> (our level, their level); both inside 0.65-1.0
+PAIRS = {-0.35: (0.65, 1.0), -0.15: (0.75, 0.9), 0.0: (0.825, 0.825), 0.15: (0.9, 0.75), 0.35: (1.0, 0.65)}
 LEVELS = tuple(PAIRS)
 MAIN = list(range(6001, 6025))
 SEALED = list(range(6101, 6125))
