@@ -415,6 +415,27 @@ void ElizaController::RequestCommand(PlayerCommandQueue &commandQueue) {
 
     // sliding?
     _SlidingCommand(commandQueue);
+
+    // rl_project (2026-12-08): a pressing / stepping-out duty player commits: slide for the
+    // ball when it is 0.6-1.8 m away and their player has it (the upstream slide also needs a
+    // clear angle and a slow carrier; a standing challenge rarely reaches a shielded ball).
+    if (duty && match->GetBallRetainer() == 0) {
+      Vector3 ballPos = match->GetMentalImage(20)->GetBallPrediction(200);
+      Vector3 playerPos = player->GetPosition() + player->GetMovement() * 0.2;
+      float ballDist = (playerPos - ballPos).GetLength();
+      if (ballDist > 0.6f && ballDist < 1.8f) {
+        PlayerCommand command;
+        command.desiredFunctionType = e_FunctionType_Sliding;
+        command.useDesiredMovement = true;
+        command.desiredDirection = (ballPos.Get2D() - playerPos)
+                                       .GetNormalized(Vector3(-team->GetDynamicSide(), 0, 0));
+        command.desiredVelocityFloat = sprintVelocity;
+        command.useDesiredLookAt = true;
+        command.desiredLookAt = CastPlayer()->GetPosition() + CastPlayer()->GetMovement() * 0.1f +
+                                command.desiredDirection * 10.0f;
+        commandQueue.push_back(command);
+      }
+    }
   }
 
   // movement
