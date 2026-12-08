@@ -1016,8 +1016,8 @@ void ElizaController::GetOnTheBallCommands(
           int hb = team->GetController()->GetOnBallStyle(CastPlayer());
           if (hb == 3 || hb == 4) {
             float far = NormalizedClamp((mates[i]->GetPosition() - CastPlayer()->GetPosition()).GetLength(), 10.0f, 40.0f);
-            static const float habitW = getenv("RL_HABIT_W") ? atof(getenv("RL_HABIT_W")) : 0.2f;  // screening knob
-            totalRating += (hb == 3 ? habitW : -habitW) * far;
+            // weights from the signature screens (runs/habit_check): long ball 0.2 (v2), short passer 0.6 (v3)
+            totalRating += (hb == 3 ? 0.2f : -0.6f) * far;
           }
         }
 

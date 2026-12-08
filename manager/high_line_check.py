@@ -43,7 +43,9 @@ ARMS = {                                    # tactics, set_high_line(hold_m, fal
     "rel2_p4": (UP, (65.0, 0.25, 22.0)),         # lib_hl3, press 4 hunters, 50 m
     "rel2_p3l65": (UP, (65.0, 0.25, 22.0)),      # lib_hl3, press 3 hunters, 65 m
     "rel2_p4l65": (UP, (65.0, 0.25, 22.0)),      # lib_hl3, press 4 hunters, 65 m
+    "rel2_slide": (UP, (65.0, 0.25, 22.0)),      # lib_hl3, press 3 hunters, 50 m, slides ON
 }
+SLIDE_ON = {"rel2_slide"}
 PRESS_ARGS = {"rel2_p4": (4, 50.0, 10.0), "rel2_p3l65": (3, 65.0, 10.0), "rel2_p4l65": (4, 65.0, 10.0)}
 # press as manager/slotfix_matches.py arm "press": set_press(3, 50, 10), cover 0.3, no slides
 PRESS = {"hl_len28_press", "hl_len22_press", "hl22p_release", "hl22p_rel2", *PRESS_ARGS}
@@ -67,7 +69,7 @@ def _run(job):
         if arm in PRESS:
             u.set_press("left", *PRESS_ARGS.get(arm, (3, 50.0, 10.0)))
             u.set_press_cover("left", 0.3)
-            u.set_press_slide("left", False)
+            u.set_press_slide("left", arm in SLIDE_ON)
         return o
 
     oe.OutfieldEnv.reset = reset
