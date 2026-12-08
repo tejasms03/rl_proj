@@ -67,6 +67,15 @@ class TeamAIController {
     void ClearTacticOverrides();
     float GetPressScale() const { return pressScale; }
 
+    // rl_project (2026-12-07): per-player marking orders set from Python.
+    // player / opponent are observation-order indices (own team / other
+    // team). Orders are applied after CalculateManMarking (and when set),
+    // only to active players the game AI controls. opponent -1 removes the
+    // player's order; player -1, opponent -1 removes all. None set =
+    // upstream behaviour.
+    bool SetMarkingOverride(int player, int opponent);
+    void ApplyMarkingOverrides();
+
     unsigned long GetEndApplyAttackingRun_ms() { DO_VALIDATION; return endApplyAttackingRun_ms; }
     Player *GetAttackingRunPlayer() { DO_VALIDATION; return attackingRunPlayer; }
 
@@ -94,6 +103,7 @@ class TeamAIController {
     Properties liveTeamTactics;
     std::map<std::string, float> tacticOverrides;
     float pressScale = 1.0f;
+    std::map<int, int> markingOverrides;  // rl_project: our slot -> their slot
 
     float offensivenessBias = 0.0f;
 

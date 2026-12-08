@@ -439,6 +439,25 @@ class FootballEnvCore(object):
       if not self._env.set_team_tactic(left_team, name, float(value)):
         raise ValueError('Engine rejected team tactic %r' % (name,))
 
+  def set_marking(self, left_team, player, opponent):
+    """rl_project (2026-12-07): per-player marking order for the game AI.
+
+    Our player `player` (observation order) marks opponent `opponent` (the
+    other team's observation order) from now on: re-applied each time the AI
+    recomputes its man marking (every 400 ms in play), after the AI's own
+    choice. If another of our players was marking that opponent, he takes the
+    forced player's previous target (a swap). opponent=-1 removes the order
+    for that player (the AI's own choice returns at its next recompute).
+    Players the game AI does not control are left alone. Not part of
+    get_state/set_state; a new match starts with no orders.
+    """
+    if not self._env.set_marking(left_team, int(player), int(opponent)):
+      raise ValueError('Engine rejected marking order %r -> %r' % (player, opponent))
+
+  def clear_marking(self, left_team):
+    """rl_project (2026-12-07): remove every marking order for one team."""
+    self._env.set_marking(left_team, -1, -1)
+
   # rl_project (2026-12-03): imitation labels. Columns of get_last_commands.
   COMMAND_COLUMNS = ('function_type', 'use_movement', 'dir_x', 'dir_y',
                      'velocity', 'n_choices', 'external')

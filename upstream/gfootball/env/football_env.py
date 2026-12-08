@@ -234,6 +234,15 @@ class FootballEnv(gym.Env):
     'right' (FootballEnvCore.set_team_tactics; {} clears)."""
     self._env.set_team_tactics(side == 'left', tactics)
 
+  def set_marking(self, side, player, opponent):
+    """rl_project (2026-12-07): FootballEnvCore.set_marking, side 'left' or
+    'right'; opponent=-1 removes the player's order."""
+    self._env.set_marking(side == 'left', player, opponent)
+
+  def clear_marking(self, side):
+    """rl_project (2026-12-07): FootballEnvCore.clear_marking, side 'left' or 'right'."""
+    self._env.clear_marking(side == 'left')
+
   def apply_archetype(self, side, player, position, name):
     """rl_project phase 0: give a player an archetype's stats mid-game
     (gfootball.env.archetypes; height only applies at kickoff)."""

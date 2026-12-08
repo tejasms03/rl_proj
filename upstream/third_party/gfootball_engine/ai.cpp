@@ -115,6 +115,14 @@ class GameEnv_Python : public GameEnv {
     return GetGameTask()->GetMatch()->SetTeamTactic(left_team ? 0 : 1, name, value);
   }
 
+  // rl_project (2026-12-07): per-player marking orders, see
+  // TeamAIController::SetMarkingOverride.
+  bool set_marking_python(bool left_team, int player, int opponent) {
+    ContextHolder c(this);
+    return GetGameTask()->GetMatch()->GetTeam(left_team ? 0 : 1)->GetController()
+        ->SetMarkingOverride(player, opponent);
+  }
+
   void step_python() {
     ContextHolder c(this);
     PyThreadState* _save = NULL;
@@ -205,6 +213,7 @@ BOOST_PYTHON_MODULE(_gameplayfootball) {
       .def("launch_ball", &GameEnv_Python::launch_ball_python)
       .def("set_player_stats", &GameEnv_Python::set_player_stats_python)
       .def("set_team_tactic", &GameEnv_Python::set_team_tactic_python)
+      .def("set_marking", &GameEnv_Python::set_marking_python)
       .def("get_last_commands", &GameEnv_Python::get_last_commands_python)
       .def("get_shadow_commands", &GameEnv_Python::get_shadow_commands_python)
       .def("get_oracle", &GameEnv_Python::get_oracle_python)

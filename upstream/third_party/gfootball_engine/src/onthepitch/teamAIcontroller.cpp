@@ -706,6 +706,7 @@ void TeamAIController::CalculateManMarking() {
     if (players.size() == 0) break;
   }
   //printf("\n");
+  ApplyMarkingOverrides();  // rl_project: Python marking orders
 }
 
 void TeamAIController::ApplyOffsideTrap(Vector3 &position) const {
@@ -1300,6 +1301,65 @@ void TeamAIController::ClearTacticOverrides() {
   tacticOverrides.clear();
   pressScale = 1.0f;
   UpdateTactics();
+}
+
+static void ObservationOrder(Team *t, std::vector<Player *> &out) {
+  // As Match::GetTeamState: all players, humanoids only.
+  std::vector<Player *> all;
+  t->GetAllPlayers(all);
+  out.clear();
+  for (auto p : all) {
+    if (p->CastHumanoid() != NULL) out.push_back(p);
+  }
+}
+
+bool TeamAIController::SetMarkingOverride(int player, int opponent) {
+  DO_VALIDATION;
+  if (player < 0) {
+    if (opponent >= 0) return false;
+    markingOverrides.clear();
+    return true;
+  }
+  std::vector<Player *> ours, theirs;
+  ObservationOrder(team, ours);
+  ObservationOrder(match->GetTeam(abs(team->GetID() - 1)), theirs);
+  if (player >= (int)ours.size()) return false;
+  if (opponent < 0) {
+    markingOverrides.erase(player);
+    return true;
+  }
+  if (opponent >= (int)theirs.size()) return false;
+  markingOverrides[player] = opponent;
+  ApplyMarkingOverrides();
+  return true;
+}
+
+void TeamAIController::ApplyMarkingOverrides() {
+  DO_VALIDATION;
+  if (markingOverrides.empty()) return;
+  std::vector<Player *> ours, theirs;
+  ObservationOrder(team, ours);
+  ObservationOrder(match->GetTeam(abs(team->GetID() - 1)), theirs);
+  for (const auto &o : markingOverrides) {
+    DO_VALIDATION;
+    if (o.first >= (int)ours.size() || o.second >= (int)theirs.size()) continue;
+    Player *p = ours[o.first];
+    Player *target = theirs[o.second];
+    if (!p->IsActive() || !target->IsActive() || p->ExternalControllerActive()) continue;
+    Player *previous = p->GetManMarking();
+    if (previous == target) continue;
+    // Whoever the AI had on this opponent takes the ordered player's old
+    // target (a swap), unless he has an order of his own.
+    for (int k = 0; k < (int)ours.size(); k++) {
+      DO_VALIDATION;
+      Player *q = ours[k];
+      if (q != p && q->GetManMarking() == target && !markingOverrides.count(k) &&
+          !q->ExternalControllerActive()) {
+        q->SetManMarking(previous);
+      }
+    }
+    p->SetManMarking(target);
+  }
 }
 
 void TeamAIController::Reset() {
