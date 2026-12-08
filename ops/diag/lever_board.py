@@ -7,7 +7,18 @@ arm - base | ...', cells '+6.357 ± 0.590 (39 matches, ...)'); nothing is typed 
 Colour per cell, against its wanted direction: 🟢 / 🔴 moved good / bad by more than 2 SE,
 ↗🟢? / ↘🔴? leaning (0.5 to 2 SE), ⚪ flat (under 0.5 SE, exactly 0, or no data).
 Progress = links working (🟢) in order, up to the first link that is not; that link is where the
-move breaks. No-harm line: every guard measure; any 🔴 means the fix broke something else."""
+move breaks. No-harm line: every guard measure; any 🔴 means the fix broke something else.
+
+READINESS LADDER (Tejas 2026-12-08: fix the styles, and a lever only as far as a style needs it;
+the xG pass mark belongs to the STYLE, tested against the human habit it is meant to beat):
+  L0 built      setter exists, off by default, `INERT: identical` (spec field "inert": source)
+  L1 moves      link 1 (the player does what he is told) 🟢 by > 2 SE
+  L2 chain      every link before xG 🟢 (bar 100% up to the xG link) AND guards measured, none 🔴, AND replay
+                xG not 🔴; on a screen (spare seeds)
+  L3 READY      L2 again on a pre-registered replay run: spec field "frozen" names a
+                frozen.sha256 whose hashes still match (pass mark written before the run)
+At L3 the lever goes into its style; the style test (signature + xG vs the human habit) decides.
+Each level needs the one below; the board prints the level reached and what the next one needs."""
 import json
 import re
 import sys
@@ -96,10 +107,11 @@ def bar(frac, n=10):
 
 
 def board(name, spec):
-    out, working, broke = [], 0, None
+    out, working, broke, colours = [], 0, None, []
     for i, link in enumerate(spec["links"], 1):
         d, se, n, base = value(spec, link)
         c = colour(d, se, link["want"])
+        colours.append(c)
         if broke is None and c == "🟢":
             working += 1
         elif broke is None:
@@ -110,12 +122,14 @@ def board(name, spec):
     total = len(spec["links"])
     pct = round(100 * working / total)
     v = spec.get("verdict")
+    verdict_c = None
     if v:
         d, se, n, _ = value(spec, v)
+        verdict_c = colour(d, se, v["want"])
         arrow = "↑" if v["want"] == "up" else "↓"
-        verdict = f"\nVERDICT ({v['name']}, want {arrow}): {colour(d, se, v['want'])} {d:+.3f} ± {se:.3f} over {n} matches"
+        verdict = ("\nxG, whole matches" if spec.get("matches") else "\nreplay xG, diagnosis") + f" ({v['name']}, want {arrow}): {colour(d, se, v['want'])} {d:+.3f} ± {se:.3f} over {n} matches"
     else:
-        verdict = "\nVERDICT: ⚪ xG NOT MEASURED in this test, so no verdict yet (" + spec.get("why_no_verdict", "") + ")"
+        verdict = "\nreplay xG: ⚪ NOT MEASURED in this test (" + spec.get("why_no_verdict", "") + ")"
     head = f"**{spec['title']}**{verdict}\n`{bar(working / total)}` {pct}% of the move works · {100 - pct}% left"
     head += f" · breaks at: {broke}" if broke else " · whole move works"
     harm = []
@@ -135,8 +149,52 @@ def board(name, spec):
         line = "🟢 no-harm check: nothing else got worse"
     if harm:
         line += "  (" + " · ".join(f"{c} {h}" for c, h in harm) + ")"
-    return "\n".join([head, *out, line, f"  source: {spec.get('matches') or spec.get('jsonl') or spec.get('summary')}"])
+    lv, nxt = readiness(spec, colours, verdict_c, harm)
+    if lv is None:
+        rd = "READINESS: n/a, " + nxt
+    else:
+        rd = f"READINESS: L{lv} of 3 `{'▓' * lv + '░' * (3 - lv)}`" + (
+            " ✅ LEVER READY: goes into its style; the style test decides" if lv == 3 else f" · next (L{lv + 1}): {nxt}")
+    return "\n".join([head, rd, *out, line, f"  source: {spec.get('matches') or spec.get('jsonl') or spec.get('summary')}"])
 
+
+def frozen_ok(spec):
+    """True if spec["frozen"] names a frozen.sha256 whose every listed file still hashes the same."""
+    import hashlib
+    f = spec.get("frozen")
+    if not f or not (ROOT / f).exists():
+        return False
+    for line in (ROOT / f).read_text().split("\n"):
+        if not line.strip():
+            continue
+        h, path = line.split(None, 1)
+        q = (ROOT / f).parent / path.strip().lstrip("*")
+        if not q.exists():
+            q = ROOT / path.strip().lstrip("*")
+        if not q.exists() or hashlib.sha256(q.read_bytes()).hexdigest() != h:
+            return False
+    return True
+
+
+def readiness(spec, colours, verdict_c, harm):
+    """Level reached on the ladder (module docstring) and what the next level needs."""
+    if spec.get("matches"):
+        return None, "style-level test (whole matches), not a lever ladder"
+    if not spec.get("inert"):
+        return 0, "record the inert check (INERT: identical) in the spec"
+    if not colours or colours[0] != "🟢":
+        return 0, "link 1 (the player does what he is told) 🟢 by > 2 SE"
+    pre_xg = [(c, l) for c, l in zip(colours, spec["links"]) if not l["measure"].startswith("xg")]
+    if not all(c == "🟢" for c, _ in pre_xg):
+        return 1, "every link before xG 🟢 (first one not: " + next(l["name"] for c, l in pre_xg if c != "🟢") + ")"
+    if not harm:
+        return 1, "chain works, but no no-harm check was measured: add guards and measure them"
+    blocks = [h for c, h in harm if c == "🔴"] + (["replay xG 🔴"] if verdict_c == "🔴" else [])
+    if blocks:
+        return 1, "chain works but must not break anything: " + "; ".join(blocks)
+    if not frozen_ok(spec):
+        return 2, "repeat on a pre-registered replay run (spec \"frozen\": frozen.sha256 that still matches)"
+    return 3, ""
 
 if __name__ == "__main__":
     specs = json.loads((ROOT / "docs/levers/board.json").read_text())

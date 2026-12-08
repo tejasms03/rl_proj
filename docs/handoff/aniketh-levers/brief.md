@@ -1,17 +1,29 @@
-# Brief: make three levers move xG (Aniketh), written 2026-12-08 ~17:50
+# Brief: get three levers ready for their playstyles (Aniketh), rewritten 2026-12-08 evening
 
 ## 0. The job in one paragraph
 
-Three engine levers do what they say (players move) but do not yet change xG: **counter-attack
-runs, the press, and tight marking**. For each: find where the move breaks and why, build fixes in
-the engine (each off by default and inert), screen them on spare seeds, write a pass mark down, then
-test the best one in whole matches. **The only pass mark is xG**: xG for up by more than 2 SE for
-the counter; xG against down by more than 2 SE for press and marking, and in every case the other
-side's xG must not get worse by more than 2 SE. Every other number is diagnosis: it says WHERE the
-move breaks, never whether it passes. A clear negative is a valid result only if it names where the
-move breaks and why (space, numbers, timing, or an engine rule, with the code line). Also finish
-your own two: position offset (xG test) and sweeper (the tick trace). Tejas's machine keeps the
-overlap, the real-position fix, Tejas's mindset idea, playstyles and training: do not touch those.
+**What changed since the first version (read this first).** Tejas decided: we fix the playstyles,
+and a lever only as far as a style needs it. The demo opponent is **one human controlling one
+player** of the other team; his other 10 keep the engine's default shape (assumption: GRF gives the
+human no tactics menu). So the opponent varies only in on-ball habits (short passing, dribbling,
+long balls, counters, crosses), and our manager picks between two answers:
+
+| our style | beats a human who mostly… | levers it needs | who builds what |
+|---|---|---|---|
+| **Gegenpress** | keeps the ball (short passes, dribbles) | high line (block up, length held), **press**, **counter** from high regains | high line: Tejas; press, counter: you |
+| **Low block + counter** | goes long, counters, crosses | deep block (works), **tight marking**, **counter** from deep regains | marking, counter: you |
+
+Your job: bring **counter, press and tight marking** to **L3 (lever ready)** on the readiness
+ladder (`lever_bars.md`, printed by `python ops/diag/lever_board.py <name>`):
+**L0** built and inert → **L1** the player does what he is told → **L2** every link of the move
+before xG works (🟢 > 2 SE), the no-harm checks are measured and none is 🔴, replay xG is not 🔴 →
+**L3** the same on a pre-registered replay run (frozen pass mark). **xG is no longer the lever's
+pass mark**: it is measured as diagnosis, and the xG test happens on the style (Tejas's machine),
+against the human habit the style is meant to beat. A lever that cannot reach L3 is a valid result
+only if it names where the move breaks and why (space, numbers, timing, or an engine rule, with the
+code line). **Parked, do not work on them:** your position offset and sweeper (no style needs them
+now; the sweeper comes back only if the gegenpress high line concedes balls in behind). Tejas's
+machine keeps the high line, the overlap, playstyles, the human-habit opponents and training.
 
 ## 1. Background you need
 
@@ -19,11 +31,10 @@ overlap, the real-position fix, Tejas's mindset idea, playstyles and training: d
 add per-player "levers" to the C++ engine (`upstream/third_party/gfootball_engine/`), called from
 Python as `env.unwrapped.<call>("left", ...)`. A manager AI is later trained to pick, every 10 s,
 which plan to use (`manager/train_ai.py`, reward = xG for − xG against per 10 s). It can only pick
-between plans that really work, so a lever that does not move xG is worth nothing to it.
+between plans that really work, so a style whose levers do not do their move is worth nothing to it.
 
-**Branch.** Start from `origin/attack-run` at or after commit 3e36224 (it has the lever board).
-Work on your own branches: `lever-counter`, `lever-press`, `lever-marking`; your existing
-`lever-offset` and `duty-sweeper` stay yours.
+**Branch.** Start from `origin/attack-run` at or after the commit that adds this file (it has the new readiness ladder).
+Work on your own branches: `lever-counter`, `lever-press`, `lever-marking`.
 
 **Slot map (`manager/slots.py`, same for both teams).** 0 GK, 1 full-back A, 2 centre-back A,
 3 centre-back B, 4 full-back B, 5 mid A, 6 holding mid, 7 mid B, 8 winger A, 9 striker, 10 winger B.
@@ -31,11 +42,11 @@ The scenario's role labels do not match these (slot 2 is labelled CF, 9 CM, 5 CB
 
 **Method.** `docs/levers/METHOD.md`: write the move as a chain of links → measure each link on
 replayed moments (`manager/situation_replay.py`) → the first link that does not move is the break
-point → name the cause → several fixes → screen → pre-register → whole matches. Stop after three
+point → name the cause → several fixes → screen → pre-register → frozen replay run. Stop after three
 fix rounds per lever.
 
 **Lever board.** `python ops/diag/lever_board.py <name>` prints, from a result file, a progress bar
-(links working in order, where it breaks), the xG verdict, and a no-harm line. Specs:
+(links working in order, where it breaks), replay xG (diagnosis), the no-harm line and the READINESS level (L0-L3). Specs:
 `docs/levers/board.json` (entries `counter`, `press`, `marking` exist; add one per new result).
 Every number it prints is read from the file; post its output in every report.
 
@@ -70,14 +81,24 @@ with other defense AI code for now" (calls `ApplyTeamPressure`, line 1266). Not 
 **xG never measured.** Question: does centre-back A (slot 2) tight on their striker (their slot 9)
 cut their xG, or open space behind him?
 
-**Your offset** (`origin/lever-offset` 7f06df1): deep striker PASS (−13.09 ± 0.74 m); full-back 15 m
-up reached +9.49 ± 0.56. Cause found on Tejas's machine: every off-ball player is held just onside
-of their last defender (`elizacontroller.cpp` line 867, `forceNoOffside`); the offset is added after
-the formation bounds, so those are not the cap. Not a bug: a target behind their back line is
-offside. Next: xG test of the profiles that pass. **Your sweeper** (`origin/duty-sweeper` 04962fe):
-the keeper's movement command is pushed last in his queue (`elizacontroller.cpp`, the `else { //
-keeper?` branch at the end of `RequestCommand`), after deflect / ball-control / trap commands;
-your STATUS.md hypothesis. Next: the tick trace you proposed.
+**Parked (no style needs them now): your offset and sweeper.** Leave `lever-offset` and
+`duty-sweeper` as they are. What is known stays in `origin/lever-offset` 7f06df1 and
+`origin/duty-sweeper` 04962fe.
+
+### What each style needs from your levers (proposal, Tejas's call; check it before building)
+
+- **Counter, two cases.** The replay trigger fires only on regains **in our own half**
+  (`manager/situation_counter.py` `trigger`: `o["ball"][0] < 0.0`). That is the low-block case.
+  Gegenpress wins the ball **in their half**, a case never measured. Measure and report both
+  (regain x < 0 and x > 0) as separate boards; L3 is needed in both.
+- **Press** serves gegenpress only. A human carrier dribbles and keeps the ball, so "won back in
+  10 s" is the link that matters. The no-harm 🔴 (ours goal-side of the ball −0.43 ± 0.11) must
+  clear. Tejas is building the high line here; until it lands, measure press on the current base
+  and do not build a high line yourself. When it lands, re-measure press with it (Tejas will say).
+- **Tight marking** serves the low block against long balls and crosses. Its chain stops at
+  "marker within 3 m" today (L1: no guard measured). Extend it to: their striker receives less →
+  their striker shoots less; guards: their xG in 10 s, space behind our back line, our marker
+  pulled out of the line (m).
 
 ## 2. What to build
 
@@ -91,10 +112,13 @@ your STATUS.md hypothesis. Next: the tick trace you proposed.
    trace from your unpatched build (`python -m manager.marking_check --inert-trace out.npz`, then
    `--compare ref.npz out.npz` must print `INERT: identical`).
 4. **Screen** all fixes as arms on spare seeds (not counted), pick the one that moves the broken link
-   AND leans xG the right way.
+   without a guard 🔴 or replay xG 🔴.
 5. **Pre-register** (`runs/<name>/PREREGISTERED.md`, dated, `frozen.sha256` over it and the script,
-   committed) before counted matches. Whole matches as `manager/slotfix_matches.py` (compact,
-   keeper v3, game AI 0.95 v 0.95, 128 paired seeds, every arm on every seed).
+   committed) before the counted replay run: 40 spare seeds, every arm on every seed. Add
+   `"frozen": "runs/<name>/frozen.sha256"` and `"inert": ...` to the lever's spec in
+   `docs/levers/board.json`; the board only shows L3 if those hashes still match.
+6. **Print the board after every run** and paste it into your report. No whole-match runs per
+   lever: the whole-match xG test is the style's, on Tejas's machine.
 
 **Seeds: 12001-12999 only** (Tejas's machine uses 10101-11020 and 10541-10620). Outputs in `runs/`
 (git-ignored); commit only `summary.md`, `matches.jsonl` / `situations.jsonl`, `PREREGISTERED.md`,
@@ -137,11 +161,20 @@ your STATUS.md hypothesis. Next: the tick trace you proposed.
 
 ## 5. Pass marks (proposals, Tejas's call; write the final ones down before running)
 
-- Counter: xG for vs no counter higher by > 2 SE AND xG against not higher by > 2 SE (128 matches).
-- Press: xG against vs no press lower by > 2 SE AND xG for not lower by > 2 SE; no-harm: ours
-  goal-side of the ball not lower by > 2 SE.
-- Marking: their xG vs no order lower by > 2 SE AND our xG for not lower by > 2 SE.
-- Control that should fail: the base arm against itself on a second seed set, within 2 SE.
+A lever is **ready (L3)** when, on a pre-registered replay run (40 seeds, mean ± SE over matches):
+- every link before xG is 🟢 (moved the wanted way by > 2 SE);
+- every guard is measured and none is 🔴 (worse by > 2 SE);
+- replay xG is not 🔴 (diagnosis only; it may be flat).
+
+Per lever (the links are yours to write in `board.json` before the run; these are the minimum):
+- **Counter** (twice: regains in our half, regains in their half): runners forward, in behind,
+  open lane, final third, shots 🟢; guards xG against, ball lost, whistle.
+- **Press**: ours within 8 m, won back in 10 s 🟢; guards ours goal-side of the ball, they get past
+  the press, shots against.
+- **Marking**: marker within 3 m, their striker receives less, their striker shoots less 🟢; guards
+  their xG in 10 s, space behind our line, marker out of the line.
+- Control that should fail: the base arm against itself on a second seed set, every link within
+  2 SE.
 
 ## 6. How to report
 
@@ -150,6 +183,8 @@ break point with cause and code line; fixes tried; what is next. Push your branc
 
 ## 7. Afterwards
 
-Levers that pass become parts of playstyles that must beat each other in a rock-paper-scissors cycle
-(one safe style that beats everything is a failure). A lever with a specific edge (beats one kind of
-opponent) is worth more than an all-rounder. Keep setter names and arguments stable once it passes.
+L3 levers go into their styles on Tejas's machine. The style test: does the style play its way (its
+signature, e.g. gegenpress wins the ball higher up) and does it beat the human habit it is meant to
+beat on xG (> 2 SE), against opponents scripted to play that habit. If a style fails, the
+diagnosis names which lever is the weak link, and that lever comes back to you with the measured
+reason. Keep setter names and arguments stable once a lever is at L3.

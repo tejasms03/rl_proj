@@ -1,6 +1,6 @@
 {
   "overlap": {
-    "title": "Overlapping full-back (Aniketh's overlap + round-2 fix, vs no overlap)",
+    "title": "Overlap ROUND 1-2: + early run, pass nudge, winger waits, vs no overlap",
     "summary": "ops/diag/evidence/overlap_after_summary.md",
     "column": "fix - none",
     "links": [
@@ -56,10 +56,11 @@
       "name": "xG for",
       "measure": "xg_10s",
       "want": "up"
-    }
+    },
+    "inert": "rl_overlap_diag ops/local/inert_fix.log: INERT: identical"
   },
   "overlap_run_on_cross": {
-    "title": "Overlap round 3: round-2 fix + striker runs on the cross, vs no overlap (spare seeds 10581-10620)",
+    "title": "Overlap ROUND 3a: + striker runs on the cross, vs no overlap (spare seeds 10581-10620)",
     "jsonl": "ops/diag/evidence/overlap_fin2_situations.jsonl",
     "arm": "box",
     "base": "none",
@@ -123,7 +124,8 @@
       "name": "xG for",
       "measure": "xg_10s",
       "want": "up"
-    }
+    },
+    "inert": "rl_overlap_diag ops/local/inert_fin2.log: INERT: identical"
   },
   "counter": {
     "title": "Counter-attack runs v4 (front three 8, 9, 10), vs no counter",
@@ -182,7 +184,8 @@
         "measure": "free_kick",
         "want": "down"
       }
-    ]
+    ],
+    "inert": "lib_slotfix inert check passed (runs/situations/counter_v4/PREREGISTERED.md line 10)"
   },
   "press": {
     "title": "Press (3 hunters, 50 m line, push 10 m, cover 0.3, no slides), vs no press",
@@ -236,7 +239,8 @@
         "measure": "d_us_goal_side",
         "want": "up"
       }
-    ]
+    ],
+    "inert": "lib_slotfix inert check passed (runs/situations/counter_v4/PREREGISTERED.md line 10)"
   },
   "marking": {
     "title": "Tight marking v4 (named defender on a named attacker), vs no order",
@@ -255,7 +259,8 @@
         "want": "up"
       }
     ],
-    "guards": []
+    "guards": [],
+    "inert": "lib_slotfix inert check passed (runs/situations/marking_tight_v4/PREREGISTERED.md line 8)"
   },
   "offset_fullback": {
     "title": "Position offset v3 (Aniketh): full-back 1 told 15 m higher, vs no order",
@@ -275,7 +280,8 @@
         "measure": "st_x_m",
         "want": "up"
       }
-    ]
+    ],
+    "inert": "origin/lever-offset runs/situations/offset_v3/summary.md: INERT: identical"
   },
   "offset_deep_striker": {
     "title": "Position offset v3 (Aniketh): striker 9 told 15 m deeper, vs no order",
@@ -295,7 +301,8 @@
         "measure": "fb_x_m",
         "want": "down"
       }
-    ]
+    ],
+    "inert": "origin/lever-offset runs/situations/offset_v3/summary.md: INERT: identical"
   },
   "roles": {
     "title": "FIX: everyone plays his real position, vs normal (128 whole matches)",
@@ -335,7 +342,8 @@
         "measure": "gd",
         "want": "up"
       }
-    ]
+    ],
+    "inert": "lib_roles INERT: identical (runs/roles_matches/PREREGISTERED.md line 14)"
   },
   "your_idea": {
     "title": "YOUR IDEA (attackers push up, 6/1/4 stay back) on top of the fix, vs fix alone (128 whole matches)",
@@ -370,7 +378,8 @@
         "measure": "gd",
         "want": "up"
       }
-    ]
+    ],
+    "inert": "lib_roles INERT: identical (runs/roles_matches/PREREGISTERED.md line 14)"
   },
   "your_idea_buildup": {
     "title": "YOUR IDEA in build-up (replay, 210 moments), vs fix alone",
@@ -405,6 +414,189 @@
         "measure": "lost_10s",
         "want": "down"
       }
-    ]
+    ],
+    "inert": "lib_roles INERT: identical (runs/roles_matches/PREREGISTERED.md line 14)"
+  },
+  "overlap_race": {
+    "title": "Overlap: round-2 fix + cross judged by the race to the landing spot, vs no overlap (spare seeds 10581-10620)",
+    "jsonl": "ops/diag/evidence/overlap_race_situations.jsonl",
+    "arm": "race",
+    "base": "none",
+    "links": [
+      {
+        "name": "full-back runs forward (3 s, m)",
+        "measure": "fb_gain_3s_m",
+        "want": "up"
+      },
+      {
+        "name": "full-back gets ahead of the ball",
+        "measure": "fb_ahead_5s",
+        "want": "up"
+      },
+      {
+        "name": "ball reaches the full-back",
+        "measure": "pass_to_fb_10s",
+        "want": "up"
+      },
+      {
+        "name": "ball goes into the box (cross)",
+        "measure": "crosses_10s",
+        "want": "up"
+      },
+      {
+        "name": "we get shots",
+        "measure": "shots_10s",
+        "want": "up"
+      },
+      {
+        "name": "xG goes up (the point of it)",
+        "measure": "xg_10s",
+        "want": "up"
+      }
+    ],
+    "guards": [
+      {
+        "name": "xG against in 10 s",
+        "measure": "xg_against_10s",
+        "want": "down"
+      },
+      {
+        "name": "we lose the ball in 10 s",
+        "measure": "lost_10s",
+        "want": "down"
+      },
+      {
+        "name": "whistle stops play",
+        "measure": "free_kick",
+        "want": "down"
+      }
+    ],
+    "verdict": {
+      "name": "xG for",
+      "measure": "xg_10s",
+      "want": "up"
+    },
+    "inert": "rl_overlap_diag ops/local/inert_fin3.log: INERT: identical"
+  },
+  "overlap_run_race": {
+    "title": "Overlap ROUND 3b: + run on the cross + cross judged by the race to the landing spot, vs no overlap (spare seeds 10581-10620)",
+    "jsonl": "ops/diag/evidence/overlap_race_situations.jsonl",
+    "arm": "run_race",
+    "base": "none",
+    "links": [
+      {
+        "name": "full-back runs forward (3 s, m)",
+        "measure": "fb_gain_3s_m",
+        "want": "up"
+      },
+      {
+        "name": "full-back gets ahead of the ball",
+        "measure": "fb_ahead_5s",
+        "want": "up"
+      },
+      {
+        "name": "ball reaches the full-back",
+        "measure": "pass_to_fb_10s",
+        "want": "up"
+      },
+      {
+        "name": "ball goes into the box (cross)",
+        "measure": "crosses_10s",
+        "want": "up"
+      },
+      {
+        "name": "we get shots",
+        "measure": "shots_10s",
+        "want": "up"
+      },
+      {
+        "name": "xG goes up (the point of it)",
+        "measure": "xg_10s",
+        "want": "up"
+      }
+    ],
+    "guards": [
+      {
+        "name": "xG against in 10 s",
+        "measure": "xg_against_10s",
+        "want": "down"
+      },
+      {
+        "name": "we lose the ball in 10 s",
+        "measure": "lost_10s",
+        "want": "down"
+      },
+      {
+        "name": "whistle stops play",
+        "measure": "free_kick",
+        "want": "down"
+      }
+    ],
+    "verdict": {
+      "name": "xG for",
+      "measure": "xg_10s",
+      "want": "up"
+    },
+    "inert": "rl_overlap_diag ops/local/inert_fin3.log: INERT: identical"
+  },
+  "overlap_r1": {
+    "links": [
+      {
+        "name": "full-back runs forward (3 s, m)",
+        "measure": "fb_gain_3s_m",
+        "want": "up"
+      },
+      {
+        "name": "full-back gets ahead of the ball",
+        "measure": "fb_ahead_5s",
+        "want": "up"
+      },
+      {
+        "name": "ball reaches the full-back",
+        "measure": "pass_to_fb_10s",
+        "want": "up"
+      },
+      {
+        "name": "ball goes into the box (cross)",
+        "measure": "crosses_10s",
+        "want": "up"
+      },
+      {
+        "name": "we get shots",
+        "measure": "shots_10s",
+        "want": "up"
+      },
+      {
+        "name": "xG goes up (the point of it)",
+        "measure": "xg_10s",
+        "want": "up"
+      }
+    ],
+    "guards": [
+      {
+        "name": "xG against in 10 s",
+        "measure": "xg_against_10s",
+        "want": "down"
+      },
+      {
+        "name": "we lose the ball in 10 s",
+        "measure": "lost_10s",
+        "want": "down"
+      },
+      {
+        "name": "free kicks (whistle stops play)",
+        "measure": "free_kick",
+        "want": "down"
+      }
+    ],
+    "verdict": {
+      "name": "xG for",
+      "measure": "xg_10s",
+      "want": "up"
+    },
+    "inert": "Aniketh's duty-overlap: engine_overlap inert-checked (runs/situations/overlap_v2 pre-registration)",
+    "title": "Overlap ROUND 0: Aniketh's overlap as built, vs no overlap (screen, spare seeds 10516-10540)",
+    "summary": "ops/diag/evidence/overlap_screen_summary.md",
+    "column": "overlap - none"
   }
 }
