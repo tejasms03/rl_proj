@@ -1477,20 +1477,54 @@ bool TeamAIController::SetOverlap(int full_back, int winger) {
   return true;
 }
 
+bool TeamAIController::SetOverlapOptions(bool early, float pass_bonus, float hold_s) {
+  if (pass_bonus < 0.0f || hold_s < 0.0f) return false;
+  overlapEarly = early;
+  overlapPassBonus = pass_bonus;
+  overlapHold_s = hold_s;
+  return true;
+}
+
+Player *TeamAIController::OverlapFullBackOf(Player *winger) {
+  for (auto &p : overlapPairs)
+    if (p.second == winger) return p.first;
+  return 0;
+}
+
+bool TeamAIController::OverlapHolding(Player *winger, Player *&fullBack) {
+  // rl_project overlap fix: the winger keeps it (no other pass) while his full-back is coming.
+  fullBack = 0;
+  if (overlapHold_s <= 0.0f || overlapPairs.empty()) return false;
+  Player *fb = OverlapFullBackOf(winger);
+  if (!fb) return false;
+  Vector3 t;
+  if (!OverlapTarget(fb, t)) return false;
+  if (overlapHolder != winger) return false;
+  if (match->GetActualTime_ms() > overlapHoldStart_ms + (unsigned long)(overlapHold_s * 1000.0f)) return false;
+  float fwd = -team->GetDynamicSide();
+  if (fb->GetPosition().coords[0] * fwd >= winger->GetPosition().coords[0] * fwd + 2.0f) return false;  // level: free to pass
+  fullBack = fb;
+  return true;
+}
+
 bool TeamAIController::OverlapTarget(Player *player, Vector3 &target) {
   if (overlapPairs.empty()) return false;
   auto it = overlapPairs.find(player);
   if (it == overlapPairs.end()) return false;
   if (!match->IsInPlay() || match->IsInSetPiece()) return false;
-  if (!team->HasPossession()) return false;  // actual possession, not the time-to-ball estimate
   Player *winger = it->second;
-  if (team->GetDesignatedTeamPossessionPlayer() != winger) return false;
-  if (overlapHolder != winger) return false;
-  const unsigned long hold_ms = 500;  // "has the ball" held 5 steps
+  if (overlapEarly) {  // rl_project overlap fix: the ball is ours or on its way to the winger
+    if (match->GetDesignatedPossessionPlayer() != winger) return false;
+  } else {
+    if (!team->HasPossession()) return false;  // actual possession, not the time-to-ball estimate
+    if (team->GetDesignatedTeamPossessionPlayer() != winger) return false;
+    if (overlapHolder != winger) return false;
+  }
+  const unsigned long hold_ms = overlapEarly ? 0 : 500;  // "has the ball" held 5 steps (early: none)
   if (match->GetActualTime_ms() < overlapHoldStart_ms + hold_ms) return false;
   float fwd = -team->GetDynamicSide();  // our attacking direction along x
   Vector3 wp = winger->GetPosition();
-  if (wp.coords[0] * fwd <= 0.0f) return false;  // winger in their half only
+  if (wp.coords[0] * fwd <= (overlapEarly ? -10.0f : 0.0f)) return false;  // winger in their half only (early: from 10 m inside ours)
   float lastDef = -pitchHalfW;
   std::vector<Player *> opps;
   match->GetTeam(abs(team->GetID() - 1))->GetActivePlayers(opps);

@@ -968,6 +968,15 @@ void ElizaController::GetOnTheBallCommands(
 
       mateTacticalRating /= totalWeight1;
       if (mates[i]->GetFormationEntry().role == e_PlayerRole_GK) mateTacticalRating *= 0.7f; // don't like playing back to goalie
+      {  // rl_project overlap fixes: bonus for the overlapping full-back; winger holds while he comes
+        TeamAIController *tc = team->GetController();
+        Player *holdFb = 0;
+        if (tc->OverlapHolding(CastPlayer(), holdFb) && mates[i] != holdFb) continue;
+        if (tc->OverlapPassBonus() > 0.0f && tc->OverlapFullBackOf(CastPlayer()) == mates[i]) {
+          Vector3 ot;
+          if (tc->OverlapTarget(mates[i], ot)) mateTacticalRating += tc->OverlapPassBonus();
+        }
+      }
 
       MateRating mateRating;
       mateRating.player = mates[i];

@@ -535,6 +535,14 @@ class FootballEnvCore(object):
     if not self._env.set_counter(left_team, int(player), float(window_s)):
       raise ValueError('Engine rejected counter for player %r' % (player,))
 
+  def set_overlap_options(self, left_team, early=False, pass_bonus=0.0, hold_s=0.0):
+    """rl_project (2026-12-08, overlap fixes): early = the full-back starts when the ball is on its
+    way to the winger (no 0.5 s hold); pass_bonus = added to the winger's rating of his overlapping
+    full-back; hold_s = the winger passes to no one else for this long while his full-back is not
+    yet level. Defaults = the overlap as before. Not part of get_state/set_state."""
+    if not self._env.set_overlap_options(left_team, bool(early), float(pass_bonus), float(hold_s)):
+      raise ValueError('Engine rejected overlap options')
+
   def set_overlap(self, left_team, full_back, winger):
     """rl_project (2026-12-08): overlapping full-back. When our player `winger` (observation
     order) has held the ball 0.5 s in the opponent's half, our `full_back` sprints past him on

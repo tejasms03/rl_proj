@@ -114,6 +114,16 @@ class TeamAIController {
     // winger -1 removes that full-back. None set = upstream behaviour.
     bool SetOverlap(int full_back, int winger);
     bool OverlapTarget(Player *player, Vector3 &target);
+    // rl_project (2026-12-08, overlap fixes; Tejas's machine, branch overlap-fix): early = start
+    // the run as soon as the winger is our designated possession player (ball on its way to him),
+    // no 0.5 s hold, winger anywhere past 10 m inside our half; pass_bonus = added to the winger's
+    // rating of his overlapping full-back while the run is on; hold_s = for this long after the
+    // winger gets it, while his full-back is not yet level, he does not pass to anyone else.
+    // All 0/false = the overlap as before.
+    bool SetOverlapOptions(bool early, float pass_bonus, float hold_s);
+    Player *OverlapFullBackOf(Player *winger);  // 0 if none
+    float OverlapPassBonus() const { return overlapPassBonus; }
+    bool OverlapHolding(Player *winger, Player *&fullBack);
     void SetPressSlide(bool on) { pressSlide = on; }  // rl_project
     bool PressSlide() { return pressSlide; }  // rl_project: back line holds and shifts while pressing
     // Step out: if their carrier is in front of this player and within range_m, he engages
@@ -175,6 +185,9 @@ class TeamAIController {
     std::map<Player *, Player *> overlapPairs;  // rl_project: full-back -> winger
     Player *overlapHolder = 0;                  // rl_project: who has held our ball since when
     unsigned long overlapHoldStart_ms = 0;
+    bool overlapEarly = false;       // rl_project: overlap fixes
+    float overlapPassBonus = 0.0f;
+    float overlapHold_s = 0.0f;
     int counterLastPoss = -1;                   // rl_project: 0 us, 1 them, -1 unknown    // rl_project: press chaser may commit to a slide   // rl_project: 0 = off; else lateral shift toward the carrier
     bool PressBackLine(Player *player);
     std::map<Player *, float> stepOutRange;  // rl_project
