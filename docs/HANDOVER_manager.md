@@ -29,6 +29,7 @@ Written 2026-12-08 ~02:00 for an agent taking over (Codex or another Claude). Re
 |---|---|---|---|---|
 | Sweeping test (4 jobs) | `PYTHONPATH=upstream:. python -m manager.sweep test --jobs 4` | `runs/sweep/run.log`, `runs/sweep/matches.jsonl` (448 lines when done) | ~02:30 (an estimate) | rerun the same command; finished matches are skipped |
 | Finisher (detached, nohup) | `ops/sweep_finish.sh` | writes `runs/sweep/summary.md`, commits it (no push) | right after the test | rerun `nohup caffeinate -i ops/sweep_finish.sh &` |
+| Rush test (paused, waits for free cores) | `ops/rush_resume_when_free.sh` (detached) then `ops/rush_run.sh` | `runs/sweep_rush/` (224 matches; summary committed when done) | after the other session's jobs (~05:00) | rerun `nohup ops/rush_resume_when_free.sh &` |
 
 Status: `ops/status.sh`. The per-player-levers session (worktree `~/projects/rl_marking`, branch
 `attack-run`) runs its own jobs on the same Mac; its `ops/status.sh` and `docs/HANDOVER.md` cover them.
