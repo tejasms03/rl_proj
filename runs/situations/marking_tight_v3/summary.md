@@ -13,3 +13,5 @@ Pass mark: `PREREGISTERED.md` (hash in `frozen.sha256`). Per-situation differenc
 | within_3m_3s_on | 0.015 | +0.542 ± 0.029 (39 matches, 209 situations) |
 
 Pass mark (2): mean distance with the order: 4.20 ± 0.26 m (39 matches) -> under 5 m 🟢. Overall verdict needs (1) and (2).
+
+**Overall: PASS 🟢** (both: (1) distance lower by 15.3 ± 0.5 m, about 29 SE; (2) 4.20 ± 0.26 m with the order, under 5 m).
