@@ -1,0 +1,3 @@
+d9859d95b7b764b65739068df68dcca360afe05bc80810ef29c9cb0e3f0357e1  runs/attack_run/PREREGISTERED.md
+b706fd50e3b2a633d595c2d7bbe4993af83798da5435e08edec61c110d33e294  manager/attack_run_check.py
+cdc56def2981a87fdca9436e9c8a5320f39e786663eaf14ba76d00b399faddf3  manager/ai_env.py
