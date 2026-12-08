@@ -4,7 +4,9 @@
 
 Run one ready-made test and push the result. The question: **if a hand-written rule makes keeper
 v3 sweep loose balls in behind and rush a striker who is through 1v1, do we concede fewer goals,
-and does a high-line style then beat `compact`?** The rule sits on top of keeper v3; v3 still does
+and does a high-line style then beat `compact`?** The same test also plays the game's own AI keeper
+in goal (the "engine" arm), to see whether an engine-side keeper does the job better than our
+rule. The rule sits on top of keeper v3; v3 still does
 everything else (positioning, saves, distribution). No code to write. A FAIL ("no fewer goals" or
 "compact still best") is a valid, useful result: it tells the manager the keeper isn't why compact
 wins.
@@ -36,25 +38,35 @@ wins.
     the carrier will be `RUSH_LEAD_S` = 0.3 s ahead and hands back to v3 within `RUSH_STOP_M` = 1.5 m.
   - `SweepEnv(AIManagerEnv)` overrides `_keeper_actions`: v3's action unless a target exists.
 
+- **Engine side:** the game's AI keeper already comes out at a striker who is through ("come out,
+  brave keeper!", `goalie_default.cpp` ~110). Its run-to-ball code (~170) is commented out and calls
+  `CalculateBestAchievableTarget`, which doesn't exist anywhere in the engine, so re-enabling it is
+  new C++ work. The engine arm tests the keeper the engine has today; if it beats v3 + rule, an
+  engine fix is worth building.
+- Engine arm implementation: `manager/sweep_full.py` `_play_engine` adds slot 0 to
+  `env.env.adapter.ai_slots`, so the game's AI plays our keeper every step (the same hand-off that
+  let the AI keeper save 20/20 in your engine tests).
+
 ## 2. Exactly what to run
 
 - Code: `manager/sweep_full.py` (imports the rule from `manager/sweep.py`). Do not edit either.
 - Pre-registration (fixed before any match): `runs/sweep_full/PREREGISTERED.md`; hashes in
   `runs/sweep_full/frozen.sha256`.
-- Main: 7 styles × seeds 8001-8032 × {keeper v3 alone, sweep + rush} = 448 matches, both arms on
-  your machine so the pairs are clean. Our style is fixed all match; opponent style from the seed.
+- Main: 7 styles × seeds 8001-8032 × 3 arms {"off" keeper v3 alone, "rule" v3 + sweep + rush,
+  "engine" the game's AI keeper} = 672 matches, all on your machine so the pairs are clean. Our style is fixed all match; opponent style from the seed.
 - Commands (repo root, branch `sweep_rush`):
   - `PYTHONPATH=upstream:. python -m manager.sweep_full play --jobs <cores>` (plays, then writes the
     summary)
   - only if Q2 passes: `PYTHONPATH=upstream:. python -m manager.sweep_full sealed --jobs <cores>`
-    (seeds 8101-8132, 448 more)
+    (seeds 8101-8132, 672 more)
   - `report` / `sealed_report` rewrite a summary from the data without playing.
-- Output: `runs/sweep_full/matches.jsonl` (one line per match: `seed, style, rush, gd, against,
-  behind_shots, behind_goals, sweeps, rushes, ...`), `runs/sweep_full/summary.md` (table + Q1/Q2
+- Output: `runs/sweep_full/matches.jsonl` (one line per match: `seed, style, rush, engine, gd, against,
+  behind_shots, behind_goals, sweeps, rushes, ...`), `runs/sweep_full/summary.md` (table + Q1-Q4
   verdict lines at the bottom).
 - **Resuming**: a rerun skips matches already in `matches.jsonl`.
-- Time: the main Mac played the 448-match sweep test in about 70 min on 4 cores (measured from
-  file times). Yours is an estimate until the first `16/448` line.
+- Time: the main Mac played a 448-match test in about 70 min on 4 cores (measured from file
+  times), so 672 is about 105 min on 4 cores (an estimate). One engine-arm match took 26 s on one
+  core here (measured). Yours is an estimate until the first `16/672` line.
 
 ## 3. Oversights to look for
 
@@ -71,7 +83,8 @@ After checking out the branch run `./build.sh`, or the style/tactics patch may b
 If the frame or the keeper index were wrong, the rule would never trigger and Q1 would read as a
 clean FAIL. **Check:** in `summary.md`, `sweeps/match` should be about 1-4 and `rushes/match`
 above 0 for every style. On the main Mac one smoke match had 2 rushes + 4 sweeps. If rushes are 0
-everywhere, stop and report: that's a bug, not a result.
+everywhere, stop and report: that's a bug, not a result. For the engine arm, `sweeps`/`rushes` are 0 by
+design (our rule is off).
 
 ### 3.4 Wrong keeper loaded
 `ai_env.py` loads `models/keeper_v3.pt` from the repo. Don't swap in v4/v4b or a local copy.
@@ -104,10 +117,12 @@ Commit only `summary.md` (and `sealed_summary.md` if run). `runs/` is git-ignore
   style AND no style higher by > 2 SE.
 - **Q2 (does it change the answer?)**: with the rule on, each style's GD − compact's GD, paired.
   PASS = some style beats compact by > 2 SE, then confirmed on sealed seeds 8101-8132.
+- **Q3 / Q4**: the same two questions for the engine arm (game's AI keeper) in place of the rule.
 - Built-in control: the off arm is your keeper alone; `sweeps/rushes = 0` there by construction.
 - Meaning: Q1 PASS → the rule goes in as part of our keeper for high-line tests. Q2 PASS (sealed)
   → the manager has a real reason to pick a high line. Both FAIL → the keeper isn't why compact
-  wins; we stop working on sweeping.
+  wins; we stop working on sweeping. Q3 PASS and Q1 FAIL → the engine keeper covers what our rule
+can't; next step would be an engine fix or handing the keeper to the engine in those moments.
 
 ## 5. How to report back
 
