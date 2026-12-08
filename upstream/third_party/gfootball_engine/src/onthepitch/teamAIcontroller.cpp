@@ -494,7 +494,16 @@ Vector3 TeamAIController::GetAdaptedFormationPosition(
 
   if (pressChasers > 0 && player->GetFormationEntry().role != e_PlayerRole_GK &&
       PressActive()) {  // rl_project: the team pushes up while pressing
-    desiredPos.coords[0] += pressPush * -team->GetDynamicSide();
+    bool back = PressBackLine(player);
+    if (!back) desiredPos.coords[0] += pressPush * -team->GetDynamicSide();
+    if (pressCover > 0.0f &&
+        (back || player->GetFormationEntry().role == e_PlayerRole_DM)) {
+      // rl_project (2026-12-08): cover. The back line (and DM) do not push up; they shift
+      // across toward the carrier's side to close the space the chasers leave.
+      Player *carrier = match->GetTeam(abs(team->GetID() - 1))->GetDesignatedTeamPossessionPlayer();
+      if (carrier)
+        desiredPos.coords[1] += (carrier->GetPosition().coords[1] - desiredPos.coords[1]) * pressCover;
+    }
   }
 
   if (!positionOffsets.empty()) {  // rl_project: per-player formation offsets
@@ -1392,6 +1401,19 @@ bool TeamAIController::SetPress(int chasers, float line_m, float push_m) {
   return true;
 }
 
+bool TeamAIController::SetPressCover(float shift) {
+  DO_VALIDATION;
+  if (shift < 0.0f || shift > 1.0f) return false;
+  pressCover = shift;
+  return true;
+}
+
+bool TeamAIController::PressBackLine(Player *player) {
+  if (pressCover <= 0.0f) return false;
+  e_PlayerRole r = player->GetFormationEntry().role;
+  return r == e_PlayerRole_CB || r == e_PlayerRole_LB || r == e_PlayerRole_RB;
+}
+
 bool TeamAIController::SetStepOut(int player, float range_m) {
   DO_VALIDATION;
   if (player < 0) {
@@ -1444,10 +1466,11 @@ int TeamAIController::PressRank(Player *player) {
   Player *carrier = match->GetTeam(abs(team->GetID() - 1))->GetDesignatedTeamPossessionPlayer();
   std::vector<Player *> closest;
   AI_GetClosestPlayers(team, carrier->GetPosition() + carrier->GetMovement() * 0.1f, false,
-                       closest, pressChasers + 1);
+                       closest, pressChasers + 1 + (pressCover > 0.0f ? 5 : 0));
   int rank = 0;
   for (unsigned int i = 0; i < closest.size() && rank < pressChasers; i++) {
     if (closest[i]->GetFormationEntry().role == e_PlayerRole_GK) continue;
+    if (PressBackLine(closest[i])) continue;  // rl_project: with cover, the back line never chases
     if (closest[i] == player) return rank;
     rank++;
   }

@@ -512,6 +512,14 @@ class FootballEnvCore(object):
     if not self._env.set_press(left_team, int(chasers), float(line_m), float(push_m)):
       raise ValueError('Engine rejected press %r' % (chasers,))
 
+  def set_press_cover(self, left_team, shift=0.0):
+    """rl_project (2026-12-08): cover for set_press. shift > 0: while pressing, the back
+    line (CB, LB, RB) never chases and does not push up, and the back line and DM shift
+    sideways toward the carrier by this fraction of the gap. 0 = off (press as before).
+    Not part of get_state/set_state."""
+    if not self._env.set_press_cover(left_team, float(shift)):
+      raise ValueError('Engine rejected press cover %r' % (shift,))
+
   ON_BALL_STYLES = {'none': 0, 'stopper': 1, 'ball_player': 2}
 
   def set_on_ball_style(self, left_team, player, style):

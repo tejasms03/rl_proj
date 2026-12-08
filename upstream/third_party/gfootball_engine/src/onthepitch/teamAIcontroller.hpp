@@ -103,6 +103,7 @@ class TeamAIController {
     // player engages the carrier straight, the next (chasers - 1) close his goal-side angle,
     // everyone else (not the keeper) stands push_m higher. chasers 0 = off.
     bool SetPress(int chasers, float line_m, float push_m);
+    bool SetPressCover(float shift);  // rl_project: back line holds and shifts while pressing
     // Step out: if their carrier is in front of this player and within range_m, he engages
     // him straight. range_m <= 0 removes it; player -1 clears all.
     bool SetStepOut(int player, float range_m);
@@ -154,6 +155,8 @@ class TeamAIController {
     int pressChasers = 0;      // rl_project
     float pressLine = 50.0f;   // rl_project
     float pressPush = 10.0f;   // rl_project
+    float pressCover = 0.0f;   // rl_project: 0 = off; else lateral shift toward the carrier
+    bool PressBackLine(Player *player);
     std::map<Player *, float> stepOutRange;  // rl_project
     std::map<Player *, int> onBallStyle;  // rl_project
 

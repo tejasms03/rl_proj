@@ -156,6 +156,12 @@ class GameEnv_Python : public GameEnv {
         ->SetPress(chasers, line_m, push_m);
   }
 
+  bool set_press_cover_python(bool left_team, float shift) {
+    ContextHolder c(this);
+    return GetGameTask()->GetMatch()->GetTeam(left_team ? 0 : 1)->GetController()
+        ->SetPressCover(shift);
+  }
+
   bool set_step_out_python(bool left_team, int player, float range_m) {
     ContextHolder c(this);
     return GetGameTask()->GetMatch()->GetTeam(left_team ? 0 : 1)->GetController()
@@ -266,6 +272,7 @@ BOOST_PYTHON_MODULE(_gameplayfootball) {
       .def("set_press", &GameEnv_Python::set_press_python)
       .def("set_on_ball_style", &GameEnv_Python::set_on_ball_style_python)
       .def("set_step_out", &GameEnv_Python::set_step_out_python)
+      .def("set_press_cover", &GameEnv_Python::set_press_cover_python)
       .def("get_last_commands", &GameEnv_Python::get_last_commands_python)
       .def("get_shadow_commands", &GameEnv_Python::get_shadow_commands_python)
       .def("get_oracle", &GameEnv_Python::get_oracle_python)
