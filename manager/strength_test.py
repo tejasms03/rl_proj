@@ -5,10 +5,10 @@ team? Pass mark: runs/strength/PREREGISTERED.md.
     PYTHONPATH=upstream:. python -m manager.strength_test sealed --jobs 8
     PYTHONPATH=upstream:. python -m manager.strength_test report
 
-Our side: game AI at 0.5 + keeper v3, one style all match. Opponent: game AI at LEVEL, style drawn
-from the match seed. Main: 7 styles x 5 levels x seeds 6001-6024 (840 matches). Sealed: for each
-level whose best style on the main seeds is not the overall best, that style vs the overall best
-on seeds 6101-6124.
+Our side: game AI + keeper v3, one style all match. Opponent: game AI, style drawn from the match
+seed. Each "level" is a gap (ours - theirs) with both teams inside 0.65-1.0 (PAIRS). Main: 7 styles
+x 5 gaps x seeds 6001-6024 (840 matches). Sealed: for each gap whose best style on the main seeds
+is not the overall best, that style vs the overall best on seeds 6101-6124.
 """
 from __future__ import annotations
 
@@ -20,9 +20,10 @@ from pathlib import Path
 
 import numpy as np
 
-OUT = Path("runs/strength")
-OURS = 0.5
-LEVELS = (0.3, 0.4, 0.5, 0.6, 0.7)
+OUT = Path("runs/strength_gap")
+# gap (ours - theirs) -> (our level, their level); both inside 0.65-1.0
+PAIRS = {-0.35: (0.65, 1.0), -0.15: (0.75, 0.9), 0.0: (0.825, 0.825), 0.15: (0.9, 0.75), 0.35: (1.0, 0.65)}
+LEVELS = tuple(PAIRS)
 MAIN = list(range(6001, 6025))
 SEALED = list(range(6101, 6125))
 
@@ -30,7 +31,8 @@ SEALED = list(range(6101, 6125))
 def _run(job):
     seed, style, level = job
     from manager.ai_env import play_fixed
-    r = play_fixed(seed, style, our_difficulty=OURS, their_difficulty=level)
+    ours, theirs = PAIRS[level]
+    r = play_fixed(seed, style, our_difficulty=ours, their_difficulty=theirs)
     r.update(style=style, level=level)
     for k in ("styles", "shots_against"):
         r.pop(k, None)
@@ -79,9 +81,9 @@ def picks(gd):
 def report():
     gd, N = load(), names()
     overall, best = picks(gd)
-    L = ["# Strength test: result", "", "Pass mark: `PREREGISTERED.md`. Our side 0.5 (AI + keeper v3), one style all match;",
+    L = ["# Strength test: result", "", "Pass mark: `PREREGISTERED.md`. Columns = gap (our level - their level); one style all match;",
          "GD per match, mean over seeds 6001-6024 (SE ~ shown per column).", "",
-         "| our style | " + " | ".join(f"vs {l}" for l in LEVELS) + " |", "|---|" + "---|" * len(LEVELS)]
+         "| our style | " + " | ".join(f"gap {l:+.2f}" for l in LEVELS) + " |", "|---|" + "---|" * len(LEVELS)]
     for st in N:
         cells = []
         for l in LEVELS:
@@ -93,10 +95,10 @@ def report():
     for l in LEVELS:
         b = best[l]
         if b == overall:
-            L.append(f"- vs {l}: best is {overall} (no switch candidate)")
+            L.append(f"- gap {l:+.2f}: best is {overall} (no switch candidate)")
             continue
         m, se = stat(gd, b, overall, l, MAIN)
-        line = f"- vs {l}: best is {b}, {m:+.2f} ± {se:.2f} over {overall} on main seeds"
+        line = f"- gap {l:+.2f}: best is {b}, {m:+.2f} ± {se:.2f} over {overall} on main seeds"
         if all((s, b, l) in gd and (s, overall, l) in gd for s in SEALED):
             m2, se2 = stat(gd, b, overall, l, SEALED)
             ok = m2 > 2 * se2
