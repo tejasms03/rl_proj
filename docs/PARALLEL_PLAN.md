@@ -10,7 +10,7 @@ tests that need every piece.
 |---|---|---|---|---|
 | Tejas | Tejas's Mac | `attack-run` | 6000-6999 | Press (no slide, running), stepping-out fouls, freeze rate; then merge + style re-test + "how to beat each style" table |
 | Aniketh | Aniketh's PC | `duty-counter`, `duty-overlap`, `lever-offset` | 7000-7999 | Counter runs, overlapping full-back, position-offset test (full-back profiles) |
-| Bernard | Bernard's machine | `duty-sweeper` | 8000-8999 | Sweeper keeper for the engine's own (AI) keepers |
+| Bernard | Bernard's machine | `duty-sweeper` | 8101-8999 (8001-8032 used by the ppo sweep test) | Sweeper keeper for the engine's own (AI) keepers |
 
 ## Rules for every task (same as everywhere in this project)
 
@@ -66,7 +66,7 @@ counters run the moment the ball is won.
   leaves behind).
 
 **Position-offset test** (`lever-offset`; the lever exists, never tested). `set_position_offset(side,
-player, att_dx, att_dy, def_dx, def_dy)` shifts a player's formation spot in metres, separately for
+player, attack=(dx, dy), defend=(dx, dy))` shifts a player's formation spot in metres, separately for
 when we have the ball and when they do. Test it with full-back profiles (on one full-back):
 stays home (att 0, def 0), inverted (att: 10 m in toward the middle), attacking (att: 15 m up),
 and a striker dropping deep (att dx -15 m).
