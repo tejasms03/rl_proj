@@ -12,21 +12,23 @@ Their style is drawn from the seed (same opponent for every arm on a seed). Main
 off, the same for every match. The press bundle is not in this test (its signature is not
 checked yet).
 
-Measure: goal difference per match, paired by seed. A comparison leaves out a seed where either
+Measure (changed 2026-12-08 02:10, before any match, because goal difference is too noisy for 32
+pairs, SE about 0.2 goals): xG difference per match (our xG - their xG, the project's xG table),
+paired by seed. Goal difference is reported too, with no pass mark. A comparison leaves out a seed where either
 of its two matches stalled (the env ends a frozen match).
 
-Q1 pass mark: a style + runner beats compact + runner at a gap if its goal difference is higher
+Q1 pass mark: a style + runner beats compact + runner at a gap if its xG difference is higher
 by more than 2 SE on the main seeds AND again by more than 2 SE on 64 sealed seeds (4701-4764,
 same gap, played only for main-seed winners). 18 comparisons (6 styles x 3 gaps), so about one
 main-seed fluke is expected; only sealed-confirmed winners count. No confirmed winner: compact +
 runner stays the base at every gap.
 
-Q2 pass mark (wide fails because it has no runners): at a gap, the runner's gain in goal
+Q2 pass mark (wide fails because it has no runners): at a gap, the runner's gain in xG
 difference for wide (wide + runner - wide) is bigger than for compact (compact + runner -
 compact) by more than 2 SE (paired by seed, main seeds). Judged per gap.
 
-Reported with no pass mark: every arm's goal difference, the runner's effect on goal difference
-and xG for each style at each gap, stall count.
+Reported with no pass mark: every arm's xG and goal difference, the runner's effect on xG
+difference, goal difference and xG for, for each style at each gap, stall count.
 
 Decision: Q1 PASS -> the manager's choice of structure depends on the gap (a reason to train a
 manager on gap). Q1 FAIL -> compact + runner fixed; round 2 continues with per-player styles.

@@ -22,6 +22,8 @@ MAIN = list(range(4601, 4633))
 SEALED = list(range(4701, 4765))
 GAPS = {-0.3: (0.65, 0.95), 0.0: (0.95, 0.95), 0.3: (0.95, 0.65)}
 RUNNER = 10
+XGD = lambda r: r["xg"][0] - r["xg"][1]   # main measure (2026-12-08 02:10): xG for - against
+GD = lambda r: r["gd"]
 
 
 def _run(job):
@@ -61,7 +63,7 @@ def _execute(jobs, by, log, n):
             print(json.dumps(r), flush=True)
 
 
-def _diff(by, seeds, a, b, gap, f=lambda r: r["gd"]):
+def _diff(by, seeds, a, b, gap, f=XGD):
     """Paired b - a over seeds where neither match stalled: (mean, se, n)."""
     d = []
     for s in seeds:
@@ -92,10 +94,10 @@ def main():
     base = ("compact", True)
     L = ["# Runner x style test: result", "",
          f"Pass marks: `PREREGISTERED.md` (hash in `frozen.sha256`). Stall breaker {'on' if br else 'off'}. "
-         "Goal difference per match, paired by seed, mean ± SE over matches; pairs with a stalled "
-         "match left out.", ""]
+         "Main measure: xG difference (xG for - xG against) per match; goal difference reported too. "
+         "Paired by seed, mean ± SE over matches; pairs with a stalled match left out.", ""]
     # Q1: style + runner vs compact + runner
-    L += ["## Q1: style + runner minus compact + runner (main seeds 4601-4632)", "",
+    L += ["## Q1: style + runner minus compact + runner, xG difference (main seeds 4601-4632)", "",
           "| style | gap -0.3 | gap 0 | gap +0.3 |", "|---|---|---|---|"]
     winners = []
     for st in NAMES:
@@ -128,15 +130,20 @@ def main():
         L.append("")
         L.append(f"**Q1 {'PASS 🟢' if confirmed else 'FAIL 🔴'}**: "
                  + (", ".join(f"{s} at {g:+.1f}" for s, g in confirmed) if confirmed else "no winner held on sealed seeds"))
+    L += ["", "Same comparison in goal difference (no pass mark):", "", "| style | gap -0.3 | gap 0 | gap +0.3 |", "|---|---|---|---|"]
+    for st in NAMES:
+        if st != "compact":
+            L.append(f"| {st} + runner | " + " | ".join(
+                "{:+.2f} ± {:.2f}".format(*_diff(by, MAIN, base, (st, True), g, f=GD)[:2]) for g in GAPS) + " |")
     # Q2: runner gain wide vs compact
-    L += ["", "## Q2: runner gain (runner - none), wide vs compact (main seeds)", "",
+    L += ["", "## Q2: runner gain (runner - none) in xG difference, wide vs compact (main seeds)", "",
           "| gap | compact gain | wide gain | wide - compact |", "|---|---|---|---|"]
     for g in GAPS:
         rows = []
         for s in MAIN:
             rs = [by.get((s, st, rn, g)) for st in ("compact", "wide") for rn in (False, True)]
             if all(r and not r["stall"] for r in rs):
-                rows.append((rs[1]["gd"] - rs[0]["gd"], rs[3]["gd"] - rs[2]["gd"]))
+                rows.append((XGD(rs[1]) - XGD(rs[0]), XGD(rs[3]) - XGD(rs[2])))
         r = np.array(rows, float)
         se = lambda v: v.std(ddof=1) / np.sqrt(len(v))
         d = r[:, 1] - r[:, 0]
@@ -144,23 +151,25 @@ def main():
         L.append(f"| {g:+.1f} | {r[:,0].mean():+.2f} ± {se(r[:,0]):.2f} | {r[:,1].mean():+.2f} ± {se(r[:,1]):.2f} | "
                  f"{d.mean():+.2f} ± {se(d):.2f} (n {len(d)}) **{'PASS 🟢' if ok else 'FAIL 🔴'}** |")
     # descriptive: every arm's GD, runner effect per style
-    L += ["", "## All arms: goal difference per match (main seeds, stalls in)", "",
+    L += ["", "## All arms: xG difference / goal difference per match (main seeds, stalls in)", "",
           "| style | runner | gap -0.3 | gap 0 | gap +0.3 |", "|---|---|---|---|---|"]
     for st in NAMES:
         for rn in (False, True):
             cells = []
             for g in GAPS:
-                v = np.array([by[(s, st, rn, g)]["gd"] for s in MAIN if (s, st, rn, g) in by], float)
-                cells.append(f"{v.mean():+.2f} ± {v.std(ddof=1)/np.sqrt(len(v)):.2f}")
+                rs = [by[(s, st, rn, g)] for s in MAIN if (s, st, rn, g) in by]
+                v, w = np.array([XGD(r) for r in rs], float), np.array([GD(r) for r in rs], float)
+                cells.append(f"{v.mean():+.2f} ± {v.std(ddof=1)/np.sqrt(len(v)):.2f} / {w.mean():+.2f} ± {w.std(ddof=1)/np.sqrt(len(w)):.2f}")
             L.append(f"| {st} | {'yes' if rn else 'no'} | " + " | ".join(cells) + " |")
-    L += ["", "## Runner effect per style (runner - none, GD; xG for in brackets; no pass mark)", "",
+    L += ["", "## Runner effect per style (runner - none: xG difference; GD and xG for in brackets; no pass mark)", "",
           "| style | gap -0.3 | gap 0 | gap +0.3 |", "|---|---|---|---|"]
     for st in NAMES:
         cells = []
         for g in GAPS:
             m, se, n = _diff(by, MAIN, (st, False), (st, True), g)
+            mg, sg, _ = _diff(by, MAIN, (st, False), (st, True), g, f=GD)
             mx, sx, _ = _diff(by, MAIN, (st, False), (st, True), g, f=lambda r: r["xg"][0])
-            cells.append(f"{m:+.2f} ± {se:.2f} [xG {mx:+.2f} ± {sx:.2f}]")
+            cells.append(f"{m:+.2f} ± {se:.2f} [GD {mg:+.2f} ± {sg:.2f}; xG for {mx:+.2f} ± {sx:.2f}]")
         L.append(f"| {st} | " + " | ".join(cells) + " |")
     stalls = sum(r["stall"] for r in by.values())
     L += ["", f"Matches: {len(by)}, stalled: {stalls}."]
