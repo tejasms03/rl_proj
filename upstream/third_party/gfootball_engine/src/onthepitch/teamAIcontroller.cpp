@@ -1321,10 +1321,18 @@ void TeamAIController::SweeperTick() {
       }
     }
   }
+  bool loose = match->IsInPlay() && !match->IsInSetPiece() && !team->HasPossession() &&
+               !opp->HasPossession();
   if (rush) {
-    if (!sweeperActive) sweeperSweeps++;
-    ApplyKeeperRush();   // lasts 300 ms; re-applied every tick while the rule holds
+    if (!sweeperActive) {
+      sweeperSweeps++;
+      sweeperStart_ms = match->GetActualTime_ms();
+    }
+  } else if (sweeperActive && loose &&
+             match->GetActualTime_ms() < sweeperStart_ms + 2500) {
+    rush = true;   // committed: the rule's conditions flicker tick to tick; keep the last target
   }
+  if (rush) ApplyKeeperRush();   // lasts 300 ms; re-applied every tick while sweeping
   sweeperActive = rush;
 }
 

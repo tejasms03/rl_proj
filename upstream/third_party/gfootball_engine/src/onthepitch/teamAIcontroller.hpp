@@ -178,6 +178,7 @@ class TeamAIController {
     bool sweeperActive = false;   // rushing on the previous tick
     int sweeperSweeps = 0;        // sweeps started since set_sweeper(on)
     Vector3 sweeperTarget;        // where the rule sends the keeper
+    unsigned long sweeperStart_ms = 0;  // when the current sweep started (committed up to 2.5 s)
     void SweeperTick();
     std::map<Player *, float> mindSetOverrides;  // rl_project
     int pressChasers = 0;      // rl_project
