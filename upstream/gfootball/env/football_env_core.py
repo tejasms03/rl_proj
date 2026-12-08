@@ -520,6 +520,14 @@ class FootballEnvCore(object):
     if not self._env.set_press_cover(left_team, float(shift)):
       raise ValueError('Engine rejected press cover %r' % (shift,))
 
+  def set_high_line(self, left_team, hold_m=0.0, fallback=1.0, length_m=0.0):
+    """rl_project (2026-12-08): high line. hold_m > 0: the back line may hold up to hold_m
+    from our goal (upstream 30-50 m by offensiveness); the 20-30 m drop-back behind the ball is
+    scaled by fallback (1 = upstream); length_m > 0 caps the formation span back to front.
+    hold_m = 0 turns it off. Not part of get_state/set_state."""
+    if not self._env.set_high_line(left_team, float(hold_m), float(fallback), float(length_m)):
+      raise ValueError('Engine rejected high line %r' % ((hold_m, fallback, length_m),))
+
   def set_press_window(self, left_team, window_s=0.0):
     """rl_project (2026-12-08): counter-press window for set_press. window_s > 0: the press
     acts only for window_s seconds after they win the ball from us in open play, then the team
@@ -557,13 +565,15 @@ class FootballEnvCore(object):
     if not self._env.set_counter(left_team, int(player), float(window_s)):
       raise ValueError('Engine rejected counter for player %r' % (player,))
 
-  ON_BALL_STYLES = {'none': 0, 'stopper': 1, 'ball_player': 2}
+  ON_BALL_STYLES = {'none': 0, 'stopper': 1, 'ball_player': 2, 'long_baller': 3, 'short_passer': 4}
 
   def set_on_ball_style(self, left_team, player, style):
     """rl_project (2026-12-08): on-ball role for player `player` (observation order).
     'stopper': in our half with an opponent within 6 m he clears long first.
     'ball_player': never panic-clears; prefers the short pass when its odds are >= 60%
-    of the best long one. 'none' removes it; player=-1 removes all.
+    of the best long one. 'long_baller' (human habit): prefers the long or high ball when its
+    odds are >= 60% of the short one, and favours far targets (+0.2 x distance 10-40 m in
+    the mate rating). 'short_passer' (human habit): as ball_player, and favours near targets. 'none' removes it; player=-1 removes all.
     Not part of get_state/set_state."""
     if not self._env.set_on_ball_style(left_team, int(player), self.ON_BALL_STYLES[style]):
       raise ValueError('Engine rejected on-ball style for player %r' % (player,))

@@ -162,6 +162,12 @@ class GameEnv_Python : public GameEnv {
         ->SetPressCover(shift);
   }
 
+  bool set_high_line_python(bool left_team, float hold_m, float fallback, float length_m) {
+    ContextHolder c(this);
+    return GetGameTask()->GetMatch()->GetTeam(left_team ? 0 : 1)->GetController()
+        ->SetHighLine(hold_m, fallback, length_m);
+  }
+
   bool set_press_window_python(bool left_team, float window_s) {
     ContextHolder c(this);
     return GetGameTask()->GetMatch()->GetTeam(left_team ? 0 : 1)->GetController()
@@ -303,6 +309,7 @@ BOOST_PYTHON_MODULE(_gameplayfootball) {
       .def("set_on_ball_style", &GameEnv_Python::set_on_ball_style_python)
       .def("set_step_out", &GameEnv_Python::set_step_out_python)
       .def("set_press_cover", &GameEnv_Python::set_press_cover_python)
+      .def("set_high_line", &GameEnv_Python::set_high_line_python)
       .def("set_press_window", &GameEnv_Python::set_press_window_python)
       .def("set_position_roles", &GameEnv_Python::set_position_roles_python)
       .def("set_mindset_positioning", &GameEnv_Python::set_mindset_positioning_python)

@@ -983,10 +983,16 @@ void ElizaController::GetOnTheBallCommands(
         float passingOddsShort = _GetPassingOdds(mates[i], e_FunctionType_ShortPass, opponentPlayerImages);
         float passingOddsLong  = _GetPassingOdds(mates[i], e_FunctionType_LongPass,  opponentPlayerImages);
         float passingOddsHigh  = _GetPassingOdds(mates[i], e_FunctionType_HighPass,  opponentPlayerImages);
-        if (team->GetController()->GetOnBallStyle(CastPlayer()) == 2 &&  // rl_project ball-player
+        if ((team->GetController()->GetOnBallStyle(CastPlayer()) == 2 ||  // rl_project ball-player
+             team->GetController()->GetOnBallStyle(CastPlayer()) == 4) &&  // and short-passer habit
             passingOddsShort >= 0.6f * std::max(passingOddsLong, passingOddsHigh)) {
           mateRating.passRating = passingOddsShort;
           mateRating.passType = e_FunctionType_ShortPass;
+        } else if (team->GetController()->GetOnBallStyle(CastPlayer()) == 3 &&  // rl_project long-baller
+                   std::max(passingOddsLong, passingOddsHigh) >= 0.6f * passingOddsShort) {
+          bool lng = passingOddsLong >= passingOddsHigh;
+          mateRating.passRating = lng ? passingOddsLong : passingOddsHigh;
+          mateRating.passType = lng ? e_FunctionType_LongPass : e_FunctionType_HighPass;
         } else if (passingOddsShort >= passingOddsLong &&
             passingOddsShort >= passingOddsHigh) {
           DO_VALIDATION;
@@ -1006,6 +1012,14 @@ void ElizaController::GetOnTheBallCommands(
                             oneTouchIsHard;
 
         totalRating /= totalWeight2;
+        {  // rl_project (2026-12-08): human habits pick the TARGET by distance, not only the pass type
+          int hb = team->GetController()->GetOnBallStyle(CastPlayer());
+          if (hb == 3 || hb == 4) {
+            float far = NormalizedClamp((mates[i]->GetPosition() - CastPlayer()->GetPosition()).GetLength(), 10.0f, 40.0f);
+            static const float habitW = getenv("RL_HABIT_W") ? atof(getenv("RL_HABIT_W")) : 0.2f;  // screening knob
+            totalRating += (hb == 3 ? habitW : -habitW) * far;
+          }
+        }
 
         if (totalRating > bestTotalRating && totalRating > passThreshold &&
             mateRating.passRating > passMinimum) {

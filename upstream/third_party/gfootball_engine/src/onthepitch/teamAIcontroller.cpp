@@ -142,6 +142,10 @@ void TeamAIController::Process() {
   CalculateSituation();
 
   float startDistance = 30.0f + 20.0f * offensivenessBias; // distance from goal where we start holding the opponents (but are likely to fallback somewhat)
+  // rl_project: high line, released once the ball is within 35 m of our goal (it got past us)
+  bool highLineOn = highLineHold > 0.0f &&
+      match->GetBall()->Predict(0).coords[0] * team->GetDynamicSide() < pitchHalfW - 35.0f;
+  if (highLineOn) startDistance = highLineHold;
   float forceDistance = 6.0f; // minimum distance from goal - try to 'hold' the opp there
 
   float deepestDanger = (pitchHalfW - startDistance) * team->GetDynamicSide();
@@ -151,7 +155,7 @@ void TeamAIController::Process() {
   // when far away from our goal (startDistance), drop back more easily. closer to forceDistance, don't buckle.
   adaptedBallX *=
       team->GetDynamicSide();  // > 0 == on our half (easier to work with)
-  float offsetX = 20.0f + 10.0f * (1.0f - offensivenessBias); // when ball is this distance away from startDistance, we start falling back more towards forceDistance.
+  float offsetX = (20.0f + 10.0f * (1.0f - offensivenessBias)) * (highLineOn ? highLineFallback : 1.0f); // rl_project: * fallback. when ball is this distance away from startDistance, we start falling back more towards forceDistance.
   float startToForcedBias = NormalizedClamp(adaptedBallX, pitchHalfW - startDistance - offsetX, pitchHalfW - forceDistance); // where, between startDistance and forceDistance, is the ball? 0 .. 1
   adaptedBallX += offsetX * (1.0f - startToForcedBias); // the fall back intensity gradually diminishes when getting closer to forceDistance
   adaptedBallX *= team->GetDynamicSide();  // back to absolute space
@@ -431,6 +435,11 @@ Vector3 TeamAIController::GetAdaptedFormationPosition(
   float adaptedWidth = width * (offense_widthFactor * possessionBias +
                                 defense_widthFactor * (1.0f - possessionBias));
 
+  if (highLineHold > 0.0f &&  // rl_project: high line released in our third -> formation back to upstream height
+      match->GetBall()->Predict(0).coords[0] * team->GetDynamicSide() >= pitchHalfW - 35.0f) {
+    offense_ownHalfFactor = baseTeamTactics.GetReal("position_offense_ownhalf_factor");
+    defense_ownHalfFactor = baseTeamTactics.GetReal("position_defense_ownhalf_factor");
+  }
   float offsetX =
       pitchHalfW * team->GetDynamicSide() *
       ((offense_ownHalfFactor * 2.0f - 1.0f) * possessionBias +
@@ -472,6 +481,11 @@ Vector3 TeamAIController::GetAdaptedFormationPosition(
   if (backXBound * team->GetDynamicSide() >
       GetOffsideTrapX() * team->GetDynamicSide()) {
     backXBound = clamp(GetOffsideTrapX(), -pitchHalfW, pitchHalfW);
+  }
+  if (highLineHold > 0.0f && highLineLength > 0.0f) {  // rl_project: high line, cap the span
+    float att = -team->GetDynamicSide();
+    if ((frontXBound - backXBound) * att > highLineLength)
+      frontXBound = backXBound + highLineLength * att;
   }
   float xFocus = 0.0f;
   float xFocusStrength = 0.0f;
@@ -1531,6 +1545,15 @@ bool TeamAIController::SetPressWindow(float window_s) {
   return true;
 }
 
+bool TeamAIController::SetHighLine(float hold_m, float fallback, float length_m) {
+  DO_VALIDATION;
+  if (hold_m < 0.0f || hold_m > 100.0f || fallback < 0.0f || fallback > 1.0f || length_m < 0.0f) return false;
+  highLineHold = hold_m;
+  highLineFallback = fallback;
+  highLineLength = length_m;
+  return true;
+}
+
 bool TeamAIController::SetPressCover(float shift) {
   DO_VALIDATION;
   if (getenv("GRF_LOG_FORMATION")) {  // rl_project diagnostics: formation spot per player
@@ -1600,7 +1623,7 @@ bool TeamAIController::SetOnBallStyle(int player, int style) {
     onBallStyle.clear();
     return true;
   }
-  if (style < 0 || style > 2) return false;
+  if (style < 0 || style > 4) return false;  // rl_project: 3 long-baller, 4 short-passer (habits)
   std::vector<Player *> ours;
   ObservationOrder(team, ours);
   if (player >= (int)ours.size()) return false;

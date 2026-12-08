@@ -10,10 +10,14 @@ long balls, counters, crosses), and our manager picks between two answers:
 
 | our style | beats a human who mostly… | levers it needs | who builds what |
 |---|---|---|---|
-| **Gegenpress** | keeps the ball (short passes, dribbles) | high line (block up, length held), **press**, **counter** from high regains | high line: Tejas; press, counter: you |
+| **Gegenpress** | keeps the ball (short passes, dribbles) | high line (block up, length held), **press**, **counter** from high regains | all of it: Tejas (counter from HIGH regains too) |
 | **Low block + counter** | goes long, counters, crosses | deep block (works), **tight marking**, **counter** from deep regains | marking, counter: you |
 
-Your job: bring **counter, press and tight marking** to **L3 (lever ready)** on the readiness
+**Update 2026-12-08 night: the press is no longer yours.** Tejas is taking gegenpress end to end
+(high line + press + counter from high regains) on his machine, to hand over whole playstyles
+afterwards with it as the worked example. Do not touch the press.
+
+Your job: bring **counter and tight marking** (the low block's levers) to **L3 (lever ready)** on the readiness
 ladder (`lever_bars.md`, printed by `python ops/diag/lever_board.py <name>`):
 **L0** built and inert → **L1** the player does what he is told → **L2** every link of the move
 before xG works (🟢 > 2 SE), the no-harm checks are measured and none is 🔴, replay xG is not 🔴 →

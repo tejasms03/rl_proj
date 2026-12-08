@@ -104,6 +104,10 @@ class TeamAIController {
     // everyone else (not the keeper) stands push_m higher. chasers 0 = off.
     bool SetPress(int chasers, float line_m, float push_m);
     bool SetPressCover(float shift);
+    // rl_project (2026-12-08): high line. hold_m > 0: the back line may hold up to hold_m from
+    // our goal (upstream 30-50 m), the drop-back behind the ball is scaled by fallback (1 =
+    // upstream), and length_m > 0 caps the formation's back-to-front span. hold_m = 0: off.
+    bool SetHighLine(float hold_m, float fallback, float length_m);
     // rl_project (2026-12-08): counter-press window. window_s > 0: the press acts only for
     // window_s seconds after they win the ball from us in open play, then the team drops into
     // its shape (gegenpressing). 0 = off (press whenever they have it, as before).
@@ -178,6 +182,9 @@ class TeamAIController {
     float pressLine = 50.0f;   // rl_project
     float pressPush = 10.0f;   // rl_project
     float pressCover = 0.0f;
+    float highLineHold = 0.0f;      // rl_project: 0 = off
+    float highLineFallback = 1.0f;  // rl_project
+    float highLineLength = 0.0f;    // rl_project: 0 = no cap
     bool pressSlide = true;
     std::map<Player *, float> counterWindow;   // rl_project: counter runners, window in s
     unsigned long counterStart_ms = 0;          // rl_project: when we last won the ball

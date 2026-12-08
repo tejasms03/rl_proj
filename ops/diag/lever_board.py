@@ -74,7 +74,7 @@ def matches(path, measure, arm, base):
     by = {}
     for line in (ROOT / path).read_text().splitlines():
         r = json.loads(line)
-        v = MATCH[measure](r)
+        v = MATCH[measure](r) if measure in MATCH and not isinstance(r.get(measure), (int, float)) else r.get(measure)
         if v is not None:
             by.setdefault(r["seed"], {})[r["arm"]] = v
     d = np.array([x[arm] - x[base] for x in by.values() if arm in x and base in x])
@@ -178,7 +178,7 @@ def frozen_ok(spec):
 
 def readiness(spec, colours, verdict_c, harm):
     """Level reached on the ladder (module docstring) and what the next level needs."""
-    if spec.get("matches"):
+    if spec.get("matches") and not spec.get("lever"):
         return None, "style-level test (whole matches), not a lever ladder"
     if not spec.get("inert"):
         return 0, "record the inert check (INERT: identical) in the spec"

@@ -268,6 +268,10 @@ class FootballEnv(gym.Env):
     """rl_project (2026-12-08): FootballEnvCore.set_press_slide, side 'left' or 'right'."""
     self._env.set_press_slide(side == 'left', on)
 
+  def set_high_line(self, side, hold_m=0.0, fallback=1.0, length_m=0.0):
+    """rl_project (2026-12-08): FootballEnvCore.set_high_line, side 'left' or 'right'."""
+    self._env.set_high_line(side == 'left', hold_m, fallback, length_m)
+
   def set_press_cover(self, side, shift=0.0):
     """rl_project (2026-12-08): FootballEnvCore.set_press_cover, side 'left' or 'right'."""
     self._env.set_press_cover(side == 'left', shift)

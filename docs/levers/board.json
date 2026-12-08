@@ -1,602 +1,1079 @@
 {
-  "overlap": {
-    "title": "Overlap ROUND 1-2: + early run, pass nudge, winger waits, vs no overlap",
-    "summary": "ops/diag/evidence/overlap_after_summary.md",
-    "column": "fix - none",
-    "links": [
-      {
-        "name": "full-back runs forward (3 s, m)",
-        "measure": "fb_gain_3s_m",
-        "want": "up"
-      },
-      {
-        "name": "full-back gets ahead of the ball",
-        "measure": "fb_ahead_5s",
-        "want": "up"
-      },
-      {
-        "name": "ball reaches the full-back",
-        "measure": "pass_to_fb_10s",
-        "want": "up"
-      },
-      {
-        "name": "ball goes into the box (cross)",
-        "measure": "crosses_10s",
-        "want": "up"
-      },
-      {
-        "name": "we get shots",
-        "measure": "shots_10s",
-        "want": "up"
-      },
-      {
-        "name": "xG goes up (the point of it)",
-        "measure": "xg_10s",
-        "want": "up"
-      }
-    ],
-    "guards": [
-      {
-        "name": "xG against in 10 s",
-        "measure": "xg_against_10s",
-        "want": "down"
-      },
-      {
-        "name": "we lose the ball in 10 s",
-        "measure": "lost_10s",
-        "want": "down"
-      },
-      {
-        "name": "free kicks (whistle stops play)",
-        "measure": "free_kick",
-        "want": "down"
-      }
-    ],
-    "verdict": {
-      "name": "xG for",
-      "measure": "xg_10s",
-      "want": "up"
-    },
-    "inert": "rl_overlap_diag ops/local/inert_fix.log: INERT: identical"
+ "overlap": {
+  "title": "Overlap ROUND 1-2: + early run, pass nudge, winger waits, vs no overlap",
+  "summary": "ops/diag/evidence/overlap_after_summary.md",
+  "column": "fix - none",
+  "links": [
+   {
+    "name": "full-back runs forward (3 s, m)",
+    "measure": "fb_gain_3s_m",
+    "want": "up"
+   },
+   {
+    "name": "full-back gets ahead of the ball",
+    "measure": "fb_ahead_5s",
+    "want": "up"
+   },
+   {
+    "name": "ball reaches the full-back",
+    "measure": "pass_to_fb_10s",
+    "want": "up"
+   },
+   {
+    "name": "ball goes into the box (cross)",
+    "measure": "crosses_10s",
+    "want": "up"
+   },
+   {
+    "name": "we get shots",
+    "measure": "shots_10s",
+    "want": "up"
+   },
+   {
+    "name": "xG goes up (the point of it)",
+    "measure": "xg_10s",
+    "want": "up"
+   }
+  ],
+  "guards": [
+   {
+    "name": "xG against in 10 s",
+    "measure": "xg_against_10s",
+    "want": "down"
+   },
+   {
+    "name": "we lose the ball in 10 s",
+    "measure": "lost_10s",
+    "want": "down"
+   },
+   {
+    "name": "free kicks (whistle stops play)",
+    "measure": "free_kick",
+    "want": "down"
+   }
+  ],
+  "verdict": {
+   "name": "xG for",
+   "measure": "xg_10s",
+   "want": "up"
   },
-  "overlap_run_on_cross": {
-    "title": "Overlap ROUND 3a: + striker runs on the cross, vs no overlap (spare seeds 10581-10620)",
-    "jsonl": "ops/diag/evidence/overlap_fin2_situations.jsonl",
-    "arm": "box",
-    "base": "none",
-    "links": [
-      {
-        "name": "full-back runs forward (3 s, m)",
-        "measure": "fb_gain_3s_m",
-        "want": "up"
-      },
-      {
-        "name": "full-back gets ahead of the ball",
-        "measure": "fb_ahead_5s",
-        "want": "up"
-      },
-      {
-        "name": "ball reaches the full-back",
-        "measure": "pass_to_fb_10s",
-        "want": "up"
-      },
-      {
-        "name": "striker in the box 3 s after full-back gets it",
-        "measure": "c_st_box_3s",
-        "want": "up",
-        "jsonl": "ops/diag/evidence/overlap_fin2check_situations.jsonl",
-        "base": "fix"
-      },
-      {
-        "name": "ball goes into the box (cross)",
-        "measure": "crosses_10s",
-        "want": "up"
-      },
-      {
-        "name": "we get shots",
-        "measure": "shots_10s",
-        "want": "up"
-      },
-      {
-        "name": "xG goes up (the point of it)",
-        "measure": "xg_10s",
-        "want": "up"
-      }
-    ],
-    "guards": [
-      {
-        "name": "xG against in 10 s",
-        "measure": "xg_against_10s",
-        "want": "down"
-      },
-      {
-        "name": "we lose the ball in 10 s",
-        "measure": "lost_10s",
-        "want": "down"
-      },
-      {
-        "name": "whistle stops play",
-        "measure": "free_kick",
-        "want": "down"
-      }
-    ],
-    "verdict": {
-      "name": "xG for",
-      "measure": "xg_10s",
-      "want": "up"
-    },
-    "inert": "rl_overlap_diag ops/local/inert_fin2.log: INERT: identical"
+  "inert": "rl_overlap_diag ops/local/inert_fix.log: INERT: identical"
+ },
+ "overlap_run_on_cross": {
+  "title": "Overlap ROUND 3a: + striker runs on the cross, vs no overlap (spare seeds 10581-10620)",
+  "jsonl": "ops/diag/evidence/overlap_fin2_situations.jsonl",
+  "arm": "box",
+  "base": "none",
+  "links": [
+   {
+    "name": "full-back runs forward (3 s, m)",
+    "measure": "fb_gain_3s_m",
+    "want": "up"
+   },
+   {
+    "name": "full-back gets ahead of the ball",
+    "measure": "fb_ahead_5s",
+    "want": "up"
+   },
+   {
+    "name": "ball reaches the full-back",
+    "measure": "pass_to_fb_10s",
+    "want": "up"
+   },
+   {
+    "name": "striker in the box 3 s after full-back gets it",
+    "measure": "c_st_box_3s",
+    "want": "up",
+    "jsonl": "ops/diag/evidence/overlap_fin2check_situations.jsonl",
+    "base": "fix"
+   },
+   {
+    "name": "ball goes into the box (cross)",
+    "measure": "crosses_10s",
+    "want": "up"
+   },
+   {
+    "name": "we get shots",
+    "measure": "shots_10s",
+    "want": "up"
+   },
+   {
+    "name": "xG goes up (the point of it)",
+    "measure": "xg_10s",
+    "want": "up"
+   }
+  ],
+  "guards": [
+   {
+    "name": "xG against in 10 s",
+    "measure": "xg_against_10s",
+    "want": "down"
+   },
+   {
+    "name": "we lose the ball in 10 s",
+    "measure": "lost_10s",
+    "want": "down"
+   },
+   {
+    "name": "whistle stops play",
+    "measure": "free_kick",
+    "want": "down"
+   }
+  ],
+  "verdict": {
+   "name": "xG for",
+   "measure": "xg_10s",
+   "want": "up"
   },
-  "counter": {
-    "title": "Counter-attack runs v4 (front three 8, 9, 10), vs no counter",
-    "summary": "runs/situations/counter_v4/summary.md",
-    "column": "counter - none",
-    "verdict": {
-      "name": "xG for in 15 s",
-      "measure": "xg_15s",
-      "want": "up"
-    },
-    "links": [
-      {
-        "name": "runners go forward in 4 s (m)",
-        "measure": "x_gain_4s_m",
-        "want": "up"
-      },
-      {
-        "name": "a runner gets in behind",
-        "measure": "in_behind_4s",
-        "want": "up"
-      },
-      {
-        "name": "open lane to a runner",
-        "measure": "open_lane_8s",
-        "want": "up"
-      },
-      {
-        "name": "we reach their final third",
-        "measure": "final_third_15s",
-        "want": "up"
-      },
-      {
-        "name": "we get shots",
-        "measure": "shots_15s",
-        "want": "up"
-      },
-      {
-        "name": "xG goes up",
-        "measure": "xg_15s",
-        "want": "up"
-      }
-    ],
-    "guards": [
-      {
-        "name": "xG against in 15 s",
-        "measure": "xg_against_15s",
-        "want": "down"
-      },
-      {
-        "name": "we lose the ball",
-        "measure": "lost_15s",
-        "want": "down"
-      },
-      {
-        "name": "whistle stops play",
-        "measure": "free_kick",
-        "want": "down"
-      }
-    ],
-    "inert": "lib_slotfix inert check passed (runs/situations/counter_v4/PREREGISTERED.md line 10)"
+  "inert": "rl_overlap_diag ops/local/inert_fin2.log: INERT: identical"
+ },
+ "counter": {
+  "title": "Counter-attack runs v4 (front three 8, 9, 10), vs no counter",
+  "summary": "runs/situations/counter_v4/summary.md",
+  "column": "counter - none",
+  "verdict": {
+   "name": "xG for in 15 s",
+   "measure": "xg_15s",
+   "want": "up"
   },
-  "press": {
-    "title": "Press (3 hunters, 50 m line, push 10 m, cover 0.3, no slides), vs no press",
-    "summary": "ops/diag/evidence/press_diag_summary.md",
-    "column": "press - none",
-    "verdict": {
-      "name": "xG against in 15 s",
-      "measure": "d_xg_against_15s",
-      "want": "down"
-    },
-    "links": [
-      {
-        "name": "more of ours within 8 m of the ball",
-        "measure": "near_8m",
-        "want": "up"
-      },
-      {
-        "name": "we win it back in 10 s",
-        "measure": "won_10s",
-        "want": "up"
-      },
-      {
-        "name": "we keep it 3 s after winning",
-        "measure": "d_kept_3s",
-        "want": "up"
-      },
-      {
-        "name": "shots after winning it",
-        "measure": "d_shots_after_win",
-        "want": "up"
-      },
-      {
-        "name": "xG after winning it",
-        "measure": "d_xg_after_win",
-        "want": "up"
-      }
-    ],
-    "guards": [
-      {
-        "name": "they get past the press",
-        "measure": "d_bypassed",
-        "want": "down"
-      },
-      {
-        "name": "shots against in 15 s",
-        "measure": "d_shots_against_15s",
-        "want": "down"
-      },
-      {
-        "name": "ours goal-side of the ball",
-        "measure": "d_us_goal_side",
-        "want": "up"
-      }
-    ],
-    "inert": "lib_slotfix inert check passed (runs/situations/counter_v4/PREREGISTERED.md line 10)"
+  "links": [
+   {
+    "name": "runners go forward in 4 s (m)",
+    "measure": "x_gain_4s_m",
+    "want": "up"
+   },
+   {
+    "name": "a runner gets in behind",
+    "measure": "in_behind_4s",
+    "want": "up"
+   },
+   {
+    "name": "open lane to a runner",
+    "measure": "open_lane_8s",
+    "want": "up"
+   },
+   {
+    "name": "we reach their final third",
+    "measure": "final_third_15s",
+    "want": "up"
+   },
+   {
+    "name": "we get shots",
+    "measure": "shots_15s",
+    "want": "up"
+   },
+   {
+    "name": "xG goes up",
+    "measure": "xg_15s",
+    "want": "up"
+   }
+  ],
+  "guards": [
+   {
+    "name": "xG against in 15 s",
+    "measure": "xg_against_15s",
+    "want": "down"
+   },
+   {
+    "name": "we lose the ball",
+    "measure": "lost_15s",
+    "want": "down"
+   },
+   {
+    "name": "whistle stops play",
+    "measure": "free_kick",
+    "want": "down"
+   }
+  ],
+  "inert": "lib_slotfix inert check passed (runs/situations/counter_v4/PREREGISTERED.md line 10)"
+ },
+ "press": {
+  "title": "Press (3 hunters, 50 m line, push 10 m, cover 0.3, no slides), vs no press",
+  "summary": "ops/diag/evidence/press_diag_summary.md",
+  "column": "press - none",
+  "verdict": {
+   "name": "xG against in 15 s",
+   "measure": "d_xg_against_15s",
+   "want": "down"
   },
-  "marking": {
-    "title": "Tight marking v4 (named defender on a named attacker), vs no order",
-    "summary": "runs/situations/marking_tight_v4/summary.md",
-    "column": "marking - none",
-    "why_no_verdict": "replay measured distance only; whole-match test on CB A vs their striker not run",
-    "links": [
-      {
-        "name": "marker closer to his man after 3 s (m)",
-        "measure": "dist_3s_on_m",
-        "want": "down"
-      },
-      {
-        "name": "marker within 3 m of his man",
-        "measure": "within_3m_3s_on",
-        "want": "up"
-      }
-    ],
-    "guards": [],
-    "inert": "lib_slotfix inert check passed (runs/situations/marking_tight_v4/PREREGISTERED.md line 8)"
+  "links": [
+   {
+    "name": "more of ours within 8 m of the ball",
+    "measure": "near_8m",
+    "want": "up"
+   },
+   {
+    "name": "we win it back in 10 s",
+    "measure": "won_10s",
+    "want": "up"
+   },
+   {
+    "name": "we keep it 3 s after winning",
+    "measure": "d_kept_3s",
+    "want": "up"
+   },
+   {
+    "name": "shots after winning it",
+    "measure": "d_shots_after_win",
+    "want": "up"
+   },
+   {
+    "name": "xG after winning it",
+    "measure": "d_xg_after_win",
+    "want": "up"
+   }
+  ],
+  "guards": [
+   {
+    "name": "they get past the press",
+    "measure": "d_bypassed",
+    "want": "down"
+   },
+   {
+    "name": "shots against in 15 s",
+    "measure": "d_shots_against_15s",
+    "want": "down"
+   },
+   {
+    "name": "ours goal-side of the ball",
+    "measure": "d_us_goal_side",
+    "want": "up"
+   }
+  ],
+  "inert": "lib_slotfix inert check passed (runs/situations/counter_v4/PREREGISTERED.md line 10)"
+ },
+ "marking": {
+  "title": "Tight marking v4 (named defender on a named attacker), vs no order",
+  "summary": "runs/situations/marking_tight_v4/summary.md",
+  "column": "marking - none",
+  "why_no_verdict": "replay measured distance only; whole-match test on CB A vs their striker not run",
+  "links": [
+   {
+    "name": "marker closer to his man after 3 s (m)",
+    "measure": "dist_3s_on_m",
+    "want": "down"
+   },
+   {
+    "name": "marker within 3 m of his man",
+    "measure": "within_3m_3s_on",
+    "want": "up"
+   }
+  ],
+  "guards": [],
+  "inert": "lib_slotfix inert check passed (runs/situations/marking_tight_v4/PREREGISTERED.md line 8)"
+ },
+ "offset_fullback": {
+  "title": "Position offset v3 (Aniketh): full-back 1 told 15 m higher, vs no order",
+  "summary": "ops/diag/evidence/offset_v3_summary_aniketh.md",
+  "column": "attacking - none",
+  "why_no_verdict": "position check only; stops at their last line (offside rule, elizacontroller.cpp:867)",
+  "links": [
+   {
+    "name": "full-back stands higher (m, ordered +15)",
+    "measure": "fb_x_m",
+    "want": "up"
+   }
+  ],
+  "guards": [
+   {
+    "name": "striker pushed back (m)",
+    "measure": "st_x_m",
+    "want": "up"
+   }
+  ],
+  "inert": "origin/lever-offset runs/situations/offset_v3/summary.md: INERT: identical"
+ },
+ "offset_deep_striker": {
+  "title": "Position offset v3 (Aniketh): striker 9 told 15 m deeper, vs no order",
+  "summary": "ops/diag/evidence/offset_v3_summary_aniketh.md",
+  "column": "deep_striker - none",
+  "why_no_verdict": "position check only",
+  "links": [
+   {
+    "name": "striker drops deeper (m, ordered -15)",
+    "measure": "st_x_m",
+    "want": "down"
+   }
+  ],
+  "guards": [
+   {
+    "name": "full-back pulled out of place (m)",
+    "measure": "fb_x_m",
+    "want": "down"
+   }
+  ],
+  "inert": "origin/lever-offset runs/situations/offset_v3/summary.md: INERT: identical"
+ },
+ "roles": {
+  "title": "FIX: everyone plays his real position, vs normal (128 whole matches)",
+  "matches": "runs/roles_matches/matches.jsonl",
+  "arm": "roles",
+  "base": "off",
+  "verdict": {
+   "name": "xG against",
+   "measure": "xg_against",
+   "want": "down"
   },
-  "offset_fullback": {
-    "title": "Position offset v3 (Aniketh): full-back 1 told 15 m higher, vs no order",
-    "summary": "ops/diag/evidence/offset_v3_summary_aniketh.md",
-    "column": "attacking - none",
-    "why_no_verdict": "position check only; stops at their last line (offside rule, elizacontroller.cpp:867)",
-    "links": [
-      {
-        "name": "full-back stands higher (m, ordered +15)",
-        "measure": "fb_x_m",
-        "want": "up"
-      }
-    ],
-    "guards": [
-      {
-        "name": "striker pushed back (m)",
-        "measure": "st_x_m",
-        "want": "up"
-      }
-    ],
-    "inert": "origin/lever-offset runs/situations/offset_v3/summary.md: INERT: identical"
+  "links": [
+   {
+    "name": "CB2 no longer caught upfield (CB2-CB3 height, m)",
+    "measure": "cb_gap_m",
+    "want": "down"
+   },
+   {
+    "name": "fewer shots against",
+    "measure": "shots_against",
+    "want": "down"
+   },
+   {
+    "name": "less xG against",
+    "measure": "xg_against",
+    "want": "down"
+   }
+  ],
+  "guards": [
+   {
+    "name": "xG for",
+    "measure": "xg_for",
+    "want": "up"
+   },
+   {
+    "name": "goal difference",
+    "measure": "gd",
+    "want": "up"
+   }
+  ],
+  "inert": "lib_roles INERT: identical (runs/roles_matches/PREREGISTERED.md line 14)"
+ },
+ "your_idea": {
+  "title": "YOUR IDEA (attackers push up, 6/1/4 stay back) on top of the fix, vs fix alone (128 whole matches)",
+  "matches": "runs/roles_matches/matches.jsonl",
+  "arm": "roles_mind",
+  "base": "roles",
+  "verdict": {
+   "name": "xG for",
+   "measure": "xg_for",
+   "want": "up"
   },
-  "offset_deep_striker": {
-    "title": "Position offset v3 (Aniketh): striker 9 told 15 m deeper, vs no order",
-    "summary": "ops/diag/evidence/offset_v3_summary_aniketh.md",
-    "column": "deep_striker - none",
-    "why_no_verdict": "position check only",
-    "links": [
-      {
-        "name": "striker drops deeper (m, ordered -15)",
-        "measure": "st_x_m",
-        "want": "down"
-      }
-    ],
-    "guards": [
-      {
-        "name": "full-back pulled out of place (m)",
-        "measure": "fb_x_m",
-        "want": "down"
-      }
-    ],
-    "inert": "origin/lever-offset runs/situations/offset_v3/summary.md: INERT: identical"
+  "links": [
+   {
+    "name": "xG for goes up",
+    "measure": "xg_for",
+    "want": "up"
+   }
+  ],
+  "guards": [
+   {
+    "name": "shots against",
+    "measure": "shots_against",
+    "want": "down"
+   },
+   {
+    "name": "xG against",
+    "measure": "xg_against",
+    "want": "down"
+   },
+   {
+    "name": "goal difference",
+    "measure": "gd",
+    "want": "up"
+   }
+  ],
+  "inert": "lib_roles INERT: identical (runs/roles_matches/PREREGISTERED.md line 14)"
+ },
+ "your_idea_buildup": {
+  "title": "YOUR IDEA in build-up (replay, 210 moments), vs fix alone",
+  "summary": "ops/diag/evidence/buildup_diag_summary.md",
+  "column": "fix_idea - fix",
+  "why_no_verdict": "build-up replay measured no xG; whole-match xG is the bar above",
+  "links": [
+   {
+    "name": "mid 7 gets closer to the ball (m behind it)",
+    "measure": "m7_ahead_of_ball_m",
+    "want": "up"
+   },
+   {
+    "name": "attackers closer to the man on the ball (m)",
+    "measure": "gap_to_attack_m",
+    "want": "down"
+   },
+   {
+    "name": "open forward options for the man on the ball",
+    "measure": "open_options",
+    "want": "up"
+   },
+   {
+    "name": "we reach their final third",
+    "measure": "final_third_10s",
+    "want": "up"
+   }
+  ],
+  "guards": [
+   {
+    "name": "we lose it in 10 s",
+    "measure": "lost_10s",
+    "want": "down"
+   }
+  ],
+  "inert": "lib_roles INERT: identical (runs/roles_matches/PREREGISTERED.md line 14)"
+ },
+ "overlap_race": {
+  "title": "Overlap: round-2 fix + cross judged by the race to the landing spot, vs no overlap (spare seeds 10581-10620)",
+  "jsonl": "ops/diag/evidence/overlap_race_situations.jsonl",
+  "arm": "race",
+  "base": "none",
+  "links": [
+   {
+    "name": "full-back runs forward (3 s, m)",
+    "measure": "fb_gain_3s_m",
+    "want": "up"
+   },
+   {
+    "name": "full-back gets ahead of the ball",
+    "measure": "fb_ahead_5s",
+    "want": "up"
+   },
+   {
+    "name": "ball reaches the full-back",
+    "measure": "pass_to_fb_10s",
+    "want": "up"
+   },
+   {
+    "name": "ball goes into the box (cross)",
+    "measure": "crosses_10s",
+    "want": "up"
+   },
+   {
+    "name": "we get shots",
+    "measure": "shots_10s",
+    "want": "up"
+   },
+   {
+    "name": "xG goes up (the point of it)",
+    "measure": "xg_10s",
+    "want": "up"
+   }
+  ],
+  "guards": [
+   {
+    "name": "xG against in 10 s",
+    "measure": "xg_against_10s",
+    "want": "down"
+   },
+   {
+    "name": "we lose the ball in 10 s",
+    "measure": "lost_10s",
+    "want": "down"
+   },
+   {
+    "name": "whistle stops play",
+    "measure": "free_kick",
+    "want": "down"
+   }
+  ],
+  "verdict": {
+   "name": "xG for",
+   "measure": "xg_10s",
+   "want": "up"
   },
-  "roles": {
-    "title": "FIX: everyone plays his real position, vs normal (128 whole matches)",
-    "matches": "runs/roles_matches/matches.jsonl",
-    "arm": "roles",
-    "base": "off",
-    "verdict": {
-      "name": "xG against",
-      "measure": "xg_against",
-      "want": "down"
-    },
-    "links": [
-      {
-        "name": "CB2 no longer caught upfield (CB2-CB3 height, m)",
-        "measure": "cb_gap_m",
-        "want": "down"
-      },
-      {
-        "name": "fewer shots against",
-        "measure": "shots_against",
-        "want": "down"
-      },
-      {
-        "name": "less xG against",
-        "measure": "xg_against",
-        "want": "down"
-      }
-    ],
-    "guards": [
-      {
-        "name": "xG for",
-        "measure": "xg_for",
-        "want": "up"
-      },
-      {
-        "name": "goal difference",
-        "measure": "gd",
-        "want": "up"
-      }
-    ],
-    "inert": "lib_roles INERT: identical (runs/roles_matches/PREREGISTERED.md line 14)"
+  "inert": "rl_overlap_diag ops/local/inert_fin3.log: INERT: identical"
+ },
+ "overlap_run_race": {
+  "title": "Overlap ROUND 3b: + run on the cross + cross judged by the race to the landing spot, vs no overlap (spare seeds 10581-10620)",
+  "jsonl": "ops/diag/evidence/overlap_race_situations.jsonl",
+  "arm": "run_race",
+  "base": "none",
+  "links": [
+   {
+    "name": "full-back runs forward (3 s, m)",
+    "measure": "fb_gain_3s_m",
+    "want": "up"
+   },
+   {
+    "name": "full-back gets ahead of the ball",
+    "measure": "fb_ahead_5s",
+    "want": "up"
+   },
+   {
+    "name": "ball reaches the full-back",
+    "measure": "pass_to_fb_10s",
+    "want": "up"
+   },
+   {
+    "name": "ball goes into the box (cross)",
+    "measure": "crosses_10s",
+    "want": "up"
+   },
+   {
+    "name": "we get shots",
+    "measure": "shots_10s",
+    "want": "up"
+   },
+   {
+    "name": "xG goes up (the point of it)",
+    "measure": "xg_10s",
+    "want": "up"
+   }
+  ],
+  "guards": [
+   {
+    "name": "xG against in 10 s",
+    "measure": "xg_against_10s",
+    "want": "down"
+   },
+   {
+    "name": "we lose the ball in 10 s",
+    "measure": "lost_10s",
+    "want": "down"
+   },
+   {
+    "name": "whistle stops play",
+    "measure": "free_kick",
+    "want": "down"
+   }
+  ],
+  "verdict": {
+   "name": "xG for",
+   "measure": "xg_10s",
+   "want": "up"
   },
-  "your_idea": {
-    "title": "YOUR IDEA (attackers push up, 6/1/4 stay back) on top of the fix, vs fix alone (128 whole matches)",
-    "matches": "runs/roles_matches/matches.jsonl",
-    "arm": "roles_mind",
-    "base": "roles",
-    "verdict": {
-      "name": "xG for",
-      "measure": "xg_for",
-      "want": "up"
-    },
-    "links": [
-      {
-        "name": "xG for goes up",
-        "measure": "xg_for",
-        "want": "up"
-      }
-    ],
-    "guards": [
-      {
-        "name": "shots against",
-        "measure": "shots_against",
-        "want": "down"
-      },
-      {
-        "name": "xG against",
-        "measure": "xg_against",
-        "want": "down"
-      },
-      {
-        "name": "goal difference",
-        "measure": "gd",
-        "want": "up"
-      }
-    ],
-    "inert": "lib_roles INERT: identical (runs/roles_matches/PREREGISTERED.md line 14)"
+  "inert": "rl_overlap_diag ops/local/inert_fin3.log: INERT: identical"
+ },
+ "overlap_r1": {
+  "links": [
+   {
+    "name": "full-back runs forward (3 s, m)",
+    "measure": "fb_gain_3s_m",
+    "want": "up"
+   },
+   {
+    "name": "full-back gets ahead of the ball",
+    "measure": "fb_ahead_5s",
+    "want": "up"
+   },
+   {
+    "name": "ball reaches the full-back",
+    "measure": "pass_to_fb_10s",
+    "want": "up"
+   },
+   {
+    "name": "ball goes into the box (cross)",
+    "measure": "crosses_10s",
+    "want": "up"
+   },
+   {
+    "name": "we get shots",
+    "measure": "shots_10s",
+    "want": "up"
+   },
+   {
+    "name": "xG goes up (the point of it)",
+    "measure": "xg_10s",
+    "want": "up"
+   }
+  ],
+  "guards": [
+   {
+    "name": "xG against in 10 s",
+    "measure": "xg_against_10s",
+    "want": "down"
+   },
+   {
+    "name": "we lose the ball in 10 s",
+    "measure": "lost_10s",
+    "want": "down"
+   },
+   {
+    "name": "free kicks (whistle stops play)",
+    "measure": "free_kick",
+    "want": "down"
+   }
+  ],
+  "verdict": {
+   "name": "xG for",
+   "measure": "xg_10s",
+   "want": "up"
   },
-  "your_idea_buildup": {
-    "title": "YOUR IDEA in build-up (replay, 210 moments), vs fix alone",
-    "summary": "ops/diag/evidence/buildup_diag_summary.md",
-    "column": "fix_idea - fix",
-    "why_no_verdict": "build-up replay measured no xG; whole-match xG is the bar above",
-    "links": [
-      {
-        "name": "mid 7 gets closer to the ball (m behind it)",
-        "measure": "m7_ahead_of_ball_m",
-        "want": "up"
-      },
-      {
-        "name": "attackers closer to the man on the ball (m)",
-        "measure": "gap_to_attack_m",
-        "want": "down"
-      },
-      {
-        "name": "open forward options for the man on the ball",
-        "measure": "open_options",
-        "want": "up"
-      },
-      {
-        "name": "we reach their final third",
-        "measure": "final_third_10s",
-        "want": "up"
-      }
-    ],
-    "guards": [
-      {
-        "name": "we lose it in 10 s",
-        "measure": "lost_10s",
-        "want": "down"
-      }
-    ],
-    "inert": "lib_roles INERT: identical (runs/roles_matches/PREREGISTERED.md line 14)"
+  "inert": "Aniketh's duty-overlap: engine_overlap inert-checked (runs/situations/overlap_v2 pre-registration)",
+  "title": "Overlap ROUND 0: Aniketh's overlap as built, vs no overlap (screen, spare seeds 10516-10540)",
+  "summary": "ops/diag/evidence/overlap_screen_summary.md",
+  "column": "overlap - none"
+ },
+ "high_line_up_only": {
+  "title": "team pushed up by the dial only (ownhalf 0.30/0.35), no lever, vs default (screen, spare seeds 10701-10724, whole matches)",
+  "matches": "runs/high_line_screen/matches.jsonl",
+  "lever": true,
+  "arm": "up_only",
+  "base": "default",
+  "verdict": {
+   "name": "xG against",
+   "measure": "xg_against",
+   "want": "down"
   },
-  "overlap_race": {
-    "title": "Overlap: round-2 fix + cross judged by the race to the landing spot, vs no overlap (spare seeds 10581-10620)",
-    "jsonl": "ops/diag/evidence/overlap_race_situations.jsonl",
-    "arm": "race",
-    "base": "none",
-    "links": [
-      {
-        "name": "full-back runs forward (3 s, m)",
-        "measure": "fb_gain_3s_m",
-        "want": "up"
-      },
-      {
-        "name": "full-back gets ahead of the ball",
-        "measure": "fb_ahead_5s",
-        "want": "up"
-      },
-      {
-        "name": "ball reaches the full-back",
-        "measure": "pass_to_fb_10s",
-        "want": "up"
-      },
-      {
-        "name": "ball goes into the box (cross)",
-        "measure": "crosses_10s",
-        "want": "up"
-      },
-      {
-        "name": "we get shots",
-        "measure": "shots_10s",
-        "want": "up"
-      },
-      {
-        "name": "xG goes up (the point of it)",
-        "measure": "xg_10s",
-        "want": "up"
-      }
-    ],
-    "guards": [
-      {
-        "name": "xG against in 10 s",
-        "measure": "xg_against_10s",
-        "want": "down"
-      },
-      {
-        "name": "we lose the ball in 10 s",
-        "measure": "lost_10s",
-        "want": "down"
-      },
-      {
-        "name": "whistle stops play",
-        "measure": "free_kick",
-        "want": "down"
-      }
-    ],
-    "verdict": {
-      "name": "xG for",
-      "measure": "xg_10s",
-      "want": "up"
-    },
-    "inert": "rl_overlap_diag ops/local/inert_fin3.log: INERT: identical"
+  "links": [
+   {
+    "name": "back line higher (m)",
+    "measure": "line_height_def_m",
+    "want": "up"
+   },
+   {
+    "name": "team shorter than the old stretched setting (m)",
+    "measure": "team_length_def_m",
+    "want": "down",
+    "base": "stretch"
+   },
+   {
+    "name": "we win the ball higher up (m)",
+    "measure": "regain_x_m",
+    "want": "up"
+   },
+   {
+    "name": "closer to their carrier (m)",
+    "measure": "press_dist_m",
+    "want": "down"
+   }
+  ],
+  "guards": [
+   {
+    "name": "team not longer than default (m)",
+    "measure": "team_length_def_m",
+    "want": "down"
+   },
+   {
+    "name": "xG for",
+    "measure": "xg_for",
+    "want": "up"
+   },
+   {
+    "name": "goal difference",
+    "measure": "gd",
+    "want": "up"
+   }
+  ],
+  "inert": "ops/local/inert_highline.log: --compare vs lib_roles (attack-run a9bda37) INERT: identical"
+ },
+ "high_line_hl_hold": {
+  "title": "high line: hold 60 m, drop-back x0.5, no length cap, vs default (screen, spare seeds 10701-10724, whole matches)",
+  "matches": "runs/high_line_screen/matches.jsonl",
+  "lever": true,
+  "arm": "hl_hold",
+  "base": "default",
+  "verdict": {
+   "name": "xG against",
+   "measure": "xg_against",
+   "want": "down"
   },
-  "overlap_run_race": {
-    "title": "Overlap ROUND 3b: + run on the cross + cross judged by the race to the landing spot, vs no overlap (spare seeds 10581-10620)",
-    "jsonl": "ops/diag/evidence/overlap_race_situations.jsonl",
-    "arm": "run_race",
-    "base": "none",
-    "links": [
-      {
-        "name": "full-back runs forward (3 s, m)",
-        "measure": "fb_gain_3s_m",
-        "want": "up"
-      },
-      {
-        "name": "full-back gets ahead of the ball",
-        "measure": "fb_ahead_5s",
-        "want": "up"
-      },
-      {
-        "name": "ball reaches the full-back",
-        "measure": "pass_to_fb_10s",
-        "want": "up"
-      },
-      {
-        "name": "ball goes into the box (cross)",
-        "measure": "crosses_10s",
-        "want": "up"
-      },
-      {
-        "name": "we get shots",
-        "measure": "shots_10s",
-        "want": "up"
-      },
-      {
-        "name": "xG goes up (the point of it)",
-        "measure": "xg_10s",
-        "want": "up"
-      }
-    ],
-    "guards": [
-      {
-        "name": "xG against in 10 s",
-        "measure": "xg_against_10s",
-        "want": "down"
-      },
-      {
-        "name": "we lose the ball in 10 s",
-        "measure": "lost_10s",
-        "want": "down"
-      },
-      {
-        "name": "whistle stops play",
-        "measure": "free_kick",
-        "want": "down"
-      }
-    ],
-    "verdict": {
-      "name": "xG for",
-      "measure": "xg_10s",
-      "want": "up"
-    },
-    "inert": "rl_overlap_diag ops/local/inert_fin3.log: INERT: identical"
+  "links": [
+   {
+    "name": "back line higher (m)",
+    "measure": "line_height_def_m",
+    "want": "up"
+   },
+   {
+    "name": "team shorter than the old stretched setting (m)",
+    "measure": "team_length_def_m",
+    "want": "down",
+    "base": "stretch"
+   },
+   {
+    "name": "we win the ball higher up (m)",
+    "measure": "regain_x_m",
+    "want": "up"
+   },
+   {
+    "name": "closer to their carrier (m)",
+    "measure": "press_dist_m",
+    "want": "down"
+   }
+  ],
+  "guards": [
+   {
+    "name": "team not longer than default (m)",
+    "measure": "team_length_def_m",
+    "want": "down"
+   },
+   {
+    "name": "xG for",
+    "measure": "xg_for",
+    "want": "up"
+   },
+   {
+    "name": "goal difference",
+    "measure": "gd",
+    "want": "up"
+   }
+  ],
+  "inert": "ops/local/inert_highline.log: --compare vs lib_roles (attack-run a9bda37) INERT: identical"
+ },
+ "high_line_hl_len35": {
+  "title": "high line: hold 60 m, drop-back x0.5, length cap 35 m, vs default (screen, spare seeds 10701-10724, whole matches)",
+  "matches": "runs/high_line_screen/matches.jsonl",
+  "lever": true,
+  "arm": "hl_len35",
+  "base": "default",
+  "verdict": {
+   "name": "xG against",
+   "measure": "xg_against",
+   "want": "down"
   },
-  "overlap_r1": {
-    "links": [
-      {
-        "name": "full-back runs forward (3 s, m)",
-        "measure": "fb_gain_3s_m",
-        "want": "up"
-      },
-      {
-        "name": "full-back gets ahead of the ball",
-        "measure": "fb_ahead_5s",
-        "want": "up"
-      },
-      {
-        "name": "ball reaches the full-back",
-        "measure": "pass_to_fb_10s",
-        "want": "up"
-      },
-      {
-        "name": "ball goes into the box (cross)",
-        "measure": "crosses_10s",
-        "want": "up"
-      },
-      {
-        "name": "we get shots",
-        "measure": "shots_10s",
-        "want": "up"
-      },
-      {
-        "name": "xG goes up (the point of it)",
-        "measure": "xg_10s",
-        "want": "up"
-      }
-    ],
-    "guards": [
-      {
-        "name": "xG against in 10 s",
-        "measure": "xg_against_10s",
-        "want": "down"
-      },
-      {
-        "name": "we lose the ball in 10 s",
-        "measure": "lost_10s",
-        "want": "down"
-      },
-      {
-        "name": "free kicks (whistle stops play)",
-        "measure": "free_kick",
-        "want": "down"
-      }
-    ],
-    "verdict": {
-      "name": "xG for",
-      "measure": "xg_10s",
-      "want": "up"
-    },
-    "inert": "Aniketh's duty-overlap: engine_overlap inert-checked (runs/situations/overlap_v2 pre-registration)",
-    "title": "Overlap ROUND 0: Aniketh's overlap as built, vs no overlap (screen, spare seeds 10516-10540)",
-    "summary": "ops/diag/evidence/overlap_screen_summary.md",
-    "column": "overlap - none"
-  }
+  "links": [
+   {
+    "name": "back line higher (m)",
+    "measure": "line_height_def_m",
+    "want": "up"
+   },
+   {
+    "name": "team shorter than the old stretched setting (m)",
+    "measure": "team_length_def_m",
+    "want": "down",
+    "base": "stretch"
+   },
+   {
+    "name": "we win the ball higher up (m)",
+    "measure": "regain_x_m",
+    "want": "up"
+   },
+   {
+    "name": "closer to their carrier (m)",
+    "measure": "press_dist_m",
+    "want": "down"
+   }
+  ],
+  "guards": [
+   {
+    "name": "team not longer than default (m)",
+    "measure": "team_length_def_m",
+    "want": "down"
+   },
+   {
+    "name": "xG for",
+    "measure": "xg_for",
+    "want": "up"
+   },
+   {
+    "name": "goal difference",
+    "measure": "gd",
+    "want": "up"
+   }
+  ],
+  "inert": "ops/local/inert_highline.log: --compare vs lib_roles (attack-run a9bda37) INERT: identical"
+ },
+ "high_line_hl_len28": {
+  "title": "high line: hold 65 m, drop-back x0.25, length cap 28 m, vs default (screen, spare seeds 10701-10724, whole matches)",
+  "matches": "runs/high_line_screen/matches.jsonl",
+  "lever": true,
+  "arm": "hl_len28",
+  "base": "default",
+  "verdict": {
+   "name": "xG against",
+   "measure": "xg_against",
+   "want": "down"
+  },
+  "links": [
+   {
+    "name": "back line higher (m)",
+    "measure": "line_height_def_m",
+    "want": "up"
+   },
+   {
+    "name": "team shorter than the old stretched setting (m)",
+    "measure": "team_length_def_m",
+    "want": "down",
+    "base": "stretch"
+   },
+   {
+    "name": "we win the ball higher up (m)",
+    "measure": "regain_x_m",
+    "want": "up"
+   },
+   {
+    "name": "closer to their carrier (m)",
+    "measure": "press_dist_m",
+    "want": "down"
+   }
+  ],
+  "guards": [
+   {
+    "name": "team not longer than default (m)",
+    "measure": "team_length_def_m",
+    "want": "down"
+   },
+   {
+    "name": "xG for",
+    "measure": "xg_for",
+    "want": "up"
+   },
+   {
+    "name": "goal difference",
+    "measure": "gd",
+    "want": "up"
+   }
+  ],
+  "inert": "ops/local/inert_highline.log: --compare vs lib_roles (attack-run a9bda37) INERT: identical"
+ },
+ "high_line_hl_len22": {
+  "title": "high line: hold 65 m, drop-back x0.25, length cap 22 m, vs default (screen, spare seeds 10701-10724, whole matches)",
+  "matches": "runs/high_line_screen/matches.jsonl",
+  "lever": true,
+  "arm": "hl_len22",
+  "base": "default",
+  "verdict": {
+   "name": "xG against",
+   "measure": "xg_against",
+   "want": "down"
+  },
+  "links": [
+   {
+    "name": "back line higher (m)",
+    "measure": "line_height_def_m",
+    "want": "up"
+   },
+   {
+    "name": "team shorter than the old stretched setting (m)",
+    "measure": "team_length_def_m",
+    "want": "down",
+    "base": "stretch"
+   },
+   {
+    "name": "we win the ball higher up (m)",
+    "measure": "regain_x_m",
+    "want": "up"
+   },
+   {
+    "name": "closer to their carrier (m)",
+    "measure": "press_dist_m",
+    "want": "down"
+   }
+  ],
+  "guards": [
+   {
+    "name": "team not longer than default (m)",
+    "measure": "team_length_def_m",
+    "want": "down"
+   },
+   {
+    "name": "xG for",
+    "measure": "xg_for",
+    "want": "up"
+   },
+   {
+    "name": "goal difference",
+    "measure": "gd",
+    "want": "up"
+   }
+  ],
+  "inert": "ops/local/inert_highline.log: --compare vs lib_roles (attack-run a9bda37) INERT: identical"
+ },
+ "high_line_hl_len28_press": {
+  "title": "GEGENPRESS try: high line cap 28 m + press (3 hunters, cover 0.3, no slides), vs default (screen, spare seeds 10701-10724, whole matches)",
+  "matches": "runs/high_line_screen/matches.jsonl",
+  "lever": true,
+  "arm": "hl_len28_press",
+  "base": "default",
+  "verdict": {
+   "name": "xG against",
+   "measure": "xg_against",
+   "want": "down"
+  },
+  "links": [
+   {
+    "name": "back line higher (m)",
+    "measure": "line_height_def_m",
+    "want": "up"
+   },
+   {
+    "name": "team shorter than the old stretched setting (m)",
+    "measure": "team_length_def_m",
+    "want": "down",
+    "base": "stretch"
+   },
+   {
+    "name": "we win the ball higher up (m)",
+    "measure": "regain_x_m",
+    "want": "up"
+   },
+   {
+    "name": "closer to their carrier (m)",
+    "measure": "press_dist_m",
+    "want": "down"
+   }
+  ],
+  "guards": [
+   {
+    "name": "team not longer than default (m)",
+    "measure": "team_length_def_m",
+    "want": "down"
+   },
+   {
+    "name": "xG for",
+    "measure": "xg_for",
+    "want": "up"
+   },
+   {
+    "name": "goal difference",
+    "measure": "gd",
+    "want": "up"
+   }
+  ],
+  "inert": "ops/local/inert_highline.log: --compare vs lib_roles (attack-run a9bda37) INERT: identical"
+ },
+ "high_line_hl_len22_press": {
+  "title": "GEGENPRESS try: high line cap 22 m + press (3 hunters, cover 0.3, no slides), vs default (screen, spare seeds 10701-10724, whole matches)",
+  "matches": "runs/high_line_screen/matches.jsonl",
+  "lever": true,
+  "arm": "hl_len22_press",
+  "base": "default",
+  "verdict": {
+   "name": "xG against",
+   "measure": "xg_against",
+   "want": "down"
+  },
+  "links": [
+   {
+    "name": "back line higher (m)",
+    "measure": "line_height_def_m",
+    "want": "up"
+   },
+   {
+    "name": "team shorter than the old stretched setting (m)",
+    "measure": "team_length_def_m",
+    "want": "down",
+    "base": "stretch"
+   },
+   {
+    "name": "we win the ball higher up (m)",
+    "measure": "regain_x_m",
+    "want": "up"
+   },
+   {
+    "name": "closer to their carrier (m)",
+    "measure": "press_dist_m",
+    "want": "down"
+   }
+  ],
+  "guards": [
+   {
+    "name": "team not longer than default (m)",
+    "measure": "team_length_def_m",
+    "want": "down"
+   },
+   {
+    "name": "xG for",
+    "measure": "xg_for",
+    "want": "up"
+   },
+   {
+    "name": "goal difference",
+    "measure": "gd",
+    "want": "up"
+   }
+  ],
+  "inert": "ops/local/inert_highline.log: --compare vs lib_roles (attack-run a9bda37) INERT: identical"
+ },
+ "high_line_hl22p_release": {
+  "title": "GEGENPRESS try 2: high line cap 22 m, released in our third + press, vs default (screen, spare seeds 10701-10724, whole matches)",
+  "matches": "runs/high_line_screen/matches.jsonl",
+  "lever": true,
+  "arm": "hl22p_release",
+  "base": "default",
+  "verdict": {
+   "name": "xG against",
+   "measure": "xg_against",
+   "want": "down"
+  },
+  "links": [
+   {
+    "name": "back line higher (m)",
+    "measure": "line_height_def_m",
+    "want": "up"
+   },
+   {
+    "name": "team shorter than the old stretched setting (m)",
+    "measure": "team_length_def_m",
+    "want": "down",
+    "base": "stretch"
+   },
+   {
+    "name": "we win the ball higher up (m)",
+    "measure": "regain_x_m",
+    "want": "up"
+   },
+   {
+    "name": "closer to their carrier (m)",
+    "measure": "press_dist_m",
+    "want": "down"
+   }
+  ],
+  "guards": [
+   {
+    "name": "team not longer than default (m)",
+    "measure": "team_length_def_m",
+    "want": "down"
+   },
+   {
+    "name": "xG for",
+    "measure": "xg_for",
+    "want": "up"
+   },
+   {
+    "name": "goal difference",
+    "measure": "gd",
+    "want": "up"
+   }
+  ],
+  "inert": "ops/local/inert_hl2.npz --compare vs inert_highline: INERT identical"
+ },
+ "high_line_hl22p_rel2": {
+  "title": "GEGENPRESS try 3: cap 22 m, line AND formation released in our third + press, vs default (screen, seeds 10701-10724)",
+  "matches": "runs/high_line_screen/matches.jsonl",
+  "lever": true,
+  "arm": "hl22p_rel2",
+  "base": "default",
+  "verdict": {
+   "name": "xG against",
+   "measure": "xg_against",
+   "want": "down"
+  },
+  "links": [
+   {
+    "name": "back line higher (m)",
+    "measure": "line_height_def_m",
+    "want": "up"
+   },
+   {
+    "name": "team shorter than the old stretched setting (m)",
+    "measure": "team_length_def_m",
+    "want": "down",
+    "base": "stretch"
+   },
+   {
+    "name": "we win the ball higher up (m)",
+    "measure": "regain_x_m",
+    "want": "up"
+   },
+   {
+    "name": "closer to their carrier (m)",
+    "measure": "press_dist_m",
+    "want": "down"
+   }
+  ],
+  "guards": [
+   {
+    "name": "team not longer than default (m)",
+    "measure": "team_length_def_m",
+    "want": "down"
+   },
+   {
+    "name": "xG for",
+    "measure": "xg_for",
+    "want": "up"
+   },
+   {
+    "name": "goal difference",
+    "measure": "gd",
+    "want": "up"
+   }
+  ],
+  "inert": "ops/local/inert_hl3.npz --compare vs inert_habit3: INERT identical"
+ }
 }
