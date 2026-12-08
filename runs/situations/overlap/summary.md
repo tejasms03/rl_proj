@@ -28,6 +28,8 @@ mark: higher by more than 2.5 SE). The tool's own header (either direction) agre
 - Shots −0.048 ± 0.032 and xG −0.022 ± 0.014 within 10 s are lower by about 1.5 SE (not
   significant); passes to the full-back +0.06 ± 0.05, crosses −0.03 ± 0.03. Whether the run helps
   the attack is not shown; the whole-match check (shots against) is next.
-- Most moments are on the left (LM receiving); the RM rarely receives in their half in these
-  matches, so the right pair is thinly tested.
+- By side (per moment, not per match): left pair (LB 3 / LM 10) 41 moments, mean gain
+  +4.7 m; right pair (RB 6 / RM 1) 26 moments, +1.8 m. The right-back runs less far; not
+  investigated.
+- Free kicks: 4 of 67 moments with no lever, 1 with the overlap.
 - Frozen files checked OK before and after the run.
