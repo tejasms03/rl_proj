@@ -15,6 +15,10 @@ so "height" of the right team = 54.4 - x (a deep team has a small value). ball_d
 Their goalkeeper is the row with right_team_roles == 0. Only open-play steps (game_mode == 0)
 count; a window is valid when at least MIN_OPEN of its steps are open play.
 
+Width (2026-12-07): their_width_* is the y span of the right team's outfield players (widest minus
+narrowest, metres), as `manager.style_counter`. Mean |y| read where a block sits sideways, not how
+wide it is: on the AI team a narrow block shifted to the ball side read wider than a wide one.
+
 Danger readout (2026-12-07): `danger()` ranks the right team's outfield players by open-play steps
 owning the ball in our half (the owner's own x < 0), over the same window, and returns the top
 DANGER_K raw right_team indices with DANGER_NAMES per player.
@@ -103,7 +107,7 @@ class Scout:
             height = GOAL_X - them[:, 0]           # distance from the right team's goal line
             row[_H] = height.mean()
             row[_BACK] = np.sort(height)[:4].mean()
-            row[_W] = np.abs(them[:, 1]).mean()
+            row[_W] = them[:, 1].max() - them[:, 1].min()   # span (2026-12-07; was mean |y|)
             row[_LEN] = them[:, 0].max() - them[:, 0].min()
 
         self._danger_step(raw, open_play, team)

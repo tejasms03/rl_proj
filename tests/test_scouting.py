@@ -48,6 +48,14 @@ def test_height_sign(x, want):
     assert f[IDX["their_height_att"]] == pytest.approx(want, abs=1e-3)
 
 
+def test_width_is_span_not_side():
+    # a narrow block (10 m) shifted to one touchline vs a wide block (50 m) around the centre
+    narrow = run([raw(their_y_m=np.linspace(15, 25, 10), team=0)] * 300).features()
+    wide = run([raw(their_y_m=np.linspace(-25, 25, 10), team=0)] * 300).features()
+    assert narrow[IDX["their_width_def"]] == pytest.approx(10.0, abs=1e-3)
+    assert wide[IDX["their_width_def"]] == pytest.approx(50.0, abs=1e-3)
+
+
 def test_keeper_excluded_by_role():
     a = run([raw(keeper_x_m=50.0, team=t, player=2) for t in (0, 1) for _ in range(150)])
     b = run([raw(keeper_x_m=-30.0, team=t, player=2) for t in (0, 1) for _ in range(150)])

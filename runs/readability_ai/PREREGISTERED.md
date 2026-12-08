@@ -27,3 +27,8 @@ with the time, before `fit`.
    either window has no #1 are skipped and counted).
 5. Danger readout, attackers: danger #1 is AM or CF (roles 8-9) in ≥ 60% of valid windows with a
    #1 (per-match share, mean, SE across matches).
+
+## Amendment (2026-12-07 23:58 ET, before any match was recorded)
+`their_width_att` / `their_width_def` are now the y span of their outfield players (was mean
+|y|), because the step-7 shape check failed with mean |y| (narrow 13.0 m vs wide 12.7 m) while the
+span separates them (21.4 vs 46.7 m). Pass marks unchanged.
