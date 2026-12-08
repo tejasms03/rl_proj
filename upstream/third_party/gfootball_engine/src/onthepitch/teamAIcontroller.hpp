@@ -42,7 +42,12 @@ class TeamAIController {
 
     void Process();
 
-    Vector3 GetAdaptedFormationPosition(Player *player, bool useDynamicFormationPosition = true);
+    Vector3 GetAdaptedFormationPosition(Player *player, bool useDynamicFormationPosition = true,
+                                        bool withPositionOffset = true);  // rl_project: offset switch
+    // rl_project (2026-12-08, offset v2): true if Python gave this player a position offset.
+    bool HasPositionOffset(Player *player) {
+      return !positionOffsets.empty() && positionOffsets.count(player) > 0;
+    }
     void CalculateDynamicRoles();
     float CalculateMarkingQuality(Player *player, Player *opp);
     void CalculateManMarking();

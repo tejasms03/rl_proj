@@ -356,7 +356,7 @@ float mixup(float base, const std::string &varname, e_PlayerRole role) {
 }
 
 Vector3 TeamAIController::GetAdaptedFormationPosition(
-    Player *player, bool useDynamicFormationPosition) {
+    Player *player, bool useDynamicFormationPosition, bool withPositionOffset) {
   DO_VALIDATION;
 
   bool toggle_yFocus = true;
@@ -520,7 +520,7 @@ Vector3 TeamAIController::GetAdaptedFormationPosition(
     }
   }
 
-  if (!positionOffsets.empty()) {  // rl_project: per-player formation offsets
+  if (withPositionOffset && !positionOffsets.empty()) {  // rl_project: per-player formation offsets
     auto it = positionOffsets.find(player);
     if (it != positionOffsets.end()) {
       const PositionOffset &o = it->second;

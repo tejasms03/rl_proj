@@ -31,11 +31,25 @@ void DefaultDefenseStrategy::RequestInput(ElizaController *controller,
   // effort and is not pulled onto the offside line (no order = upstream).
   bool ordered_marker = controller->GetTeam()->GetController()->HasMarkingOverride(
       static_cast<Player*>(controller->GetPlayer()));
-  Vector3 desiredPosition_static = controller->GetTeam()->GetController()->GetAdaptedFormationPosition(static_cast<Player*>(controller->GetPlayer()), false);
-  Vector3 desiredPosition_dynamic = controller->GetTeam()->GetController()->GetAdaptedFormationPosition(static_cast<Player*>(controller->GetPlayer()), true);
+  // rl_project (2026-12-08, offset v2): a player with a position offset gets his usual target
+  // computed WITHOUT the offset (support field, defensive component), then the full offset added
+  // at the end, and runs there without laziness or the offside-trap pull. Offset v1 put the
+  // offset only into the formation spot, which the support field diluted (65-90% reached,
+  // runs/situations/offset). No offset = upstream.
+  Player *self_ = static_cast<Player*>(controller->GetPlayer());
+  TeamAIController *tac_ = controller->GetTeam()->GetController();
+  bool offset_player = tac_->HasPositionOffset(self_);
+  Vector3 desiredPosition_static = tac_->GetAdaptedFormationPosition(self_, false, !offset_player);
+  Vector3 desiredPosition_dynamic = tac_->GetAdaptedFormationPosition(self_, true, !offset_player);
   float actionDistance = NormalizedClamp(controller->GetPlayer()->GetPosition().GetDistance(controller->GetMatch()->GetDesignatedPossessionPlayer()->GetPosition()), 15.0f, 20.0f);
   float staticPositionBias = curve(1.0f * actionDistance, 1.0f); // lower values = swap position with other players' formation positions more easily
   Vector3 desiredPosition = desiredPosition_static * staticPositionBias + desiredPosition_dynamic * (1.0f - staticPositionBias);
+  Vector3 offsetVec(0);
+  if (offset_player) {
+    offsetVec = tac_->GetAdaptedFormationPosition(self_, false, true) * staticPositionBias +
+                tac_->GetAdaptedFormationPosition(self_, true, true) * (1.0f - staticPositionBias) -
+                desiredPosition;
+  }
 
   if (offensiveComponents) {
     DO_VALIDATION;
@@ -57,14 +71,20 @@ void DefaultDefenseStrategy::RequestInput(ElizaController *controller,
             0.7f));
 
     // offside trap (used to be applied before AddDefensiveComponent)
-    if (!ordered_marker) controller->GetTeam()->GetController()->ApplyOffsideTrap(desiredPosition);
+    if (!ordered_marker && !offset_player) controller->GetTeam()->GetController()->ApplyOffsideTrap(desiredPosition);
+  }
+
+  if (offset_player) {  // rl_project (offset v2): the full offset, on top of the usual target
+    desiredPosition += offsetVec;
+    desiredPosition.coords[0] = clamp(desiredPosition.coords[0], -pitchHalfW, pitchHalfW);
+    desiredPosition.coords[1] = clamp(desiredPosition.coords[1], -pitchHalfH, pitchHalfH);
   }
 
   direction = (desiredPosition - controller->GetPlayer()->GetPosition()).GetNormalized(controller->GetPlayer()->GetDirectionVec());
   float desiredVelocity = (desiredPosition - controller->GetPlayer()->GetPosition()).GetLength() * distanceToVelocityMultiplier;
 
   // laziness
-  if (laziness && !ordered_marker) desiredVelocity = controller->GetLazyVelocity(desiredVelocity);
+  if (laziness && !ordered_marker && !offset_player) desiredVelocity = controller->GetLazyVelocity(desiredVelocity);
 
   desiredVelocity = clamp(desiredVelocity, 0, sprintVelocity);
 
