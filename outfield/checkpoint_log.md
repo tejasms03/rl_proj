@@ -600,6 +600,80 @@ Why these sizes: with −1 for losing the ball before a shot, a pass only pays a
 - Audit check 9 (signal share, per game): `no_shot` -0.3 x ~0.74 = -0.22 vs goals ~0.03 and `pass_done` ~0.01: the penalty carries ~80% of the signal.
 - The stalling risk (check 8) did not show: time-outs 0-3%.
 
+**Smoke 4** `runs/B_4v4/20261208_060646_s3` (350 updates from the full run, close starts `ss_start_x` [0.6, 0.85], no reinit, seed 3, constant lr, 19.2 min). Evaluated on the 4v4 drill from the same close starts, greedy, 200 episodes:
+
+| Checkpoint | Goals | Completed passes per game | Shots per game (median) | `no_shot` | Lost ball | Out of play |
+|---|---|---|---|---|---|---|
+| full run (start) | 38% | 0.23 | 0.90 (18.9 m) | 12% | 39% | 23% |
+| smoke 4 (end) | 36.5% | 0.00 | 0.96 (20.1 m) | 12% | 41% | 23% |
+
+- **No gain in goals** (difference within the ~3.4-point noise) and **passing collapsed to zero**: the gate's completed pass was 0% from update 50 on. From close starts the policy shoots straight away.
+- The full run's checkpoint already scores 38% from close starts (vs 9% from the whole half): the close-start curriculum needs nothing new; the hard part is getting from the half to the box.
+- Audit check 9 (per game): goal 0.37, `pass_done` 0, `no_shot` -0.036: goals carry ~90% of the signal, so the shape is not being exploited. The reward still favours pass-then-shot over shot (+0.35); the policy didn't find it, likely because ball-head entropy was 0.03-0.10 and a pass from close range rarely improves the shot.
+- Ran with the lid closed without pausing only because it finished before the clamshell sleep; `SleepDisabled` was still 0.
+
+**Smoke 5** `runs/B_4v4/20261208_073607_s4` (350 updates from the full run, mid starts `ss_start_x` [0.3, 0.6], ball head re-initialised with `ball_head_none`, seed 4, constant lr, 21.2 min). 4v4 drill from the same mid starts, 200 episodes:
+
+| Checkpoint | Goals (greedy / sampled) | Passes attempted / completed per game | Shots per game (median) | `no_shot` | Lost ball |
+|---|---|---|---|---|---|
+| full run (start) | 2% / 1% | 1.49 / 1.18 | 0.17 (26.8 m) | 89% | 89% |
+| smoke 5 (end) | 19% / 16% | 0.00 / 0.00 | 0.72 (24.7 m) | 49% | 73% |
+
+- **Goals rose from 2% to 19%** (well outside the ~3-point noise): the policy now dribbles into range and shoots.
+- **Passing disappeared again.** The `ball_head_none` re-initialisation erased the checkpoint's pass choice (each kick ~1.4% where allowed); ball-head entropy rose to 0.23-0.33 but no pass was rediscovered in 350 updates. Dribble-and-shoot was the nearer route to the reward.
+- Audit check 9 (per game, greedy): goal 0.19, `no_shot` -0.3 x 0.49 = -0.15, `pass_done` 0: goals ~57% of the signal. Median shot 24.7 m, close to the 27.2 m line that cancels `no_shot` (junk-shot weak point), but 26% of shots score, so not junk only.
+- The in-training gate (all scenes, 48 episodes) read 0-12.5%, below the separate 4v4 evaluation.
+
+**Smoke 6** `runs/B_4v4/20261208_083418_s5` (300 updates from the full run, mid starts [0.3, 0.6], ball head kept, seed 5, constant lr, 17.5 min). 4v4 drill, mid starts, 200 episodes:
+
+| Checkpoint | Goals (greedy / sampled) | Passes attempted / completed per game | Shots per game (median) | `no_shot` | Lost ball |
+|---|---|---|---|---|---|
+| full run (start) | 2% / 1% | 1.49 / 1.18 | 0.17 (26.8 m) | 89% | 89% |
+| smoke 6 (end) | 0.5% / 0% | 0.90 / 0.42 | 0.37 (26.9 m) | 79% | 89% |
+
+- **Worse than smoke 5 on every count.** Passing survived but degraded (completion 79% -> 47%), and goals stayed at ~0.
+- Shots doubled but sit at a median of 26.9 m, just inside the 27.2 m line that cancels `no_shot` and releases `pass_done`: 74 shots, 1 goal. This is the junk-shot weak point showing.
+- Audit check 9 (per game, greedy): `no_shot` -0.3 x 0.79 = -0.24, `pass_done` 0.35 x 0.09 = +0.03, goal 0.005: **fail**, goals carry ~2% of the signal; the policy is learning to escape `no_shot`, not to score.
+
+**Reward changes (env config, off by default):** `no_shot_range_m` (only a shot struck from within that distance, or one on target from within the shooting range, cancels `no_shot` and releases `pass_done`); `on_target_box_m` (`on_target` pays in full from within that distance, linearly less out to the range, 0 beyond; first-time shots tracked). Audited before use: with `on_target` +0.1 in the box, goal dominance margin 0.2, soft-shot-at-the-keeper break-even p* = 0.09; +0.3 would fail goal dominance.
+
+**Smoke 7** `runs/B_4v4/20261208_102736_s6` (300 updates from smoke 5's checkpoint, mid starts, `no_shot_range_m` 20, ball head kept, seed 6, 16.5 min): 14% goals (greedy, 200 eps, mid starts), no passes, 0.67 shots per game at a median 29.8 m (37% on target), `no_shot` 82%. It kept smoke 5's long shooting. Chained off a smoke test, so not compared with the full run.
+
+**Smoke 8** `runs/B_4v4/20261208_104408_s7` (300 updates from the full run, mid starts, `no_shot_range_m` 20, `on_target_box_m` 16.5 with `on_target` weight 1, ball head kept, seed 7, 17.6 min). 4v4 drill, mid starts, greedy, 200 episodes:
+
+| Checkpoint | Goals | Passes attempted / completed per game | Shots per game (median) | `no_shot` | Lost ball |
+|---|---|---|---|---|---|
+| full run (start) | 2% | 1.49 / 1.18 | 0.17 (26.8 m) | 89% | 89% |
+| smoke 8 (end) | 0% | 1.01 / 0.38 | 0.04 (31.0 m) | 100% | 92% |
+
+- **It stopped shooting.** From mid starts the full run's policy almost never reaches 20 m, so every ending it can reach is worth the same -0.3: the reward is flat and there is nothing to learn from but the chase shaping.
+- Audit check 9: `no_shot` -0.3 x 1.00 per game, every other term ~0: **fail** (no signal toward goals). The tighter rule closed the junk-shot exit but also removed the only reachable gradient; smoke 5 worked because 27.2 m was reachable.
+
+**Progressive midfielding, PM1** `runs/B_4v4/20261208_111226_s8` (300 updates from the full run; start bands `ss_start_x` [[0.6, 0.85, 0.7], [0.3, 0.6, 0.3]] (new: weighted bands); smoke 8's reward; ball head kept; seed 8; 17.3 min). 4v4 drill, greedy, 200 episodes per row:
+
+| Starts | Full run goals | PM1 goals | Completed passes per game (full run -> PM1) | Shots per game (median) full run -> PM1 | Lost ball |
+|---|---|---|---|---|---|
+| near box [0.6, 0.85] | 38% | 27% | 0.23 -> 0.02 | 0.90 (18.9 m) -> 0.77 (19.1 m) | 39% -> 53% |
+| midfield [0.3, 0.6] | 2% | 2% | 1.18 -> 0.10 | 0.17 (26.8 m) -> 0.43 (32.0 m) | 89% -> 80% |
+| 70/30 mix | 28% | 20% | 0.50 -> 0.06 | 0.71 -> 0.72 | 49% -> 62% |
+
+- **Goals fell near the box (38% -> 27%, beyond the ~4.5-point noise of the difference) and stayed at 2% from midfield.** The rule (PM1 >= full run + 5 points on the mix) failed, so PM2 (50/50) did not run.
+- Passing collapsed: completion near the box 92% -> 10%, from midfield 79% -> 20%.
+- **The kick choice became noisy:** ball-head entropy where kicks are allowed rose from 0.07 to 0.54 after update 150 (in evaluation 0.14 -> 0.71); power entropy rose too (-0.69 -> -0.41). Smoke 4 (close only) and smoke 8 (mid only) stayed at ~0.1. Cause not established.
+- From midfield it shoots more but from further out (median 32 m; 27% on target): those shots earn nothing under the 20 m rule.
+
+**PM1b** `runs/B_4v4/20261208_115226_s8`: PM1 with the old 27.2 m `no_shot` rule (`no_shot_range_m` unset), everything else the same (seed 8, 17.9 min). Greedy, 200 episodes:
+
+| Starts | Full run | PM1 (20 m rule) | PM1b (27.2 m rule) |
+|---|---|---|---|
+| near box | 38% | 27% | 37% |
+| midfield | 2% | 2% | 2.5% |
+| 70/30 | 28% | 20% | 25% |
+
+- The 27.2 m rule kept goals level (all within noise); the 20 m rule caused PM1's drop. Ball-head entropy stayed at ~0.1 (PM1: 0.54), so the noisy kick choice came with the 20 m rule too.
+- No gain anywhere, midfield included: from midfield 0.49 shots per game at a median 27.4 m (just inside the line; 12% on target), `no_shot` 76%, completed passes 1.18 -> 0.34. Near the box it no longer passes (0.01 attempted) and shoots at once (0.98 shots, median 19.8 m).
+- Audit check 9 (70/30, per game): goal 0.25, `no_shot` -0.08, `on_target` ~+0.03: goals ~70% of the signal, pass.
+
 ## Possible improvements
 
 *(Item 2, rewarding passing, was tried in run 3 and run 4; neither produced passing. The `pass` term could not have credited a first-time pass: see "Stage B pass reward" above.)*

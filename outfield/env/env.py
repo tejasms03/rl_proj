@@ -87,7 +87,9 @@ class OutfieldEnv:
         self.duties = du.DutyChecker(keeper_check)
         self.reward_terms = rw.RewardTerms(self.config.get("on_target_range_m"),
                                            self.config.get("hurry_tau_s"),
-                                           self.config.get("shaping_gamma"))
+                                           self.config.get("shaping_gamma"),
+                                           self.config.get("no_shot_range_m"),
+                                           self.config.get("on_target_box_m"))
         self._env = None
         self._env_seed = None
 

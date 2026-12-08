@@ -899,6 +899,63 @@ def test_no_shot_on_a_goalless_end_without_a_struck_shot_only():
     assert end([]) == 0.0, "only on the last step"
 
 
+def test_no_shot_range_m_needs_a_close_shot_or_one_on_target():
+    p = present(3)
+
+    def shot(d):
+        return [{"slot": 1, "button": "shot", "event": "left_foot", "dist_m": d}]
+
+    def end(kicks, keeper_gets_it=False, range_m=20.0):
+        t = rw.RewardTerms(no_shot_range_m=range_m)
+        t.reset(raw((0.5, 0.0), owner=0))
+        t(raw((0.6, 0.0), owner=-1), 0, p, 0, False, kicks, NAN)
+        last = raw((0.98, 0.0), owner=1, player=0 if keeper_gets_it else 1)
+        return t(last, 1, p, 0, False, [], NAN, terminal=True)["no_shot"][1]
+
+    assert end(shot(15.0)) == 0.0, "inside 20 m"
+    assert end(shot(25.0)) == 1.0, "a junk shot inside 27.2 m but outside 20 m no longer counts"
+    assert end(shot(25.0), keeper_gets_it=True) == 0.0, "on target (their keeper has it): counts"
+    assert end(shot(26.0), keeper_gets_it=True) == 0.0, "on target within 27.2 m counts"
+    assert end(shot(35.0), keeper_gets_it=True) == 1.0, "a long shot at their keeper doesn't"
+    assert end(shot(25.0), range_m=None) == 0.0, "unset: the old 27.2 m rule"
+    with pytest.raises(ValueError):
+        rw.RewardTerms(no_shot_range_m=0.0)
+
+
+def test_on_target_box_m_is_flat_in_the_box_and_falls_to_the_range():
+    p = present(3)
+
+    def paid(d, event="left_foot", box=16.5):
+        t = rw.RewardTerms(on_target_box_m=box)
+        t.reset(raw((0.5, 0.0), owner=0))
+        t(raw((0.7, 0.0), owner=-1), 0, p, 0, False,
+          [{"slot": 1, "button": "shot", "event": event, "dist_m": d}], NAN)
+        return t(raw((0.98, 0.0), owner=1, player=0), 1, p, 0, False, [], NAN, terminal=True)["on_target"][1]
+
+    assert paid(5.0) == pytest.approx(rw.ON_TARGET)
+    assert paid(16.5) == pytest.approx(rw.ON_TARGET), "flat to the edge of the box"
+    mid = (16.5 + rw.FAR_SHOT_M) / 2
+    assert paid(mid) == pytest.approx(rw.ON_TARGET / 2), "half way to the range: half"
+    assert paid(rw.FAR_SHOT_M) == 0.0 and paid(35.0) == 0.0
+    assert paid(10.0, event="first_time") == pytest.approx(rw.ON_TARGET), "first-time shots count"
+    assert paid(10.0, event="first_time", box=None) == 0.0, "unset: first-time shots untracked, as before"
+    with pytest.raises(ValueError):
+        rw.RewardTerms(on_target_box_m=30.0)
+
+
+def test_no_shot_range_m_also_gates_pass_done():
+    p = present(3)
+    loose = raw((0.72, -0.2), owner=-1)
+    for d, paid in ((25.0, 0.0), (15.0, 1.0)):
+        t = rw.RewardTerms(no_shot_range_m=20.0)
+        t.reset(loose)
+        t(loose, 0, p, 0, False, FT_PASS, NAN)
+        t(raw((0.72, -0.02), owner=0, player=1), 0, p, 0, False, [], NAN)
+        g = t(raw((0.75, 0.0), owner=-1), 0, p, 0, False,
+              [{"slot": 1, "button": "shot", "event": "left_foot", "dist_m": d}], NAN)
+        assert g["pass_done"][1] == paid, d
+
+
 def test_shaping_gamma_replaces_the_potential_terms_gamma():
     p = present(3)
     loose_far, loose_far2 = raw((0.5, 0.0), owner=-1), raw((0.5, 0.0), owner=-1)

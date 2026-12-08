@@ -431,3 +431,22 @@ def test_each_episode_of_an_engine_gets_a_new_engine_seed_and_a_reseed_replays()
         assert env._env.unwrapped._config["game_engine_random_seed"] == 1002, "a reseed starts over"
     finally:
         env.close()
+
+
+def test_start_bands_pick_by_weight():
+    import random
+    rng = random.Random(0)
+    bands = [[0.6, 0.85, 0.7], [0.3, 0.6, 0.3]]
+    xs = [smallsided._draw(bands, rng) for _ in range(4000)]
+    near = sum(x >= 0.6 for x in xs) / len(xs)
+    assert all(0.3 <= x <= 0.85 for x in xs) and 0.67 < near < 0.73
+    assert smallsided._draw([0.3, 0.6], rng) <= 0.6 and smallsided._draw(0.4, rng) == 0.4
+    with pytest.raises(ValueError):
+        smallsided._draw([[0.3, 0.6, 0.0]], rng)
+    env = OutfieldEnv("ss_4v4_attack", seed=1, config={"ss_start_x": [[0.6, 0.85, 1.0], [0.3, 0.4, 0.0]]})
+    try:
+        for seed in (1, 2, 3):
+            env.reset(seed=seed)
+            assert 0.6 <= env.raw_list[0]["ball"][0] <= 0.85, "the bands reach the engine"
+    finally:
+        env.close()

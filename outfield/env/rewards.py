@@ -75,7 +75,11 @@ same number for every present player and are never scaled by team size.
                         scaled by max(0, 1 - d / range), d = metres from the ball to the
                         centre of their goal when the shot leaves the foot: nothing from
                         the range or beyond, rising linearly to the full +0.1 at the goal.
-                        Unset (the default): every shot on target pays the full +0.1. A shot stops
+                        Unset (the default): every shot on target pays the full +0.1. With
+                        on_target_box_m set (env config key) the payment is flat inside the box
+                        instead: the full +0.1 from within on_target_box_m, falling linearly to 0
+                        at on_target_range_m (FAR_SHOT_M when unset), measured from the shooter as
+                        no_shot does; first-time shots are then tracked too. A shot stops
                         counting once one of ours has the ball again, play stops for
                         anything but a corner, or SHOT_FLIGHT_S have passed.
     out           team  -0.05 on the last step of an episode that a drill ends because the
@@ -162,7 +166,11 @@ older `pass` term needs both owners, so it saw none of those passes.
                         limit) that ends without a goal and without one struck shot of ours
                         (shot / curl shot / chip, "left_foot" or "first_time"; on target or not)
                         taken from within FAR_SHOT_M (or on_target_range_m when set) of the centre
-                        of their goal: a long shot doesn't avoid it
+                        of their goal: a long shot doesn't avoid it. With no_shot_range_m set (env
+                        config key), only a struck shot from within that distance, or a shot
+                        that goes on target from within FAR_SHOT_M (or on_target_range_m), avoids
+                        it; the same shot releases pass_done (so a junk shot just inside the line,
+                        or a soft long shot at their keeper, pays nothing)
 
 Which "who has the ball": checkpoint uses the raw owner (as upstream);
 progression and turnover use the 1 s possession memory, so a dribble's
@@ -297,12 +305,26 @@ class RewardTerms:
     """Per-episode state lives here; reset() at every episode start."""
 
     def __init__(self, on_target_range_m: float | None = None, hurry_tau_s: float | None = None,
-                 shaping_gamma: float | None = None):
+                 shaping_gamma: float | None = None, no_shot_range_m: float | None = None,
+                 on_target_box_m: float | None = None):
         """on_target_range_m: None pays every shot on target in full; a distance in metres
         scales the payment by how close to their goal the shot was taken (see on_target).
         hurry_tau_s: the time constant of the hurry cost in seconds (None: HURRY_TAU_S).
         shaping_gamma: the gamma of the potential-based terms (chase, approach, duty_pot); must
-        equal the trainer's ppo.gamma to keep them policy-invariant (None: their 0.99)."""
+        equal the trainer's ppo.gamma to keep them policy-invariant (None: their 0.99).
+        no_shot_range_m: None lets any struck shot within the shooting range cancel no_shot and
+        release pass_done; a distance needs a shot from within it or one that goes on target
+        from within the shooting range.
+        on_target_box_m: None keeps on_target's scaling; a distance pays it in full within that
+        distance and linearly less out to the shooting range, and tracks first-time shots."""
+        if on_target_box_m is not None:
+            box, reach = float(on_target_box_m), float(on_target_range_m or FAR_SHOT_M)
+            if not 0.0 < box < reach:
+                raise ValueError(f"on_target_box_m must be in (0, {reach}), got {on_target_box_m}")
+        self.on_target_box_m = None if on_target_box_m is None else float(on_target_box_m)
+        if no_shot_range_m is not None and not float(no_shot_range_m) > 0.0:
+            raise ValueError(f"no_shot_range_m must be positive, got {no_shot_range_m}")
+        self.no_shot_range_m = None if no_shot_range_m is None else float(no_shot_range_m)
         if shaping_gamma is not None and not 0.0 < float(shaping_gamma) <= 1.0:
             raise ValueError(f"shaping_gamma must be in (0, 1], got {shaping_gamma}")
         g = None if shaping_gamma is None else float(shaping_gamma)
@@ -357,6 +379,7 @@ class RewardTerms:
         self.pd = {"attempted": 0, "completed": 0, "failed": 0, "first_time_received": 0}
         self.shot_struck = False    # no_shot: a struck shot of ours in range this episode
         self.last_shot_m = None     # far_goal: the shooter's distance at our last struck shot
+        self.ot_shot_m = None       # the shooter's distance at the shot on_target is tracking
         self.pd_pending = 0         # pass_done: completed passes not paid yet
         self.pd_paid = 0            # pass_done: completed passes paid this episode
 
@@ -437,11 +460,13 @@ class RewardTerms:
             self.prev_team = memory_team
         self.prev_ball_x = ball_x if open_play else None
 
+        tracked = ("left_foot",) if self.on_target_box_m is None else STRUCK
         for e in kicks:
-            if e["event"] == "left_foot" and e["button"] in SHOT_BUTTONS:
+            if e["event"] in tracked and e["button"] in SHOT_BUTTONS:
                 team["shot_quality"] += SHOT_SCALE * xg(ball_x, -float(raw["ball"][1]) * Y_M)
                 self.shot_steps = 0
-                self.shot_scale = self._shot_scale(raw)
+                self.ot_shot_m = self._shooter_m(raw, e)
+                self.shot_scale = self._shot_scale(raw, self.ot_shot_m)
                 self.shots["attempted"] += 1
             if e["event"] == "left_foot" and e["button"] in PASS_BUTTONS:
                 if self.pass_from is not None:   # a second pass before the first landed
@@ -460,13 +485,14 @@ class RewardTerms:
                 self._settle_pass(team, False)
 
         # On target: our shot in flight goes in, reaches their keeper or is saved behind.
-        saved_behind = saved = False
+        saved_behind = saved = went_on_target = False
         if self.shot_steps is not None:
             self.shot_steps += 1
             saved_behind = delta == 0 and int(raw["game_mode"]) == CORNER
             if delta > 0 or owner == (1, 0) or saved_behind:
                 saved = delta == 0 and owner == (1, 0)
                 self.shots["on_target"] += 1
+                went_on_target = True
                 if self.shots["on_target"] <= ON_TARGET_PAID_MAX:
                     team["on_target"] = ON_TARGET * self.shot_scale
                 self.shot_steps = None
@@ -480,11 +506,16 @@ class RewardTerms:
         # the ball's when absent).
         near = FAR_SHOT_M if self.on_target_range_m is None else self.on_target_range_m
         ball_d = math.hypot(X_M - float(raw["ball"][0]) * X_M, float(raw["ball"][1]) * Y_M)
+        # A shot that counts as an attempt (cancels no_shot, releases pass_done): struck from
+        # within no_shot_range_m or going on target when that is set; otherwise within near.
+        real = self.no_shot_range_m
         in_range = False
         for e in kicks:
             if e["event"] in STRUCK and e["button"] in SHOT_BUTTONS:
                 self.last_shot_m = float(e.get("dist_m", ball_d))
-                in_range |= self.last_shot_m <= near
+                in_range |= self.last_shot_m <= (near if real is None else real)
+        if real is not None:
+            in_range |= went_on_target and self.ot_shot_m is not None and self.ot_shot_m <= near
         self.shot_struck |= in_range
 
         # pass_done is paid when the attack gets a shot in range or scores; held until then.
@@ -694,9 +725,21 @@ class RewardTerms:
             self.pd["failed"] += 1
         self.pd_from = None
 
-    def _shot_scale(self, raw) -> float:
-        """1 without a range; else max(0, 1 - d / range), d = metres from the ball to the
-        centre of their goal."""
+    @staticmethod
+    def _shooter_m(raw, e: dict) -> float:
+        """The shooter's distance to the centre of their goal (the env's dist_m; the ball's when absent)."""
+        if "dist_m" in e:
+            return float(e["dist_m"])
+        return math.hypot(X_M - float(raw["ball"][0]) * X_M, float(raw["ball"][1]) * Y_M)
+
+    def _shot_scale(self, raw, d_shooter: float | None = None) -> float:
+        """With on_target_box_m: 1 within the box distance, linear to 0 at the range (FAR_SHOT_M
+        when unset), d = the shooter's distance. Else 1 without a range, or max(0, 1 - d / range)
+        with d = metres from the ball to the centre of their goal."""
+        if self.on_target_box_m is not None:
+            reach = self.on_target_range_m or FAR_SHOT_M
+            d = d_shooter if d_shooter is not None else self._shooter_m(raw, {})
+            return min(1.0, max(0.0, (reach - d) / (reach - self.on_target_box_m)))
         if self.on_target_range_m is None:
             return 1.0
         d = math.hypot(X_M - float(raw["ball"][0]) * X_M, float(raw["ball"][1]) * Y_M)

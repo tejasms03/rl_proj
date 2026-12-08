@@ -27,7 +27,9 @@ left team. Options through the env config (OutfieldEnv(config={...})):
     ss_offsides     True / False, overrides the mode's default
     ss_jitter       starting-spot jitter in pitch units (default 0.02)
     ss_start_x      attack mode: where the ball starts, x in pitch units (0 halfway, 1 their
-                    goal line). A number, or [lo, hi] for a uniform draw per episode. The
+                    goal line). A number, or [lo, hi] for a uniform draw per episode, or bands
+                    [[lo, hi, weight], ...]: a band picked by weight, then a uniform draw in it
+                    (e.g. [[0.6, 0.85, 0.7], [0.3, 0.6, 0.3]]: 70% near the box). The
                     layout is squeezed into the space left (attackers behind the ball,
                     defenders between it and their goal); the starter keeps his ~1 m gap
                     to the ball (closer, even the game's AI dithers). Default -0.02, as before.
@@ -161,7 +163,12 @@ def _squeeze(start: float):
 
 
 def _draw(value, rng) -> float:
-    """A number, or [lo, hi] for a uniform draw."""
+    """A number, [lo, hi] for a uniform draw, or bands [[lo, hi, weight], ...] picked by weight."""
+    if isinstance(value, (list, tuple)) and value and isinstance(value[0], (list, tuple)):
+        if any(len(b) != 3 or float(b[2]) < 0 for b in value) or not sum(float(b[2]) for b in value) > 0:
+            raise ValueError(f"start bands must be [[lo, hi, weight >= 0], ...] with a positive total, got {value}")
+        lo, hi, _ = rng.choices(value, weights=[float(b[2]) for b in value])[0]
+        return rng.uniform(float(lo), float(hi))
     if isinstance(value, (list, tuple)):
         return rng.uniform(float(value[0]), float(value[1]))
     return float(value)
@@ -216,9 +223,7 @@ def _build(n: int, m: int, mode: str):
             config.end_episode_on_score = True
             config.end_episode_on_out_of_play = True
             config.end_episode_on_possession_change = True
-            start = _option(builder, "ss_start_x", BALL_X)
-            if isinstance(start, (list, tuple)):
-                start = rng.uniform(float(start[0]), float(start[1]))
+            start = _draw(_option(builder, "ss_start_x", BALL_X), rng)
             fit = _squeeze(float(start))
             start_y = _option(builder, "ss_start_y", 0.0)
             if isinstance(start_y, (list, tuple)):
