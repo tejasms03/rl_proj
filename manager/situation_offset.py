@@ -7,8 +7,9 @@ ball at x > 0, open play. Arms (set_position_offset, attack offsets only): none;
 attack (0, 0)); attacking (LB 3, (15, 0)); inverted (LB 3, (5, -10)); deep striker (CF slot 2,
 (-15, 0)). Measure: the player's mean position over 3-10 s after the trigger (from when he could
 have arrived), only while we keep the ball (stop when they own it or at a restart). Positions in
-metres; the LB's "outward" = toward his own touchline = -y in the raw frame (LB and LM on the
-negative-y side, left_team_roles on seed 7300). Moves = arm - none on the same snapshot; the
+metres; the LB's "outward" = toward his own (left) touchline, whose side is taken in each trace
+from our LM (slot 10) and RM (slot 1): sign of their mean y difference (diagnostic, seed 7690:
+LM +17 m, RM -23 m; a fixed sign failed). Moves = arm - none on the same snapshot; the
 profile table (ordered spot, distance to it) is appended to summary.md.
 """
 import json
@@ -20,7 +21,7 @@ from manager import situation_replay as sr
 
 MY = 34.0 / 0.42
 LB, CF = 3, 2
-OUT_SIGN = {LB: -1.0, CF: 0.0}        # outward = -y for the LB; no dy for the CF
+LM, RM = 10, 1
 PROFILES = {                          # arm: (slot, (dx, dy) attack offset)
     "home": (LB, (0.0, 0.0)),
     "attacking": (LB, (15.0, 0.0)),
@@ -61,19 +62,21 @@ def trigger(o, prev):
 
 def measure(trace, slot):
     xs = {LB: [], CF: []}
-    ys = {LB: [], CF: []}
+    ys = {LB: [], CF: [], LM: [], RM: []}
     for k, o in enumerate(trace):
         if k > 0 and (o["mode"] != 0 or o["team"] == 1):
             break
         if START <= k <= END:
             for s in (LB, CF):
                 xs[s].append(o["left"][s][0] * sr.MX)
+            for s in (LB, CF, LM, RM):
                 ys[s].append(o["left"][s][1] * MY)
     n = len(xs[LB])
     if n == 0:
         return {"lb_x_m": None, "lb_out_m": None, "cf_x_m": None, "steps": 0}
-    return {"lb_x_m": float(np.mean(xs[LB])), "lb_out_m": float(np.mean(ys[LB]) * OUT_SIGN[LB]),
-            "cf_x_m": float(np.mean(xs[CF])), "steps": n}
+    left_side = 1.0 if np.mean(ys[LM]) >= np.mean(ys[RM]) else -1.0
+    return {"lb_x_m": float(np.mean(xs[LB])), "lb_out_m": float(np.mean(ys[LB]) * left_side),
+            "cf_x_m": float(np.mean(xs[CF])), "left_side": left_side, "steps": n}
 
 
 def _arm(profile):
