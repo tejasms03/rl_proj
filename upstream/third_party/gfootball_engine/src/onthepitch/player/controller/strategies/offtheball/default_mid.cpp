@@ -30,6 +30,10 @@ void DefaultMidfieldStrategy::RequestInput(ElizaController *controller,
   bool offensiveComponents = true;
   bool defensiveComponents = true;
   bool laziness = true;
+  // rl_project (2026-12-08): a player with a marking order from Python runs to his man at full
+  // effort and is not pulled onto the offside line (no order = upstream).
+  bool ordered_marker = controller->GetTeam()->GetController()->HasMarkingOverride(
+      static_cast<Player*>(controller->GetPlayer()));
 
   Vector3 desiredPosition_static = controller->GetTeam()->GetController()->GetAdaptedFormationPosition(static_cast<Player*>(controller->GetPlayer()), false);
   Vector3 desiredPosition_dynamic = controller->GetTeam()->GetController()->GetAdaptedFormationPosition(static_cast<Player*>(controller->GetPlayer()), true);
@@ -68,14 +72,14 @@ void DefaultMidfieldStrategy::RequestInput(ElizaController *controller,
             0.7f));
 
     // offside trap (used to be applied before AddDefensiveComponent)
-    controller->GetTeam()->GetController()->ApplyOffsideTrap(desiredPosition);
+    if (!ordered_marker) controller->GetTeam()->GetController()->ApplyOffsideTrap(desiredPosition);
   }
 
   direction = (desiredPosition - controller->GetPlayer()->GetPosition()).GetNormalized(controller->GetPlayer()->GetDirectionVec());
   float desiredVelocity = (desiredPosition - controller->GetPlayer()->GetPosition()).GetLength() * distanceToVelocityMultiplier;
 
   // laziness
-  if (laziness) desiredVelocity = controller->GetLazyVelocity(desiredVelocity);
+  if (laziness && !ordered_marker) desiredVelocity = controller->GetLazyVelocity(desiredVelocity);
 
   desiredVelocity = clamp(desiredVelocity, 0, sprintVelocity);
 

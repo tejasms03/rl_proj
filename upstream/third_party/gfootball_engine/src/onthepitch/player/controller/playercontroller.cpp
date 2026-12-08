@@ -122,6 +122,7 @@ void PlayerController::AddDefensiveComponent(Vector3 &desiredPosition,
       if (!forcedOpp && team->GetController()->HasMarkingOverride(CastPlayer())) {
         Vector3 tight = oppPos + (goalPos - oppPos).GetNormalized(0) * 1.5f;
         float theirBall = 1.0f - clamp(GetFadingTeamPossessionAmount() - 0.5f, 0.0f, 1.0f);
+        if (match->GetTeam(abs(team->GetID() - 1))->HasPossession()) theirBall = 1.0f;  // they have it now
         desiredPosition = desiredPosition * (1.0f - theirBall) + tight * theirBall;
         return;
       }
