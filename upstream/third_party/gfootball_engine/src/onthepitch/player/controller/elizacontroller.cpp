@@ -1011,8 +1011,11 @@ void ElizaController::GetOnTheBallCommands(
         float passingOddsHigh  = _GetPassingOdds(mates[i], e_FunctionType_HighPass,  opponentPlayerImages);
         noHighPassPenalty = team->GetController()->CrossMode(CastPlayer(), mates[i]);  // rl_project
         if (noHighPassPenalty) {
+          crossRace = team->GetController()->CrossRace();
+          crossMatePos = mates[i]->GetPosition();
           passingOddsHigh = _GetPassingOdds(mates[i], e_FunctionType_HighPass, opponentPlayerImages);
           noHighPassPenalty = false;
+          crossRace = false;
         }
         if (team->GetController()->GetOnBallStyle(CastPlayer()) == 2 &&  // rl_project ball-player
             passingOddsShort >= 0.6f * std::max(passingOddsLong, passingOddsHigh)) {
@@ -1267,6 +1270,18 @@ float ElizaController::_GetPassingOdds(
 
     if (u >= 0.0f && u <= 1.0f + 0.2f) {
       DO_VALIDATION;  // opp is dangerous in the first place
+      // rl_project (2026-12-08, cross v2): a cross from the overlapping full-back to a man in the box.
+      // Upstream counts every defender near the landing spot in full plus 2.5 s for trapping, so
+      // with defenders in the box the odds were ~0.002 whatever the penalty (CROSSLOG, 1,071
+      // candidates, ops/diag/evidence/overlap_fin2_crosslog.txt). Instead: in the landing half of
+      // the flight, a defender is a danger only if he is nearer the landing spot than our man.
+      if (crossRace && passType == e_FunctionType_HighPass && u > 0.5f) {
+        float oppToSpot = (oppPos - target).Get2D().GetLength();
+        float mateToSpot = (crossMatePos - target).Get2D().GetLength();
+        if (oppToSpot > mateToSpot + 1.0f) continue;          // our man gets there first
+        danger += secondScale;                               // he wins the header
+        continue;
+      }
       if ((passType == e_FunctionType_HighPass && (u < 0.2f || u > 0.65f)) ||
           passType != e_FunctionType_HighPass) {
         DO_VALIDATION;

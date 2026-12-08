@@ -132,6 +132,8 @@ class TeamAIController {
     bool SetOverlapFinish(int box_runner, bool cross);
     bool BoxRunTarget(Player *player, Vector3 &target);
     bool CrossMode(Player *passer, Player *mate);
+    bool CrossRace() const { return overlapCrossRace; }  // rl_project: cross v2
+    bool SetOverlapCrossRace(bool on) { overlapCrossRace = on; return true; }
     void SetPressSlide(bool on) { pressSlide = on; }  // rl_project
     bool PressSlide() { return pressSlide; }  // rl_project: back line holds and shifts while pressing
     // Step out: if their carrier is in front of this player and within range_m, he engages
@@ -198,6 +200,7 @@ class TeamAIController {
     float overlapHold_s = 0.0f;
     int overlapBoxRunner = -1;       // rl_project: overlap round 3
     bool overlapCross = false;
+    bool overlapCrossRace = false;   // rl_project: cross v2 (race to the landing spot)
     int counterLastPoss = -1;                   // rl_project: 0 us, 1 them, -1 unknown    // rl_project: press chaser may commit to a slide   // rl_project: 0 = off; else lateral shift toward the carrier
     bool PressBackLine(Player *player);
     std::map<Player *, float> stepOutRange;  // rl_project

@@ -56,6 +56,8 @@ class ElizaController : public PlayerController {
     void _AddPass(std::vector<PlayerCommand> &commandQueue, Player *target, e_FunctionType passType);
     void _AddPanicPass(std::vector<PlayerCommand> &commandQueue);
     bool noHighPassPenalty = false;  // rl_project: overlap cross (TeamAIController::CrossMode)
+    bool crossRace = false;          // rl_project: cross v2, judge landing-zone defenders by the race
+    Vector3 crossMatePos;            // rl_project: where our man in the box is (cross v2)
     float _GetPassingOdds(Player *targetPlayer, e_FunctionType passType, const std::vector<PlayerImagePosition> &opponentPlayerImages, float ballVelocityMultiplier = 1.0f);
     float _GetPassingOdds(const Vector3 &target, e_FunctionType passType, const std::vector<PlayerImagePosition> &opponentPlayerImages, float ballVelocityMultiplier = 1.0f);
     void _AddCelebration(std::vector<PlayerCommand> &commandQueue);

@@ -182,10 +182,10 @@ class GameEnv_Python : public GameEnv {
   }
 
   // rl_project (2026-12-08, overlap round 3): see TeamAIController::SetOverlapFinish.
-  bool set_overlap_finish_python(bool left_team, int box_runner, bool cross) {
+  bool set_overlap_finish_python(bool left_team, int box_runner, bool cross, bool cross_race) {
     ContextHolder c(this);
-    return GetGameTask()->GetMatch()->GetTeam(left_team ? 0 : 1)->GetController()
-        ->SetOverlapFinish(box_runner, cross);
+    TeamAIController *tc = GetGameTask()->GetMatch()->GetTeam(left_team ? 0 : 1)->GetController();
+    return tc->SetOverlapFinish(box_runner, cross) && tc->SetOverlapCrossRace(cross_race);
   }
 
   bool set_overlap_python(bool left_team, int full_back, int winger) {
