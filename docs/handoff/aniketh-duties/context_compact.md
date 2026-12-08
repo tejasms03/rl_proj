@@ -1,13 +1,8 @@
 # Context (paste this as the first message of a fresh chat)
 
-> **Update 2026-12-08 11:40: counter runs (section A, plan phase 2) were built on Tejas's machine**
-> (`set_counter(side, player, window_s)` on `attack-run`, inert check passed; situation check running
-> there, `runs/situations/counter`). **Skip them.** Your jobs: (B) overlapping full-back and (C) the
-> position-offset test. Counter runs stay on Tejas's machine.
-
 
 **Repo / branch.** Tejas's football RL project; branch from `origin/attack-run`. Work on your own
-branches: `duty-counter`, `duty-overlap`, `lever-offset`. Your seeds: 7000-7999.
+branches: `duty-overlap`, then `lever-offset`. Your seeds: 7300-7999.
 
 **Project in three lines.** Patched Google Research Football, 11 v 11, players run by the game's
 own AI; a manager AI picks tactics. To give it real playstyles we add per-player duties to the C++
@@ -15,24 +10,23 @@ engine (`upstream/third_party/gfootball_engine/`), callable as `env.unwrapped.<c
 Every duty: off by default and inert when off; tested on the same game moment with and without it
 (`manager/situation_replay.py`), then in whole matches.
 
-**Why this job exists.** The named runner works (`runs/attack_run`: winger in behind 5.7% -> 18.1%,
-+0.124 ± 0.028, 29 pairs), but the engine only lets him run in settled possession, so nobody runs
-right after we win the ball. And `set_position_offset` was never tested; when we tested marking,
-three engine rules pulled the player back.
+**Why this job exists.** Real playstyles need full-backs that overlap, and `set_position_offset`
+(where a player stands, separately in attack and defence) was never tested; when we tested marking,
+three engine rules pulled the player back, so expect the same.
 
 **The job.**
-1. Counter runs: new `set_counter(side, player, window_s)`: listed players sprint in behind for
-   window_s after we win the ball (actual possession, not the engine's estimate).
-2. Overlapping full-back: new `set_overlap(side, full_back, winger)`.
-3. Test `set_position_offset(side, player, attack=(dx, dy), defend=(dx, dy))` with full-back
-   profiles (home, attacking 15 m, inverted) and a deep striker; fix the engine if he does not go.
-Each: situation replay with a pass mark written and frozen first, then whole matches
+1. Overlapping full-back: new `set_overlap(side, full_back, winger)`: when that winger has the ball
+   in their half, the full-back sprints past him on the outside; back when we lose it. Closest
+   example in the engine: `set_counter` (movement override in default_def/mid/off.cpp).
+2. Test `set_position_offset(side, player, attack=(dx, dy), defend=(dx, dy))` with left-back
+   profiles (stays home = control, attacking 15 m, inverted 10 m) and a deep striker; fix the engine
+   if he does not go there.
+Each: situation replay with a pass mark written and frozen first; overlap also whole matches
 (copy `manager/press_noslide_check.py`).
 
-**Pass marks (proposals, Tejas's call).** Counter: our xG in 10 s up by > 2.5 SE; overlap:
-full-back ahead of the ball in 3 s up by > 2.5 SE; offset: position moves by > 2.5 SE and ends
-within 3 m (stays-home profile must not move: the control). Whole matches: shots against not up by
-> 2 SE.
+**Pass marks (proposals, Tejas's call).** Overlap: full-back ahead of the ball in 3 s up by
+> 2.5 SE; whole matches: shots against not up by > 2 SE. Offset: position moves by > 2.5 SE and
+ends within 3 m (stays-home must not move: the control).
 
 **Oversights (all in brief.md section 3).**
 1. Wrap env methods once per process; per-match wrapping stacked every arm's duties (happened).

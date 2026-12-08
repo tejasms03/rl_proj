@@ -1,9 +1,4 @@
-# Brief: three player duties in the football engine (for Aniketh)
-
-> **Update 2026-12-08 11:40: counter runs (section A, plan phase 2) were built on Tejas's machine**
-> (`set_counter(side, player, window_s)` on `attack-run`, inert check passed; situation check running
-> there, `runs/situations/counter`). **Skip them.** Your jobs: (B) overlapping full-back and (C) the
-> position-offset test. Counter runs stay on Tejas's machine.
+# Brief: overlapping full-back and position-offset test (for Aniketh)
 
 
 Written 2026-12-08 on Tejas's machine, branch `attack-run`. You (and your Claude) have none of the
@@ -17,14 +12,13 @@ do not substitute something that looks similar.
 
 Our manager AI picks tactics for a Google Research Football team whose players are run by the
 game's own AI. To give the manager real playstyles we add **per-player duties** to the C++ game
-engine ("this player marks that one", "this player makes the runs"). Three duties are yours:
-(A) **counter runs**: listed players sprint in behind the moment we win the ball;
-(B) **overlapping full-back**: a full-back runs past his winger on the outside when the winger has
-the ball in their half; (C) **position-offset test**: a lever that already exists
+engine ("this player marks that one", "this player makes the runs"). Two jobs are yours:
+(A) **overlapping full-back**: build a new lever so a full-back runs past his winger on the outside
+when the winger has the ball in their half; (B) **position-offset test**: a lever that already exists
 (`set_position_offset`) has never been tested; test it with full-back profiles and fix the engine
-if players do not go where they are told. For each: build (A, B), prove the player does the job
-(situation replay, pass mark written first), then prove it does not cost us in whole matches.
-**Done** = for each duty, a committed `summary.md` with a verdict against a pass mark that was
+if players do not go where they are told. For each: prove the player does the job (situation
+replay, pass mark written first), then (for A) prove it does not cost us in whole matches.
+**Done** = for each job, a committed `summary.md` with a verdict against a pass mark that was
 committed before the run. **A clear FAIL with a diagnosis is a valid result**: several duties failed
 first time here and the failure told us what to fix.
 
@@ -43,18 +37,16 @@ observation slot number (`ObservationOrder(team, ours)` maps slot -> `Player*`).
 read end to end:
 - `SetRunnerOverride` (`set_runner`): teamAIcontroller.cpp, the block under
   `// trigger attacking runs` (about line 224) and `ApplyAttackingRun` (about line 1229).
+- `SetCounter` / `CounterTarget` (`set_counter`): the closest example to an overlap run: a movement
+  override at the end of `default_def.cpp`, `default_mid.cpp`, `default_off.cpp` (search
+  `counter run`). It works (runners +6.3 ± 0.5 m further forward in 4 s,
+  `runs/situations/counter`), but runners beyond the last defender drew more free kicks
+  (+7.5 ± 1.9 points), probably offside: keep the overlapping full-back onside until the pass.
 - `SetStepOut` / `StepsOut` and `SetPress` / `PressRank` / `PressActive` (about lines 1386-1470),
   used in `src/onthepitch/player/controller/elizacontroller.cpp` (search `PressRank`).
 - `SetPositionOffset` (about line 1377) and where it is applied (about line 509, inside
   `GetAdaptedFormationPosition`).
 - Bindings: `ai.cpp`, functions `set_press_python`, `set_step_out_python`, and the `.def(...)` list.
-
-**Why counter runs are needed (measured).** The named runner works: `runs/attack_run/summary.md`
-(29 pairs): left winger (slot 10) level with or beyond their last defender 5.7% -> 18.1% of our
-possession (+0.124 ± 0.028), xG for +0.26 ± 0.14 per match. But the engine only starts a run every
-500 ms, only when it thinks we have *settled* possession (`match->GetBestPossessionTeam() == team`,
-teamAIcontroller.cpp about line 231), and only if a distance and defender-density rating passes.
-So nobody runs in the first seconds after a turnover, the best moment for a counter.
 
 **Why the position-offset test is needed.** `set_position_offset(side, player, attack=(dx, dy),
 defend=(dx, dy))` exists and is inert when unused, but nobody has checked a player actually stands
@@ -78,41 +70,10 @@ trusting this.
 ## 2. Exactly what to build
 
 Set up first: `docs/PARALLEL_PLAN.md`, section "Building the engine on a new machine". Your seed
-range is **7000-7999** (nobody else uses it). Branch from `origin/attack-run`:
-`duty-counter`, then `duty-overlap`, `lever-offset` (one branch per duty, so each merges alone).
+range is **7300-7999** (7001-7040 were used on Tejas's machine). Branch from `origin/attack-run`:
+`duty-overlap`, then `lever-offset` (one branch per job, so each merges alone).
 
-### A. Counter runs (`duty-counter`)
-
-C++ (`TeamAIController`):
-- `bool SetCounter(int player, float window_s)`: player = our slot; window_s <= 0 removes him;
-  player = -1 clears all. Store `std::map<Player*, float> counterWindow`.
-- Detect "we just won the ball in open play" from **actual** possession (`team->HasPossession()`
-  this step and not the previous step, `match->IsInPlay()`, not `match->IsInSetPiece()`), and
-  record the time. Do **not** gate on `GetBestPossessionTeam()` (see oversight 3.4).
-- For `window_s` after that moment, a listed player gets a run target in behind their last
-  defender, on the side away from the ball carrier, and sprints (the runner's movement is read in
-  `src/onthepitch/player/controller/strategies/offtheball/default_mid.cpp` about line 53, via
-  `GetAttackingRunPlayer()`; `match.cpp` about line 926 exposes it in the observation).
-- Python: `FootballEnvCore.set_counter(left_team, player, window_s)` and
-  `FootballEnv.set_counter(side, player, window_s)`, same style as `set_step_out`.
-
-Test 1, situation replay (`manager/situation_counter.py`, registering into
-`manager.situation_replay.SITUATIONS` like `manager/situation_press.py` does):
-- trigger: we win the ball in open play in our half (team 0 owns the ball, did not the step
-  before, `game_mode` 0, ball x < 0); arms: none vs counter (slots 1, 2, 10, window 4 s);
-  `_clear` must also call `set_counter("left", -1, 0)`.
-- measures over 10 s: players level with or beyond their last defender at 4 s; our shots; our xG
-  (the project's xG table: `AIManagerEnv` loads it as `self.xg = Table.load(XG_TABLE)` in
-  `manager/ai_env.py` and scores a shot with `self.xg(x_m, y_m)` in `_track`; or count shots and
-  say so); ball lost within 10 s.
-- run: `PYTHONPATH=<your shim>:upstream:. nice -n 19 python -m manager.situation_counter
-  counter --seeds 7001-7040 --jobs 4`. Output `runs/situations/counter/` (`situations.jsonl`,
-  `summary.md`); it resumes from the jsonl.
-
-Test 2, whole matches (`manager/counter_check.py`, a copy of `manager/press_noslide_check.py`):
-arms off / counter, seeds 7101-7228, every arm played. Output `runs/counter/`.
-
-### B. Overlapping full-back (`duty-overlap`)
+### A. Overlapping full-back (`duty-overlap`)
 
 - `bool SetOverlap(int full_back, int winger)`: when that winger has the ball in the opponent's
   half, the full-back's target is beyond the ball on the outside (near the touchline), sprinting;
@@ -122,7 +83,7 @@ arms off / counter, seeds 7101-7228, every arm played. Output `runs/counter/`.
   slot 10; separately RB 6 with RM 1). Measures: full-back ahead of the ball within 3 s, passes to
   the full-back, crosses, our xG in 10 s. Seeds 7301-7340. Whole matches: seeds 7401-7528.
 
-### C. Position-offset test (`lever-offset`)
+### B. Position-offset test (`lever-offset`)
 
 No new lever. Profiles on one full-back (LB slot 3), all `set_position_offset`:
 stays home `attack=(0, 0)`; attacking `attack=(15, 0)`; inverted `attack=(5, -10)` (dy < 0 =
@@ -222,9 +183,6 @@ Tejas's machine and stalled a run for 3 hours).
 
 ## 4. Pass marks (proposals: Tejas's call; write the final ones into PREREGISTERED.md first)
 
-- Counter, situation: our xG within 10 s, counter - none, higher by more than 2.5 SE. Control:
-  players level with their last defender at 4 s must rise (if it does not, the duty never ran).
-- Counter, whole matches: shots against, counter - off, not higher by more than 2 SE.
 - Overlap, situation: full-back ahead of the ball within 3 s, higher by more than 2.5 SE; whole
   matches: shots against not higher by more than 2 SE.
 - Offset, situation: per profile, the player's mean position moves toward the ordered spot by more
@@ -246,6 +204,6 @@ Log your own entries in the team log as `CLAUDE.md` describes.
 
 Tejas's machine merges your branches into `attack-run`, re-runs the inert check, then uses your
 levers in the style re-test and the "how to beat each style" table. So the **Python signatures**
-(`set_counter(side, player, window_s)`, `set_overlap(side, full_back, winger)`) and "off by default,
+(`set_overlap(side, full_back, winger)`) and "off by default,
 inert when off" must not drift. Keep your C++ changes inside new functions and short, clearly
 marked (`// rl_project (date): ...`) additions so the merge with other branches stays clean.
