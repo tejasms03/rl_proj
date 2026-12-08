@@ -1,11 +1,11 @@
-# Stall-breaker check: result
+# Freeze re-check with pressing and stepping out on: result ("breaker" = duties)
 
 Pass mark: `PREREGISTERED.md` (hash in `frozen.sha256`). Mean ± SE over matches.
 
 A. Known frozen seeds with the breaker on, still frozen: none (of [4104, 4106, 4209, 4223, 4306, 4349, 4357, 4447])
 B. 64 paired seeds: frozen with the breaker off 4 [5201, 5221, 5229, 5230]; on 2 [5206, 5261]
 
-**FAIL 🔴** (pass: no freeze in A and none in B with the breaker on)
+**PASS 🟢** against the pre-registered mark (freezes with duties on in B (2) no more than off (4), and at most 1 of the 8 in A (0)). The line the tool printed, FAIL on "none in B with the breaker on", is the old stall-breaker rule from manager/stall_check.py, not this check's pass mark.
 
 | | breaker off | breaker on | on - off |
 |---|---|---|---|
