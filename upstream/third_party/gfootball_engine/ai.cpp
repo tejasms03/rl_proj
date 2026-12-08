@@ -180,6 +180,19 @@ class GameEnv_Python : public GameEnv {
         ->SetCounter(player, window_s);
   }
 
+  // rl_project (2026-12-08): sweeper keeper, see TeamAIController::SetSweeper.
+  bool set_sweeper_python(bool left_team, bool on, float margin_s) {
+    ContextHolder c(this);
+    return GetGameTask()->GetMatch()->GetTeam(left_team ? 0 : 1)->GetController()
+        ->SetSweeper(on, margin_s);
+  }
+
+  int get_sweeper_sweeps_python(bool left_team) {
+    ContextHolder c(this);
+    return GetGameTask()->GetMatch()->GetTeam(left_team ? 0 : 1)->GetController()
+        ->GetSweeperSweeps();
+  }
+
   bool set_step_out_python(bool left_team, int player, float range_m) {
     ContextHolder c(this);
     return GetGameTask()->GetMatch()->GetTeam(left_team ? 0 : 1)->GetController()
@@ -290,6 +303,8 @@ BOOST_PYTHON_MODULE(_gameplayfootball) {
       .def("set_press", &GameEnv_Python::set_press_python)
       .def("set_on_ball_style", &GameEnv_Python::set_on_ball_style_python)
       .def("set_step_out", &GameEnv_Python::set_step_out_python)
+      .def("set_sweeper", &GameEnv_Python::set_sweeper_python)
+      .def("get_sweeper_sweeps", &GameEnv_Python::get_sweeper_sweeps_python)
       .def("set_press_cover", &GameEnv_Python::set_press_cover_python)
       .def("set_press_window", &GameEnv_Python::set_press_window_python)
       .def("set_press_slide", &GameEnv_Python::set_press_slide_python)

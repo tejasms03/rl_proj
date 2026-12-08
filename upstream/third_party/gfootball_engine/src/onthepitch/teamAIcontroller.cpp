@@ -139,6 +139,8 @@ void TeamAIController::Process() {
     }
   }
 
+  if (sweeperOn) SweeperTick();  // rl_project (2026-12-08): sweeper keeper
+
   CalculateSituation();
 
   float startDistance = 30.0f + 20.0f * offensivenessBias; // distance from goal where we start holding the opponents (but are likely to fallback somewhat)
@@ -1275,6 +1277,52 @@ void TeamAIController::ApplyTeamPressure() {
     // switch man marking
     teamPressurePlayer->SetManMarking(opp);
   }
+}
+
+bool TeamAIController::SetSweeper(bool on, float margin_s) {
+  DO_VALIDATION;
+  if (margin_s < 0.0f || margin_s > 5.0f) return false;
+  sweeperOn = on;
+  sweeperMargin = margin_s;
+  sweeperActive = false;
+  sweeperSweeps = 0;
+  return true;
+}
+
+void TeamAIController::SweeperTick() {
+  bool rush = false;
+  Player *keeper = team->GetGoalie();
+  Team *opp = match->GetTeam(abs(team->GetID() - 1));
+  Ball *ball = match->GetBall();
+  if (keeper && match->IsInPlay() && !match->IsInSetPiece() && !team->HasPossession() &&
+      !opp->HasPossession() && ball->Predict(0).coords[2] <= 2.0f) {
+    const float s = team->GetDynamicSide();   // our goal line at x = pitchHalfW * s
+    float deepest = -pitchHalfW;              // depth = x * s, larger = nearer our goal
+    std::vector<Player *> ours, theirs;
+    team->GetActivePlayers(ours);
+    opp->GetActivePlayers(theirs);
+    for (unsigned int i = 0; i < ours.size(); i++) {
+      if (ours[i] == keeper) continue;
+      deepest = std::max(deepest, ours[i]->GetPosition().coords[0] * s);
+    }
+    Vector3 k = keeper->GetPosition().Get2D();
+    for (int i = 1; i <= 25 && !rush; i++) {   // 2.5 s ahead in 0.1 s steps
+      Vector3 b = ball->Predict(i * 100).Get2D();
+      float depth = b.coords[0] * s;
+      if (depth <= deepest || pitchHalfW - depth > 35.0f || depth > pitchHalfW) continue;
+      float t = i * 0.1f;
+      float tKeeper = 0.3f + (b - k).GetLength() / sprintVelocity;
+      float tThem = 1e9f;
+      for (unsigned int j = 0; j < theirs.size(); j++)
+        tThem = std::min(tThem, (theirs[j]->GetPosition().Get2D() - b).GetLength() / sprintVelocity);
+      if (tKeeper <= t + 0.2f && tKeeper + sweeperMargin < tThem) rush = true;
+    }
+  }
+  if (rush) {
+    if (!sweeperActive) sweeperSweeps++;
+    ApplyKeeperRush();   // lasts 300 ms; re-applied every tick while the rule holds
+  }
+  sweeperActive = rush;
 }
 
 void TeamAIController::ApplyKeeperRush() {

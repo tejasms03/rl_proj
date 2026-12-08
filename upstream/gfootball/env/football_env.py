@@ -256,6 +256,14 @@ class FootballEnv(gym.Env):
     """rl_project (2026-12-08): FootballEnvCore.set_press_window, side 'left' or 'right'."""
     self._env.set_press_window(side == 'left', window_s)
 
+  def set_sweeper(self, side, on, margin_s=0.3):
+    """rl_project (2026-12-08): FootballEnvCore.set_sweeper, side 'left' or 'right'."""
+    self._env.set_sweeper(side == 'left', on, margin_s)
+
+  def get_sweeper_sweeps(self, side):
+    """rl_project (2026-12-08): FootballEnvCore.get_sweeper_sweeps."""
+    return self._env.get_sweeper_sweeps(side == 'left')
+
   def set_press_slide(self, side, on=True):
     """rl_project (2026-12-08): FootballEnvCore.set_press_slide, side 'left' or 'right'."""
     self._env.set_press_slide(side == 'left', on)

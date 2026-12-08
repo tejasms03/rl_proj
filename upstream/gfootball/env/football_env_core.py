@@ -554,6 +554,18 @@ class FootballEnvCore(object):
     if not self._env.set_on_ball_style(left_team, int(player), self.ON_BALL_STYLES[style]):
       raise ValueError('Engine rejected on-ball style for player %r' % (player,))
 
+  def set_sweeper(self, left_team, on, margin_s=0.3):
+    """rl_project (2026-12-08): sweeper keeper for the engine's own keeper. When on, a loose low
+    ball whose predicted path enters the space behind our deepest outfield player within 35 m of
+    our goal line, and that our keeper reaches margin_s before their nearest player, makes him
+    rush out (re-applied every tick). Port of manager/sweep.py (ppo). Not in get_state/set_state."""
+    if not self._env.set_sweeper(left_team, bool(on), float(margin_s)):
+      raise ValueError('Engine rejected sweeper margin %r' % (margin_s,))
+
+  def get_sweeper_sweeps(self, left_team):
+    """rl_project (2026-12-08): sweeps started since set_sweeper(on)."""
+    return int(self._env.get_sweeper_sweeps(left_team))
+
   def set_step_out(self, left_team, player, range_m):
     """rl_project (2026-12-08): player `player` (observation order) engages their
     ball carrier straight when the carrier is in front of him and within range_m.

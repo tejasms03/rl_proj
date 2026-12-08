@@ -55,6 +55,12 @@ class TeamAIController {
     void ApplyAttackingRun(Player *manualPlayer = 0);
     void ApplyTeamPressure();
     void ApplyKeeperRush();
+    // rl_project (2026-12-08): sweeper keeper. When on, every tick: if the ball is loose and low
+    // and its predicted path (2.5 s) enters the space behind our deepest outfield player within
+    // 35 m of our goal line, and our keeper wins the race there by margin_s (start-up 0.3 s,
+    // 8 m/s) before their nearest player, ApplyKeeperRush(). Port of manager/sweep.py (ppo).
+    bool SetSweeper(bool on, float margin_s);
+    int GetSweeperSweeps() const { return sweeperSweeps; }
     void CalculateSituation();
 
     void UpdateTactics();
@@ -161,6 +167,11 @@ class TeamAIController {
     int runnerOverride = -1;  // rl_project: our slot, -1 = AI's choice
     struct PositionOffset { float att_dx, att_dy, def_dx, def_dy; };
     std::map<Player *, PositionOffset> positionOffsets;  // rl_project
+    bool sweeperOn = false;       // rl_project: sweeper keeper
+    float sweeperMargin = 0.3f;
+    bool sweeperActive = false;   // rushing on the previous tick
+    int sweeperSweeps = 0;        // sweeps started since set_sweeper(on)
+    void SweeperTick();
     std::map<Player *, float> mindSetOverrides;  // rl_project
     int pressChasers = 0;      // rl_project
     float pressWindow = 0.0f;  // rl_project: counter-press window in s, 0 = always
