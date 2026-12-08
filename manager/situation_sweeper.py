@@ -3,10 +3,11 @@
     PYTHONPATH=ops/local/engine_sweeper:upstream:. python -m manager.situation_sweeper sweeper --seeds 8101-8140 --jobs 8
 
 All-AI 11 v 11 (manager.situation_replay._env: both keepers are the engine's own; ours is slot 0).
-Trigger: their pass in open play into the space behind our line: the ball is loose, they touched
-it last, it is below 2 m, and its predicted path (2.5 s, rolling slowdown 0.97 per 0.1 s, as
-manager/sweep.py on ppo) has a point behind our deepest outfield player and within 35 m of our goal
-line. Fires once per loose ball. Arms: none vs set_sweeper("left", True, 0.3).
+Trigger: their pass in open play into the space behind our line that our keeper can win: the ball
+is loose, they touched it last, it is below 2 m, and its predicted path (2.5 s, rolling slowdown
+0.97 per 0.1 s, as manager/sweep.py on ppo) has a point behind our deepest outfield player, within
+35 m of our goal line, that the keeper reaches in time and 0.3 s before their nearest player.
+Fires once per loose ball. Arms: none vs set_sweeper("left", True, 0.3).
 Measures over 5 s (stopping at the first restart; a goal counts before the stop): our keeper first
 to touch the ball (control), their shot, their xG, a goal against, the keeper's furthest distance
 from our goal line, free kicks.
@@ -56,19 +57,29 @@ sr._clear = _clear
 _state = {"last": None, "fired": False}
 
 
+SPRINT, START_S, MARGIN_S = 8.0, 0.3, 0.3   # as manager/sweep.py (ppo) and the engine rule
+
+
 def in_behind(o):
-    """Predicted path of a low loose ball enters the space behind our deepest outfield player,
-    within 35 m of our goal line (metres, our goal at x = -52.5)."""
+    """A sweep is possible: the predicted path of a low loose ball enters the space behind our
+    deepest outfield player within 35 m of our goal line, at a point our keeper reaches in time and
+    at least MARGIN_S before their nearest player (manager/sweep.py's rule; metres, our goal at
+    x = -52.5)."""
     if o["ball"][2] > HIGH_M:
         return False
     b = np.array(o["ball"][:2]) * (sr.MX, MY)
     v = np.array(o["ball_direction"][:2]) * (sr.MX, MY)
     deepest = min(p[0] for p in o["left"][1:]) * sr.MX
-    for _ in range(25):
+    k = np.array(o["left"][0]) * (sr.MX, MY)
+    them = np.array(o["right"]) * (sr.MX, MY)
+    for i in range(1, 26):
         b = b + v
         v = v * 0.97
         if GOAL_X < b[0] < deepest and b[0] - GOAL_X <= 35.0:
-            return True
+            t_keeper = START_S + np.linalg.norm(b - k) / SPRINT
+            t_them = np.linalg.norm(them - b, axis=1).min() / SPRINT
+            if t_keeper <= i * 0.1 + 0.2 and t_keeper + MARGIN_S < t_them:
+                return True
     return False
 
 
