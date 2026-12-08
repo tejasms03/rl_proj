@@ -243,6 +243,15 @@ class FootballEnv(gym.Env):
     """rl_project (2026-12-07): FootballEnvCore.clear_marking, side 'left' or 'right'."""
     self._env.clear_marking(side == 'left')
 
+  def set_runner(self, side, player):
+    """rl_project (2026-12-08): FootballEnvCore.set_runner, side 'left' or
+    'right'; player=-1 returns the choice to the AI."""
+    self._env.set_runner(side == 'left', player)
+
+  def set_position_offset(self, side, player, attack=(0.0, 0.0), defend=(0.0, 0.0)):
+    """rl_project (2026-12-08): FootballEnvCore.set_position_offset, side 'left' or 'right'."""
+    self._env.set_position_offset(side == 'left', player, attack, defend)
+
   def apply_archetype(self, side, player, position, name):
     """rl_project phase 0: give a player an archetype's stats mid-game
     (gfootball.env.archetypes; height only applies at kickoff)."""

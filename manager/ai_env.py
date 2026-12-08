@@ -20,6 +20,11 @@ WINDOW env steps (10 s) or earlier at a restart (as `ManagerEnv`).
                                         + result (+1 / 0 / -1) at full time
   info["dt"]                            env steps in the window (gamma ** dt in GAE)
 
+Frozen matches (2026-12-08): the engine can lock up with a player standing on the ball and the
+defender marking him waiting goal-side (runs/stall). With end_stalls (default), a match ends
+at once when the ball's path over STALL_STEPS consecutive open-play steps is under STALL_M:
+terminated, the score so far is the result, info["stalled"] = True.
+
 `fixed=` plays a policy-free match for tests: a style name, or a callable(env) -> style index.
 """
 
@@ -27,6 +32,7 @@ from __future__ import annotations
 
 import argparse
 import time
+from collections import deque
 from pathlib import Path
 
 import numpy as np
@@ -50,6 +56,7 @@ OBS_NAMES = (
        "m_shots_for", "m_shots_against", "w_xg_for", "w_xg_against", "m_xg_for", "m_xg_against"]
 )
 OBS_SIZE = len(OBS_NAMES)
+STALL_STEPS, STALL_M = 300, 3.0           # 30 s of open play, ball path under 3 m
 
 
 def opponent_style(match_seed: int) -> int:
@@ -59,7 +66,8 @@ def opponent_style(match_seed: int) -> int:
 class AIManagerEnv(ManagerEnv):
     def __init__(self, scenario: str = "11_vs_11_stochastic", seed: int = 0, *,
                  lam: float = LAMBDA, switch_cost: float = SWITCH_COST, keeper: str | Path = KEEPER,
-                 opponent: str | None = None, magnet: bool = False):
+                 opponent: str | None = None, magnet: bool = False, end_stalls: bool = True,
+                 stall_breaker: bool = False):
         import torch
 
         from grf_tools.keeper import KeeperNet, check_shot_position
@@ -68,9 +76,12 @@ class AIManagerEnv(ManagerEnv):
 
         self.seed, self.lam, self.switch_cost, self.shot_w = seed, lam, switch_cost, 0.0
         self.opponent = opponent              # None: drawn per match from the seed
+        self.end_stalls = end_stalls
         self.env = OutfieldEnv(scenario, seed=seed, keeper="agent", ai_slots=range(1, 11),
                                sampler=None, keeper_check=check_shot_position,
-                               config={**CFG, "ball_magnet": bool(magnet)})
+                               config={**CFG, "ball_magnet": bool(magnet),
+                                       # only when on: older engines lack the option
+                                       **({"stall_breaker": True} if stall_breaker else {})})
         net = KeeperNet()
         net.load_state_dict(torch.load(keeper, map_location="cpu"))
         self.keeper = TupleNet(net)
@@ -107,6 +118,7 @@ class AIManagerEnv(ManagerEnv):
         self.win.xg = [0.0, 0.0]
         self.match_xg = [0.0, 0.0]
         self.shots_against, self.unmatched_goals_against = [], 0
+        self._stall_path, self._stall_prev, self.stalled = deque(), None, False
         return self._obs()
 
     def _keeper_actions(self) -> dict:
@@ -132,6 +144,8 @@ class AIManagerEnv(ManagerEnv):
         while True:
             self.obs, _, term, trunc, _ = self.env.step(self._keeper_actions())
             self._track(self.env.raw_list[0])
+            if self.end_stalls and self.stalled:
+                term = True
             done = term or trunc
             mode = int(self.raw["game_mode"])
             restart = self.mode == 0 and mode != 0
@@ -147,15 +161,31 @@ class AIManagerEnv(ManagerEnv):
         info = {"dt": np.array([w.steps], np.float32),
                 "score": tuple(int(x) for x in self.raw["score"]),
                 "xg": tuple(round(x, 3) for x in self.match_xg),
-                "opponent": NAMES[self.their],
-                "metrics": {f"style_share/{t}": float(c / max(1, self.chosen.sum()))
-                            for t, c in zip(NAMES, self.chosen)}}
+                "opponent": NAMES[self.their], "stalled": self.stalled,
+                "metrics": {**{f"style_share/{t}": float(c / max(1, self.chosen.sum()))
+                               for t, c in zip(NAMES, self.chosen)},
+                            **({"stalled": float(self.stalled)} if done else {})}}
         return (self._obs(), {"score": np.array([r], np.float32)},
                 bool(term), bool(trunc and not term), info)
 
     # --- bookkeeping -----------------------------------------------------------------------
 
+    def _stall_check(self, raw):
+        if int(raw["game_mode"]) != 0:
+            self._stall_path.clear()
+            self._stall_prev = None
+            return
+        b = np.asarray(raw["ball"][:2], float) * (MX, MY)
+        if self._stall_prev is not None:
+            self._stall_path.append(float(np.hypot(*(b - self._stall_prev))))
+            if len(self._stall_path) > STALL_STEPS:
+                self._stall_path.popleft()
+            if len(self._stall_path) == STALL_STEPS and sum(self._stall_path) < STALL_M:
+                self.stalled = True
+        self._stall_prev = b
+
     def _track(self, raw):
+        self._stall_check(raw)
         team = int(raw["ball_owned_team"])
         if team == -1 and self.owner is not None and not self.shot_open and _is_shot(raw, self.owner):
             b = self.last_ball[self.owner]
@@ -201,10 +231,12 @@ class AIManagerEnv(ManagerEnv):
                 "masks": {"tactic": np.ones((1, N_STYLES), bool)}}
 
 
-def play_fixed(seed: int, policy, opponent: str | None = None, magnet: bool = False) -> dict:
+def play_fixed(seed: int, policy, opponent: str | None = None, magnet: bool = False,
+               end_stalls: bool = True, stall_breaker: bool = False) -> dict:
     """One whole match with a policy-free manager: policy = style name or callable(env) -> index.
     Returns the score, xG, opponent style and the styles used."""
-    env = AIManagerEnv(seed=seed, opponent=opponent, magnet=magnet)
+    env = AIManagerEnv(seed=seed, opponent=opponent, magnet=magnet, end_stalls=end_stalls,
+                      stall_breaker=stall_breaker)
     env.reset(seed=seed)
     used = []
     while True:
@@ -216,6 +248,7 @@ def play_fixed(seed: int, policy, opponent: str | None = None, magnet: bool = Fa
     env.close()
     return {"seed": seed, "score": info["score"], "gd": info["score"][0] - info["score"][1],
             "xg": info["xg"], "opponent": info["opponent"], "styles": used,
+            "stalled": info["stalled"],
             "shots_against": env.shots_against, "unmatched_goals_against": env.unmatched_goals_against}
 
 

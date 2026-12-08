@@ -87,6 +87,16 @@ TeamAIController::TeamAIController(Team *team) : team(team) {
 
 TeamAIController::~TeamAIController() { DO_VALIDATION; }
 
+static void ObservationOrder(Team *t, std::vector<Player *> &out) {
+  // As Match::GetTeamState: all players, humanoids only.
+  std::vector<Player *> all;
+  t->GetAllPlayers(all);
+  out.clear();
+  for (auto p : all) {
+    if (p->CastHumanoid() != NULL) out.push_back(p);
+  }
+}
+
 Player *SelectAttackingRunPlayer(Team *team) {
   DO_VALIDATION;
   Player *possessionPlayer = team->GetDesignatedTeamPossessionPlayer();
@@ -225,6 +235,19 @@ void TeamAIController::Process() {
 
         // from a certain distance, running is not very useful (can't pass that far)
         Player *runner = SelectAttackingRunPlayer(team);
+        Player *named = 0;  // rl_project: named runner, see SetRunnerOverride
+        if (runnerOverride >= 0) {
+          std::vector<Player *> ours;
+          ObservationOrder(team, ours);
+          if (runnerOverride < (int)ours.size()) {
+            Player *q = ours[runnerOverride];
+            if (q->IsActive() && !q->ExternalControllerActive() &&
+                q != team->GetDesignatedTeamPossessionPlayer()) {
+              named = q;
+              runner = q;
+            }
+          }
+        }
         if (runner) {
           DO_VALIDATION;
           float distance = (runner->GetPosition() - team->GetDesignatedTeamPossessionPlayer()->GetPosition()).GetLength();
@@ -249,7 +272,7 @@ void TeamAIController::Process() {
 
           if (runConditionsRating >= neededRating) {
             DO_VALIDATION;
-            ApplyAttackingRun();
+            ApplyAttackingRun(named);  // named == 0: upstream path
           }
         }
       }
@@ -468,6 +491,19 @@ Vector3 TeamAIController::GetAdaptedFormationPosition(
   if (!toggle_midfieldFocus) midfieldFocusStrength = 0.0f;
 
   Vector3 desiredPos = AI_GetAdaptedFormationPosition(team->GetMatch(), player, backXBound, frontXBound, lowYBound, highYBound, xFocus, xFocusStrength, yFocus, yFocusStrength, microFocus, microFocusStrength, midfieldFocus, midfieldFocusStrength, useDynamicFormationPosition);
+
+  if (!positionOffsets.empty()) {  // rl_project: per-player formation offsets
+    auto it = positionOffsets.find(player);
+    if (it != positionOffsets.end()) {
+      const PositionOffset &o = it->second;
+      float dx = o.att_dx * possessionBias + o.def_dx * (1.0f - possessionBias);
+      float dy = o.att_dy * possessionBias + o.def_dy * (1.0f - possessionBias);
+      float entryY = player->GetFormationEntry().position.coords[1];
+      float outward = entryY > 0.0f ? 1.0f : (entryY < 0.0f ? -1.0f : 0.0f);
+      desiredPos.coords[0] += dx * -team->GetDynamicSide();
+      desiredPos.coords[1] += dy * outward * -team->GetDynamicSide();
+    }
+  }
 
   desiredPos.coords[0] = clamp(desiredPos.coords[0], -pitchHalfW, pitchHalfW);
   desiredPos.coords[1] = clamp(desiredPos.coords[1], -pitchHalfH, pitchHalfH);
@@ -1303,16 +1339,6 @@ void TeamAIController::ClearTacticOverrides() {
   UpdateTactics();
 }
 
-static void ObservationOrder(Team *t, std::vector<Player *> &out) {
-  // As Match::GetTeamState: all players, humanoids only.
-  std::vector<Player *> all;
-  t->GetAllPlayers(all);
-  out.clear();
-  for (auto p : all) {
-    if (p->CastHumanoid() != NULL) out.push_back(p);
-  }
-}
-
 bool TeamAIController::SetMarkingOverride(int player, int opponent) {
   DO_VALIDATION;
   if (player < 0) {
@@ -1331,6 +1357,33 @@ bool TeamAIController::SetMarkingOverride(int player, int opponent) {
   if (opponent >= (int)theirs.size()) return false;
   markingOverrides[player] = opponent;
   ApplyMarkingOverrides();
+  return true;
+}
+
+bool TeamAIController::SetPositionOffset(int player, float att_dx, float att_dy,
+                                         float def_dx, float def_dy) {
+  DO_VALIDATION;
+  if (player < 0) {
+    positionOffsets.clear();
+    return true;
+  }
+  std::vector<Player *> ours;
+  ObservationOrder(team, ours);
+  if (player >= (int)ours.size()) return false;
+  if (att_dx == 0.0f && att_dy == 0.0f && def_dx == 0.0f && def_dy == 0.0f) {
+    positionOffsets.erase(ours[player]);
+  } else {
+    positionOffsets[ours[player]] = {att_dx, att_dy, def_dx, def_dy};
+  }
+  return true;
+}
+
+bool TeamAIController::SetRunnerOverride(int player) {
+  DO_VALIDATION;
+  std::vector<Player *> ours;
+  ObservationOrder(team, ours);
+  if (player >= (int)ours.size()) return false;
+  runnerOverride = player < 0 ? -1 : player;
   return true;
 }
 

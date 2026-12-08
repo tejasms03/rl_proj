@@ -174,6 +174,7 @@ struct ScenarioConfig {
     state->process(keeper_auto_save);
     state->process(skill_stats);
     state->process(ball_magnet);
+    state->process(stall_breaker);
   }
 
   void ProcessState(EnvState* state) {
@@ -281,6 +282,14 @@ struct ScenarioConfig {
   // exactly where sent. Without it, passes to agent-moved players are rarely
   // received (3v1 drill: 0 goals in 100 with the AI on the ball).
   bool ball_magnet = false;
+  // rl_project (2026-12-08): stall breaker (v2). Off: upstream. On: the AI
+  // defender marking the opponent's ball carrier goes to win the ball (ball
+  // magnet, haste, as the team-pressure player) once the carrier has had it
+  // for > 3 s and is nearly still (< 1.8 m/s over 2 s), if within his chase
+  // distance. Upstream never lets a marker hunt, and never steps straight
+  // forward at a carrier, so such a carrier can stand on the ball for the
+  // rest of the match (runs/stall).
+  bool stall_breaker = false;
   // Display names (empty = built-in); short names show on the scoreboard.
   std::string left_team_name, right_team_name;
   std::string left_team_short_name, right_team_short_name;

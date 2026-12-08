@@ -76,6 +76,23 @@ class TeamAIController {
     bool SetMarkingOverride(int player, int opponent);
     void ApplyMarkingOverrides();
 
+    // rl_project (2026-12-08): named attacking runner set from Python. When
+    // the AI decides to trigger a run (same timing and same go/no-go rating,
+    // rated for the named player), the named player makes it instead of the
+    // AI's pick. Ignored while he is inactive, agent-driven or on the ball.
+    // -1 = none = upstream behaviour.
+    bool SetRunnerOverride(int player);
+
+    // rl_project (2026-12-08): per-player formation offsets set from Python,
+    // in metres in the team's frame: dx > 0 toward the opponent's goal, dy > 0
+    // wider (toward the player's own touchline; players whose formation spot
+    // is on the centre line get no dy). The attack offset applies with the
+    // ball, the defend offset without it, mixed by the AI's own possession
+    // estimate. Added to the player's adapted formation position (static and
+    // dynamic). player -1 clears all. None set = upstream behaviour.
+    bool SetPositionOffset(int player, float att_dx, float att_dy,
+                           float def_dx, float def_dy);
+
     unsigned long GetEndApplyAttackingRun_ms() { DO_VALIDATION; return endApplyAttackingRun_ms; }
     Player *GetAttackingRunPlayer() { DO_VALIDATION; return attackingRunPlayer; }
 
@@ -104,6 +121,9 @@ class TeamAIController {
     std::map<std::string, float> tacticOverrides;
     float pressScale = 1.0f;
     std::map<int, int> markingOverrides;  // rl_project: our slot -> their slot
+    int runnerOverride = -1;  // rl_project: our slot, -1 = AI's choice
+    struct PositionOffset { float att_dx, att_dy, def_dx, def_dy; };
+    std::map<Player *, PositionOffset> positionOffsets;  // rl_project
 
     float offensivenessBias = 0.0f;
 

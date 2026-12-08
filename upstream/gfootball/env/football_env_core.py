@@ -458,6 +458,37 @@ class FootballEnvCore(object):
     """rl_project (2026-12-07): remove every marking order for one team."""
     self._env.set_marking(left_team, -1, -1)
 
+  def set_runner(self, left_team, player):
+    """rl_project (2026-12-08): named attacking runner for the game AI.
+
+    When the AI triggers an attacking run (its usual timing, every 500 ms
+    check, with the go/no-go rating computed for this player), our player
+    `player` (observation order) makes it instead of the AI's pick. Ignored
+    while he is inactive, agent-driven or on the ball. player=-1 returns the
+    choice to the AI. Not part of get_state/set_state; a new match starts
+    with none.
+    """
+    if not self._env.set_runner(left_team, int(player)):
+      raise ValueError('Engine rejected runner %r' % (player,))
+
+  def set_position_offset(self, left_team, player, attack=(0.0, 0.0),
+                          defend=(0.0, 0.0)):
+    """rl_project (2026-12-08): per-player formation offset for the game AI.
+
+    Our player `player` (observation order) stands this many metres away
+    from the spot the AI gives him: (dx, dy), dx > 0 toward the opponent's
+    goal, dy > 0 wider (toward his own touchline; no dy for a player whose
+    formation spot is on the centre line). `attack` applies when his team
+    has the ball, `defend` when it does not, mixed by the AI's own
+    possession estimate. (0, 0) for both removes it; player=-1 removes all.
+    Not part of get_state/set_state; a new match starts with none.
+    """
+    ok = self._env.set_position_offset(
+        left_team, int(player), float(attack[0]), float(attack[1]),
+        float(defend[0]), float(defend[1]))
+    if not ok:
+      raise ValueError('Engine rejected position offset for player %r' % (player,))
+
   # rl_project (2026-12-03): imitation labels. Columns of get_last_commands.
   COMMAND_COLUMNS = ('function_type', 'use_movement', 'dir_x', 'dir_y',
                      'velocity', 'n_choices', 'external')

@@ -440,6 +440,25 @@ void ElizaController::RequestCommand(PlayerCommandQueue &commandQueue) {
         inputVelocityFloat = idleVelocity;
         inputDirection.Normalize(CastPlayer()->GetDirectionVec());
 
+      } else if (GetScenarioConfig().stall_breaker && !teamHasBestPossession &&
+                 CastPlayer()->GetManMarking() == opp &&
+                 opp->GetPossessionDuration_ms() > 3000 &&
+                 opp->GetAverageVelocity(2.0f) < idleDribbleSwitch &&
+                 ((opp->GetPosition() + opp->GetMovement() * 0.12f) -
+                  (CastPlayer()->GetPosition() +
+                   CastPlayer()->GetMovement() * 0.04f))
+                         .GetLength() < huntDistanceThreshold) {
+        DO_VALIDATION;
+        // rl_project stall breaker (ScenarioConfig::stall_breaker, v2):
+        // the marker of a carrier who has stood on the ball > 3 s goes to win
+        // it, as the team-pressure player does (ball magnet, haste). Upstream
+        // never lets a marker hunt, and its hunt never steps straight forward
+        // (NeedDefendingMovement), so such a carrier is never challenged.
+        forceMagnet = true;
+        extraHaste = true;
+        inputDirection = (opp->GetPosition() - CastPlayer()->GetPosition())
+                             .GetNormalized(CastPlayer()->GetDirectionVec());
+        inputVelocityFloat = sprintVelocity;
       } else if (!teamHasBestPossession && !CastPlayer()->GetManMarking() &&
                  ((opp->GetPosition() + opp->GetMovement() * 0.12f) -
                   (CastPlayer()->GetPosition() +

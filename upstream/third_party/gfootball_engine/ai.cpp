@@ -123,6 +123,23 @@ class GameEnv_Python : public GameEnv {
         ->SetMarkingOverride(player, opponent);
   }
 
+  // rl_project (2026-12-08): named attacking runner, see
+  // TeamAIController::SetRunnerOverride.
+  bool set_runner_python(bool left_team, int player) {
+    ContextHolder c(this);
+    return GetGameTask()->GetMatch()->GetTeam(left_team ? 0 : 1)->GetController()
+        ->SetRunnerOverride(player);
+  }
+
+  // rl_project (2026-12-08): per-player formation offsets, see
+  // TeamAIController::SetPositionOffset.
+  bool set_position_offset_python(bool left_team, int player, float att_dx,
+                                  float att_dy, float def_dx, float def_dy) {
+    ContextHolder c(this);
+    return GetGameTask()->GetMatch()->GetTeam(left_team ? 0 : 1)->GetController()
+        ->SetPositionOffset(player, att_dx, att_dy, def_dx, def_dy);
+  }
+
   void step_python() {
     ContextHolder c(this);
     PyThreadState* _save = NULL;
@@ -214,6 +231,8 @@ BOOST_PYTHON_MODULE(_gameplayfootball) {
       .def("set_player_stats", &GameEnv_Python::set_player_stats_python)
       .def("set_team_tactic", &GameEnv_Python::set_team_tactic_python)
       .def("set_marking", &GameEnv_Python::set_marking_python)
+      .def("set_runner", &GameEnv_Python::set_runner_python)
+      .def("set_position_offset", &GameEnv_Python::set_position_offset_python)
       .def("get_last_commands", &GameEnv_Python::get_last_commands_python)
       .def("get_shadow_commands", &GameEnv_Python::get_shadow_commands_python)
       .def("get_oracle", &GameEnv_Python::get_oracle_python)
@@ -294,6 +313,7 @@ BOOST_PYTHON_MODULE(_gameplayfootball) {
       .def_readwrite("selection_ring", &ScenarioConfig::selection_ring)
       .def_readwrite("keeper_auto_save", &ScenarioConfig::keeper_auto_save)
       .def_readwrite("ball_magnet", &ScenarioConfig::ball_magnet)
+      .def_readwrite("stall_breaker", &ScenarioConfig::stall_breaker)
       .def_readwrite("skill_stats", &ScenarioConfig::skill_stats)
       .def_readwrite("left_team_name", &ScenarioConfig::left_team_name)
       .def_readwrite("right_team_name", &ScenarioConfig::right_team_name)
