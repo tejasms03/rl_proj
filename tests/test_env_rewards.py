@@ -967,3 +967,55 @@ def test_shaping_gamma_replaces_the_potential_terms_gamma():
         assert got == pytest.approx(((rw.CHASE_GAMMA if g is None else g) - 1.0) * phi, abs=1e-7)
     with pytest.raises(ValueError):
         rw.RewardTerms(shaping_gamma=1.5)
+
+
+# --- Midfield keys (final_third, their_third, possession) ------------------------------------------
+
+def test_possession_is_plus_ours_minus_theirs_zero_loose_or_stopped():
+    t, p = rw.RewardTerms(), present(3)
+    t.reset(raw((0.0, 0.0), owner=0))
+    assert t(raw((0.0, 0.0), owner=0), 0, p, 0, False, [], NAN)["possession"][0] == 1.0
+    assert t(raw((0.0, 0.0), owner=1), 1, p, 0, False, [], NAN)["possession"][0] == -1.0
+    assert t(raw((0.0, 0.0), owner=-1), 1, p, 0, False, [], NAN)["possession"][0] == 0.0
+    assert t(raw((0.0, 0.42), owner=0, mode=4), 0, p, 0, False, [], NAN)["possession"][0] == 0.0
+
+
+def test_final_third_counts_as_a_goal_for_pass_done_bonus_and_no_shot():
+    p = present(3)
+
+    def run(third, passes=1):
+        t = rw.RewardTerms()
+        t.reset(raw((0.0, 0.0), owner=0, player=1))
+        out = []
+        for k in range(passes):
+            a, b = (1, 2) if k % 2 == 0 else (2, 1)
+            t(raw((0.1, 0.0), owner=-1), 0, p, 0, False, [{"slot": a, "button": "short_pass", "event": "left_foot"}], NAN)
+            out.append(t(raw((0.2, 0.1), owner=0, player=b), 0, p, 0, False, [], NAN))
+        last = raw((0.4, 0.0), owner=0 if third > 0 else 1, player=1)
+        out.append(t(last, 0, p, 0, False, [], NAN, terminal=True, third=third))
+        return out
+
+    r = run(+1)
+    assert r[-1]["final_third"][0] == 1.0 and r[-1]["their_third"][0] == 0.0
+    assert sum(g["pass_done"][0] for g in r) == 1.0, "the held pass is paid on the reach"
+    assert r[-1]["no_shot"][0] == 0.0, "a reach is never charged no_shot"
+    assert run(+1, passes=4)[-1]["pass_bonus"][0] == 2.0, "passes beyond 2 pay on a reach"
+    r = run(-1)
+    assert r[-1]["their_third"][0] == 1.0 and r[-1]["final_third"][0] == 0.0
+    assert sum(g["pass_done"][0] for g in r) == 0.0 and r[-1]["no_shot"][0] == 1.0
+    assert run(0)[-1]["final_third"][0] == 0.0
+
+
+def test_attack_has_pass_counts_this_attack_only_and_a_pass_completing_now():
+    p = present(3)
+    t = rw.RewardTerms()
+    t.reset(raw((0.0, 0.0), owner=0, player=1))
+    assert not t.attack_has_pass(raw((0.1, 0.0), owner=0, player=1), [])
+    t(raw((0.1, 0.0), owner=-1), 0, p, 0, False, [{"slot": 1, "button": "short_pass", "event": "left_foot"}], NAN)
+    assert t.attack_has_pass(raw((0.4, 0.1), owner=0, player=2), []), "received on this step"
+    assert not t.attack_has_pass(raw((0.4, 0.1), owner=0, player=1), []), "the passer took it back"
+    assert t.attack_has_pass(raw((0.4, 0.1), owner=-1), [{"slot": 2, "button": "shot", "event": "first_time"}])
+    t(raw((0.2, 0.1), owner=0, player=2), 0, p, 0, False, [], NAN)
+    assert t.att_completed == 1 and t.attack_has_pass(raw((0.4, 0.1), owner=0, player=2), [])
+    t(raw((0.2, 0.1), owner=1, player=2), 1, p, 0, False, [], NAN)
+    assert t.att_completed == 0, "they won it: a new attack needs a new pass"

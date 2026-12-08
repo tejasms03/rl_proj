@@ -41,7 +41,8 @@ from outfield.env import instructions as ins
 from outfield.env import observation as ob
 from outfield.env import rewards as rw
 from outfield.env.possession import Possession
-from outfield.env.scenarios import counts, ends_on_possession_change, is_defend_drill, is_full_match
+from outfield.env.scenarios import (counts, ends_on_possession_change, is_defend_drill, is_full_match,
+                                    is_midfield_drill)
 
 N = 11
 OBS_SIZE = ob.ACTOR_SIZE + ins.SIZE
@@ -71,6 +72,7 @@ class OutfieldEnv:
         self.defend_drill = is_defend_drill(scenario)
         # An attack drill: one of our attacks per episode, over when they have the ball.
         self.attack_drill = not self.defend_drill and ends_on_possession_change(scenario)
+        self.midfield_drill = is_midfield_drill(scenario)
         self.present = np.zeros(N, bool)
         self.present[:self.n_left] = True
         self.keeper_agent = keeper == "agent"
@@ -186,6 +188,20 @@ class OutfieldEnv:
             # so a first-time kick of ours (the ball starts loose, ours never owned it) that they
             # picked up used to play on: they attacked and could score (B_4v4 smoke, 2026-12-07).
             done = True
+        third = 0
+        if self.midfield_drill and delta == 0:
+            # A team reaches the other's third: one of ours on the ball (or striking it first
+            # time) in their final third (+1), one of theirs on it in ours (-1). Ends the episode.
+            bx, owner = float(raw["ball"][0]), int(raw["ball_owned_team"])
+            struck = any(e["event"] == "first_time" for e in kicks)
+            if bx >= rw.THIRD_X and (owner == 0 or struck) and (
+                    not self.config.get("final_third_needs_pass")
+                    or self.reward_terms.attack_has_pass(raw, kicks)):
+                third = 1
+            elif bx <= -rw.THIRD_X and owner == 1:
+                third = -1
+            if third:
+                done, timed_out = True, False
         terminated = bool(done and (not timed_out or is_full_match(self.scenario)))
         truncated = bool(done and not terminated)
         view = dict(raw, ball_owned_team=self.possession.owner[0],
@@ -197,6 +213,8 @@ class OutfieldEnv:
             outcome = None
         elif self.defend_drill:
             outcome = _defend_outcome(raw, delta, self.possession.team, had_it)
+        elif third:
+            outcome = "final_third" if third > 0 else "their_third"
         else:
             outcome = _outcome(raw, delta, self.possession.team)
         attack_failed = terminated and not self.defend_drill and outcome in ("lost_ball", "out_of_play")
@@ -204,7 +222,8 @@ class OutfieldEnv:
                    **self.reward_terms(raw, self.possession.team, self.present, delta, whistle,
                                        kicks, duty_ok, attack_failed, terminated,
                                        timeout=truncated and not self.defend_drill,
-                                       duty_active=duty_active, duty_target=duty_target)}
+                                       duty_active=duty_active, duty_target=duty_target,
+                                       third=third)}
         executed = {head: v & self.present for head, v in self.adapter.executed.items()}
         info = {"overridden": overridden, "executed": executed, "duty_ok": duty_ok,
                 "duty_strict": duty_strict,

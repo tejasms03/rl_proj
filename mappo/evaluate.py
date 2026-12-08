@@ -16,6 +16,7 @@ import json
 
 import numpy as np
 
+from outfield.config import STEP_S
 from outfield.env import duties as du
 
 N = 11
@@ -104,6 +105,11 @@ class _Tally:
             "conceded_share": float(np.mean(ga > 0)), "fouls_per_game": per_game("foul"),
             "goal_rate": float(np.mean(gf > 0)), "win_rate": float(np.mean(gf > ga)),
             "goal_diff": float(np.mean(gf - ga)),
+            # Midfield drills: the share of games ending with ours on the ball in their final
+            # third / theirs in ours, and net possession (seconds ours minus theirs, per game).
+            "final_third_rate": outcomes.count("final_third") / len(eps),
+            "their_third_rate": outcomes.count("their_third") / len(eps),
+            "possession_net_s": float(np.mean([e["parts"].get("possession", 0.0) for e in eps])) * STEP_S,
             "outcomes": {o: outcomes.count(o) / len(eps) for o in sorted({o for o in outcomes if o})},
             "returns": {k: float(np.mean([e["parts"].get(k, 0.0) for e in eps])) for k in keys},
             "duty_ok": {c: float(np.nanmean(v)) for c, v in self.duty_ok.items() if np.isfinite(v).any()},
@@ -256,7 +262,8 @@ def by_scene(result: dict) -> dict[str, dict]:
 
 GATE_LABELS = {"goal_rate": "goals", "win_rate": "win rate", "pass_share": "completed pass",
                "pass_done_share": "completed pass (pass_done)",
-               "conceded_share": "conceded", "ball_won_share": "ball won"}
+               "conceded_share": "conceded", "ball_won_share": "ball won",
+               "final_third_rate": "final third", "their_third_rate": "their third"}
 
 
 def check_gate(cfg, by_scene: dict[str, dict]) -> tuple[bool, str] | None:

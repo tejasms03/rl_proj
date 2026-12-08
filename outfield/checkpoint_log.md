@@ -674,6 +674,56 @@ Why these sizes: with −1 for losing the ball before a shot, a pass only pays a
 - No gain anywhere, midfield included: from midfield 0.49 shots per game at a median 27.4 m (just inside the line; 12% on target), `no_shot` 76%, completed passes 1.18 -> 0.34. Near the box it no longer passes (0.01 attempted) and shoots at once (0.98 shots, median 19.8 m).
 - Audit check 9 (70/30, per game): goal 0.25, `no_shot` -0.08, `on_target` ~+0.03: goals ~70% of the signal, pass.
 
+## Midfielder_Policy: a middle-third drill paid for reaching the final third (2026-12-08)
+
+The B_4v4 overnight run (`runs/B_4v4/20261207_205510_s1`) is now **Midfielder_Policy**, copied to `checkpoints/Midfielder_Policy/`. Six smoke tests couldn't get it from midfield into shooting range, so it trains on a new drill and reward (preset `Midfielder_Policy`):
+- **Drill `ss_4v4_midfield`** (new small-sided mode): 4 v 4 plus keepers, one of ours on the ball anywhere in the middle third (x -1/3 to 1/3), 45 s. No end on a lost ball or the ball going out (play restarts). Ends when one of ours is on the ball in their final third (x >= 1/3: dribble, received pass, or a kick we reach first, first-time strikes included), one of theirs is on it in ours (x <= -1/3), a goal, or the time-out.
+- **Rewards:** `final_third` +1 (counts as a goal: releases `pass_done`, pays `pass_bonus`, no `no_shot`); `their_third` -1; `possession` +-0.001 per open-play step ours / theirs; `chase`, `goal`, `pass_done` 0.35, `pass_bonus` 0.1, `no_shot` -0.3, `far_goal` unchanged.
+
+**Reward audit** (before the smoke test):
+
+| Check | Result |
+|---|---|
+| 2. Goal dominance | Best without a reach +0.15 (hold the ball to the time-out) vs >= +1 for a reach (0.55 in theory, if they held it 44 s). Pass |
+| 3. No free exit | Out of play restarts, a lost ball plays on, the time-out costs -0.3. Pass |
+| 4. Safe strategy | Holding to the time-out +0.15; p* 0.21-0.54 depending on what a lost ball costs. Main risk: stalling with the ball; watch the time-out share (halve possession if > 10%) |
+| 5. Pass break-even | c* ~0.6 vs 79% completion from midfield. Pass, with a caveat |
+| 6. Caps | Without a reach at most +0.45 (possession). Pass |
+| 7. Potential | chase gamma 0.995 = ppo.gamma; ending with the ball loose pays +0.005 per metre to it (minor). Pass |
+| 8. Discount visibility | 0.995^450 = 0.10: the time-out's -0.3 is -0.03 from the start. Weak, see 4 |
+
+**Baseline** (greedy, 200 episodes; random policy 30 episodes):
+
+| Policy | Final third (ours) | Their third | Goals against | Time-out | Net possession per game | Completed passes per game |
+|---|---|---|---|---|---|---|
+| random | 3% | 90% | 0% | 7% | -4.8 s | 0 |
+| Midfielder_Policy (start) | 6% | 85% | 6.5% | 2.5% | -1.2 s | 1.06 |
+
+- Check 9 on the baseline (weighted, per game): `their_third` -0.85, `no_shot` -0.28, `final_third` +0.06, the rest within +-0.05. The signal is the defeat, not the reach: they get into our third in 85% of games. The policy was only ever trained to attack.
+- Stalling is not a problem yet: 2.5% time-outs.
+
+**Smoke 1** `runs/Midfielder_Policy/20261208_133439_s1` (300 updates from `checkpoints/Midfielder_Policy`, seed 1, constant lr, 18.3 min). Greedy, 200 games:
+
+| Policy | Final third (ours) | Their third | Time-out | Net possession per game | Passes per game |
+|---|---|---|---|---|---|
+| start | 6% | 85% | 2.5% | -1.2 s | 1.44 attempted |
+| smoke 1 | 90% | 9.5% | 0.5% | +3.5 s | 0 |
+
+- **It dribbles:** reaches the final third in 4.4 s on average, ours on the ball 88% of the time; the ball head collapsed to "none" (entropy 0.00 from update 100): no passes, no shots. Even across start depth (79-100% from every band of the middle third).
+- **Stalling: no.** Training time-outs peaked at 21% (updates 126-175) with net possession about even, then fell to ~1%. The two greedy time-outs had them on the ball 59% of the time.
+- Audit check 9 (weighted, per game): `final_third` +0.90, `their_third` -0.10, `no_shot` -0.03, `possession` +0.035: the reach carries the signal. Pass.
+- **Rival difficulty barely matters:** the same checkpoint (100 greedy games each) reaches the final third in 92% at `ss_difficulty` 0.05, 84% at 0.5, 84% at 0.95 (difference within noise). Matches the earlier note that the setting has little visible effect.
+
+Smoke 1 is saved as **`checkpoints/Aggressive_MF`** (it attacks by dribbling only).
+
+**Midfielder_Pass** (preset): Midfielder_Policy with `final_third_needs_pass` (a reach pays and ends the game only after a completed pass in the same attack; a solo dribble in plays on) and `ss_their_ball` 0.5 (half the games start with one of theirs on the ball, the layout mirrored). The scripted first touch no longer walks one of ours at their carrier once they've had the ball. Baselines, greedy 200 games: Midfielder_Policy reach 2%, their third 91%, 0.65 completed passes per game; Aggressive_MF reach 0%, their third 93% (its solo dribble no longer ends the game; it loses the ball and they counter).
+
+**Midfielder_Pass smoke 1** `runs/Midfielder_Pass/20261208_140942_s2` (from `checkpoints/Midfielder_Policy`, seed 2): **stopped at update 219 of 300; it won't work.** In training games our reach stayed at 0-0.5% in every 25-update window, theirs at 82-95%; net possession fell from -3.5 s to -7 s per game; ball-head entropy 0.02-0.07 (no exploration of passes). Time-outs 5-17% were them holding the ball, not us stalling. Cause: the reward is too sparse; a pass followed by a reach happens in ~2% of the start policy's games, so the +1 is almost never seen. Next: the same rule with starts near the final-third line (below).
+
+**Midfielder_Pass near-line smoke** `runs/Midfielder_Pass/20261208_142909_s3` (the same rule; 70% of our kick-offs at x 0.15-0.33, 36-46 m from their goal, 30% the middle third; their kick-offs in the middle third via the new `ss_their_start_x`; seed 3): **stopped at update 64.** Reach 2.0% then 0.0%, theirs 92-94%, paid passes 0.04 then 0 per game, ball-head entropy 0.01-0.02. Starting near the line didn't help: the policy isn't pressing pass at all, so the bottleneck is exploring kicks, not distance. Next: a ball-head entropy bonus (`ppo.entropy_ball`).
+
+**Midfielder_Pass near-line + ball-head entropy bonus** `runs/Midfielder_Pass/20261208_143329_s4` (as the near-line smoke, plus `ppo.entropy_ball` 0.05 constant, the post-fix scaling; seed 4): **stopped at about update 110.** Ball-head entropy rose 0.03 -> 0.10 -> 0.21 and levelled off, but paid passes and our reach stayed at 0 from update 50; theirs 83-92%; net possession fell to -8 s per game. Greedy evaluation at update 50: we touched the ball in only 35% of games, 0 passes attempted: the extra kick variety went into kicking the loose opening ball away first time. Conclusion so far: without the bonus the kick choice stays on "none"; with it, the variety goes into giving the ball away, not into passes. Candidate next step: `ss_support` (an open teammate close to the carrier) so a completed pass is easy to find.
+
 ## Possible improvements
 
 *(Item 2, rewarding passing, was tried in run 3 and run 4; neither produced passing. The `pass` term could not have credited a first-time pass: see "Stage B pass reward" above.)*

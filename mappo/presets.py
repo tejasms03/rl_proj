@@ -445,9 +445,58 @@ def stage_b_4v4() -> Config:
     return cfg
 
 
+MIDFIELDER = {"final_third": 1.0, "their_third": -1.0, "possession": 0.001, "chase": 1.0,
+              "goal": 1.0, "pass_done": 0.35, "pass_bonus": 0.1, "no_shot": -0.3, "far_goal": 1.0}
+MIDFIELDER_INIT = "checkpoints/Midfielder_Policy/checkpoint.pt"
+
+
+def midfielder_policy() -> Config:
+    """Midfielder_Policy (2026-12-08): the B_4v4 overnight run (runs/B_4v4/20261207_205510_s1,
+    copied to checkpoints/Midfielder_Policy) trained to carry the ball out of midfield. Six B_4v4
+    smoke tests could not get it from midfield into shooting range (2% goals from x 0.3-0.6).
+    Drill ss_4v4_midfield: four of ours v four of theirs plus keepers, one of ours on the ball
+    anywhere in the middle third (ss_start_x -1/3 to 1/3, ss_start_y -0.3 to 0.3), 45 s. Both
+    teams play on: no end on a lost ball or the ball going out (play restarts). Ends when one of
+    ours is on the ball in their final third (x >= 1/3; dribble, received pass or a kick we reach
+    first), one of theirs is on it in ours (x <= -1/3), a goal, or the 45 s.
+    Rewards (weights): final_third +1 (counts as a goal: releases pass_done, pays pass_bonus, no
+    no_shot); their_third -1 (the mirror); possession +-0.001 per step ours / theirs (at most
+    +-0.45 a game); chase, goal, pass_done 0.35, pass_bonus 0.1, no_shot -0.3, far_goal as B_4v4.
+    Audit (checkpoint log, "Midfielder_Policy"): best ending without a reach +0.15 (hold the ball
+    to the time-out) vs >= +1 for a reach; the risk is stalling with the ball, so watch the
+    time-out share. Gate: final third reached in >= 40% of greedy games."""
+    gate = [{"name": "final third", "metric": "final_third_rate", "min": 0.40}]
+    cfg = _stage("Midfielder_Policy", "ss_4v4_midfield", MIDFIELDER, gate, 6250,
+                 scene={"ss_start_x": [-1 / 3, 1 / 3], "ss_start_y": [-0.3, 0.3], "ss_duration": 450,
+                        "shaping_gamma": 0.995},
+                 init_from=MIDFIELDER_INIT, reinit=[])
+    cfg.model.pass_init_m = 16.0
+    cfg.ppo.gamma = 0.995
+    cfg.env.fetch_first_touch = 0.5
+    return cfg
+
+
+def midfielder_pass() -> Config:
+    """Midfielder_Pass (2026-12-08): Midfielder_Policy with passing required and possession
+    randomised, from the same start (checkpoints/Midfielder_Policy; not Aggressive_MF).
+    Its first smoke test (checkpoints/Aggressive_MF) reached the final third in 90% of games by
+    dribbling only, its ball head collapsed to "none": no passes. Here final_third pays (and ends
+    the game) only after a completed pass in the same attack (since the ball last went to them;
+    a pass received in the final third counts); a dribble in alone plays on
+    (env.config.final_third_needs_pass). Half the games start with one of theirs on the ball in
+    the middle third (env.config.ss_their_ball 0.5, the layout mirrored), so the ball has to be
+    won first. Weights as Midfielder_Policy."""
+    cfg = midfielder_policy()
+    cfg.preset = "Midfielder_Pass"
+    cfg.env.config = {**cfg.env.config, "final_third_needs_pass": True, "ss_their_ball": 0.5}
+    return cfg
+
+
 PRESETS = {"mock": mock, "D1a_shoot": d1a_shoot, "D1b_shoot": d1b_shoot, "D2_pass": d2_pass,
            "D3a_defend": d3a_defend, "D3b_defend": d3b_defend, "D4a_match": d4a_match, "A_1v0": stage_a_1v0,
            "B_4v4": stage_b_4v4,
+           "Midfielder_Policy": midfielder_policy,
+           "Midfielder_Pass": midfielder_pass,
            "finish_1v0": finish_1v0, "finish_near": finish_near, "finish_v3": finish_v3, "finish_close": finish_close, "pass_2v1": pass_2v1, "3v2_attack": attack_3v2, "3v2_pass": pass_3v2, "3v2_nodribble": nodribble_3v2, "3v2_support": support_3v2, "3v2_pass_power": pass_power_3v2, "3v3_attack": attack_3v3, "4v4_match": match_4v4, "11v11": full_11v11}
 
 

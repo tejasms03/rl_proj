@@ -8,7 +8,7 @@ import pytest
 
 from outfield.env import OutfieldEnv, random_actions, smallsided
 from outfield.env.env import _defend_outcome
-from outfield.env.scenarios import counts, is_defend_drill, is_full_match
+from outfield.env.scenarios import counts, is_defend_drill, is_full_match, is_midfield_drill
 
 
 def test_every_name_registers_with_its_counts():
@@ -448,5 +448,85 @@ def test_start_bands_pick_by_weight():
         for seed in (1, 2, 3):
             env.reset(seed=seed)
             assert 0.6 <= env.raw_list[0]["ball"][0] <= 0.85, "the bands reach the engine"
+    finally:
+        env.close()
+
+
+def test_midfield_drill_plays_on_and_ends_at_the_thirds():
+    from gfootball.env import config as gfootball_config
+    sc = gfootball_config.Config({"level": "ss_4v4_midfield"}).ScenarioConfig()
+    assert not sc.end_episode_on_possession_change and not sc.end_episode_on_out_of_play
+    assert sc.end_episode_on_score and sc.game_duration == smallsided.MIDFIELD_STEPS
+    assert is_midfield_drill("ss_4v4_midfield") and not is_midfield_drill("ss_4v4_attack")
+    assert not is_full_match("ss_4v4_midfield")
+    env = OutfieldEnv("ss_4v4_midfield", seed=1, fetch_first_touch=0.0)
+    try:
+        rng = np.random.default_rng(0)
+        seen = {}
+        for seed in range(1, 9):
+            obs = env.reset(seed=seed)
+            assert -1 / 3 - 0.01 <= env.raw_list[0]["ball"][0] <= 1 / 3 + 0.01, "starts in the middle third"
+            theirs_played_on = False
+            while True:
+                obs, rewards, term, trunc, info = env.step(random_actions(obs["masks"], rng))
+                raw = info["raw"][0]
+                theirs_played_on |= raw["ball_owned_team"] == 1 and not (term or trunc)
+                if term or trunc:
+                    break
+            out = info["outcome"]
+            seen[out] = seen.get(out, 0) + 1
+            if out == "final_third":
+                assert raw["ball"][0] >= 1 / 3 and rewards["final_third"][0] == 1.0
+            elif out == "their_third":
+                assert raw["ball"][0] <= -1 / 3 and raw["ball_owned_team"] == 1 and rewards["their_third"][0] == 1.0
+            else:
+                assert out in ("time", "goal_for", "goal_against"), out
+        assert seen, seen
+    finally:
+        env.close()
+
+
+def test_midfield_their_ball_and_final_third_needs_pass():
+    env = OutfieldEnv("ss_4v4_midfield", seed=1, fetch_first_touch=1.0,
+                      config={"ss_their_ball": 1.0, "final_third_needs_pass": True})
+    try:
+        rng = np.random.default_rng(0)
+        for seed in (1, 2, 3):
+            obs = env.reset(seed=seed)
+            raw = env.raw_list[0]
+            assert -1 / 3 - 0.05 <= raw["ball"][0] <= 1 / 3 + 0.05
+            for _ in range(12):   # their carrier starts ~1 m off the ball, as ours does
+                obs, rewards, term, trunc, info = env.step(random_actions(obs["masks"], rng))
+                if info["raw"][0]["ball_owned_team"] != -1:
+                    break
+            assert info["raw"][0]["ball_owned_team"] == 1, "their carrier takes the ball first"
+            obs, rewards, term, trunc, info = env.step(random_actions(obs["masks"], rng))
+            assert not info["overridden"][1:].any(), "no fetching once they have had it"
+            assert (raw["right_team"][1:, 0] < raw["ball"][0] + 0.05).any(), "their attackers behind the ball"
+            assert (raw["left_team"][1:, 0] < raw["ball"][0]).all(), "our defenders goal-side"
+        for seed in range(4, 10):
+            obs = env.reset(seed=seed)
+            while True:
+                obs, rewards, term, trunc, info = env.step(random_actions(obs["masks"], rng))
+                if term or trunc:
+                    break
+            if info["outcome"] == "final_third":
+                assert env.reward_terms.att_completed >= 1, "a reach needs a completed pass"
+    finally:
+        env.close()
+
+
+def test_their_start_x_gives_their_kickoffs_their_own_start():
+    env = OutfieldEnv("ss_4v4_midfield", seed=1, config={
+        "ss_their_ball": 0.5, "ss_start_x": [[0.15, 0.3333, 1.0]], "ss_their_start_x": [-0.05, 0.05]})
+    try:
+        xs = []
+        for seed in range(1, 21):
+            env.reset(seed=seed)
+            xs.append(float(env.raw_list[0]["ball"][0]))
+        ours = [x for x in xs if x >= 0.1]
+        theirs = [x for x in xs if x < 0.1]
+        assert ours and theirs and all(0.15 - 0.01 <= x <= 0.34 for x in ours)
+        assert all(-0.06 <= x <= 0.06 for x in theirs), "their kick-offs use ss_their_start_x"
     finally:
         env.close()

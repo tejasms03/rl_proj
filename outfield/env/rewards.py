@@ -172,6 +172,19 @@ older `pass` term needs both owners, so it saw none of those passes.
                         it; the same shot releases pass_done (so a junk shot just inside the line,
                         or a soft long shot at their keeper, pays nothing)
 
+Midfield keys (2026-12-08, ss_*_midfield, preset Midfielder_Policy). Indicators; the preset's
+weights carry size and sign.
+    final_third   team  1 on the step a midfield drill ends with one of ours on the ball (raw
+                        owner, or striking it first time) in their final third (ball x >=
+                        THIRD_X). Counts as a goal for pass_done (released), pass_bonus (paid)
+                        and no_shot (not charged). With final_third_needs_pass (env config) a
+                        reach needs a completed pass in the same attack (since the ball last went
+                        to them; one completing on that step counts); without one play goes on.
+    their_third   team  1 on the step a midfield drill ends with one of theirs on the ball in
+                        our third (ball x <= -THIRD_X); weight -1 mirrors final_third
+    possession    team  per open-play step: +1 while one of ours has the ball (raw owner), -1
+                        while one of theirs has it, 0 while loose or in a stoppage
+
 Which "who has the ball": checkpoint uses the raw owner (as upstream);
 progression and turnover use the 1 s possession memory, so a dribble's
 touches don't reset or penalise anything; progression settles held-back metres
@@ -189,7 +202,8 @@ KEYS = ("goal", "result", "checkpoint", "advance", "approach", "progression", "s
         "chase", "pass", "pass_fail", "loose", "hold", "duty",
         "shot_on_target", "shot_wide", "out_off_us", "timeout", "pass_first", "lose_ball", "win_ball", "foul",
         "advance_attack", "duty_pot",
-        "on_target", "out", "lost", "hurry", "far_goal", "pass_done", "pass_bonus", "no_shot")
+        "on_target", "out", "lost", "hurry", "far_goal", "pass_done", "pass_bonus", "no_shot",
+        "final_third", "their_third", "possession")
 OWN_KEYS = ("duty", "duty_pot")      # per player; every other key is a team term
 
 CHECKPOINTS, CHECKPOINT_REWARD = 10, 0.1
@@ -226,6 +240,7 @@ SHOT_FLIGHT_S = 3.0      # a shot counts as "in flight" at most this long
 OUT_PENALTY = -0.05
 LOST_PENALTY = -0.3
 FAR_GOAL = -0.7          # with the goal's +1: a long-range goal is worth 0.3
+THIRD_X = 1 / 3          # the thirds of the pitch, x in pitch units (midfield drills)
 FAR_SHOT_M = 27.2        # the last quarter of the pitch; on_target_range_m replaces it when set
 HURRY_TOTAL = -0.2       # the most the time cost takes in one episode
 HURRY_TAU_S = 10.0       # its default time constant
@@ -381,12 +396,13 @@ class RewardTerms:
         self.last_shot_m = None     # far_goal: the shooter's distance at our last struck shot
         self.ot_shot_m = None       # the shooter's distance at the shot on_target is tracking
         self.pd_pending = 0         # pass_done: completed passes not paid yet
+        self.att_completed = 0      # completed passes since the ball last went to them
         self.pd_paid = 0            # pass_done: completed passes paid this episode
 
     def __call__(self, raw, memory_team: int, present: np.ndarray, delta: int, whistle: bool,
                  kicks: list[dict], duty_ok: np.ndarray,
                  attack_failed: bool = False, terminal: bool = False, *, timeout: bool = False,
-                 duty_active=None, duty_target=None) -> dict[str, np.ndarray]:
+                 duty_active=None, duty_target=None, third: int = 0) -> dict[str, np.ndarray]:
         """raw: this step's raw left-team observation; memory_team: the
         possession memory's team; delta: goal difference change this step;
         whistle: the episode ended at a real final whistle; attack_failed: a
@@ -394,9 +410,14 @@ class RewardTerms:
         terminal: the episode terminated here (not truncated), so chase's phi' = 0;
         timeout: an attack drill hit its time limit on this step (truncated);
         duty_active, duty_target: this step's info["duty_active"] / ["duty_target"]
-        (duties.py), for duty_pot (None: no duties, the term is 0)."""
+        (duties.py), for duty_pot (None: no duties, the term is 0); third: a midfield drill
+        ended here with one of ours on the ball in their final third (+1) or one of theirs in
+        ours (-1), 0 otherwise (env.py)."""
         team = {k: 0.0 for k in KEYS if k not in OWN_KEYS}
         team["goal"] = float(delta)
+        team["final_third"] = float(third > 0)
+        team["their_third"] = float(third < 0)
+        scored = delta > 0 or third > 0     # a reach counts as a goal for pass_done / no_shot
 
         # Hurry: an exponentially decaying cost per step, at most HURRY_TOTAL per episode.
         self.t += 1
@@ -499,7 +520,11 @@ class RewardTerms:
             elif owner[0] != -1 or not open_play or self.shot_steps * STEP_S > SHOT_FLIGHT_S:
                 self.shot_steps = None   # ours again, a defender's, wide, or too long ago
 
-        self._pass_done(team, kicks, owner, delta, open_play, terminal)
+        self._pass_done(team, kicks, owner, int(scored), open_play, terminal)
+        if owner[0] == 1:
+            self.att_completed = 0
+        if open_play and owner[0] in (0, 1):
+            team["possession"] = 1.0 if owner[0] == 0 else -1.0
 
         # Our struck shots (first time included), measured one way for no_shot, far_goal and
         # pass_done: the shooter's distance to the centre of their goal (the env's dist_m;
@@ -519,14 +544,14 @@ class RewardTerms:
         self.shot_struck |= in_range
 
         # pass_done is paid when the attack gets a shot in range or scores; held until then.
-        if (in_range or delta > 0) and self.pd_pending:
+        if (in_range or scored) and self.pd_pending:
             pay = min(self.pd_pending, PASS_DONE_PAID_MAX - self.pd_paid)
             team["pass_done"] += float(max(pay, 0))
             self.pd_paid += max(pay, 0)
             self.pd_pending = 0
 
         # No shot: the episode ends without a goal and without one struck shot of ours in range.
-        if (terminal or timeout) and delta <= 0 and not self.shot_struck:
+        if (terminal or timeout) and not scored and not self.shot_struck:
             team["no_shot"] = 1.0
 
         # Far goal: our goal came from a shot taken outside the range.
@@ -717,9 +742,22 @@ class RewardTerms:
             extra = self.pd["completed"] - PASS_DONE_PAID_MAX
             team["pass_bonus"] = float(min(max(extra, 0), PASS_BONUS_MAX))
 
+    def attack_has_pass(self, raw, kicks: list[dict]) -> bool:
+        """Before this step's call: has this attack (since the ball last went to them) completed a
+        pass, counting one that completes on this step (a teammate owns it or strikes it)? For
+        env.py's final_third_needs_pass."""
+        if self.att_completed > 0:
+            return True
+        if self.pd_from is None:
+            return False
+        if int(raw["ball_owned_team"]) == 0 and int(raw.get("ball_owned_player", -1)) != self.pd_from:
+            return True
+        return any(e["event"] in STRUCK and int(e["slot"]) != self.pd_from for e in kicks)
+
     def _pd_settle(self, team: dict, completed: bool) -> None:
         if completed:
             self.pd["completed"] += 1
+            self.att_completed += 1
             self.pd_pending += 1        # paid at the attack's next shot in range or goal
         else:
             self.pd["failed"] += 1

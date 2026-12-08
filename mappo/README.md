@@ -13,6 +13,7 @@ python -m mappo.run --preset finish_1v0 --seed 1            # finishing: 1 outfi
 python -m mappo.run --preset finish_near --seed 1           # finish_1v0 + on_target scaled by shot distance (0 beyond 27.2 m) + advance x0.2
 python -m mappo.run --preset pass_2v1 --seed 1 --set run.init_from=runs/finish_1v0/<run>/checkpoint.pt  # drill 2: 2 v 1 + keeper; adds pass_first, lost, advance x0.3
 python -m mappo.run --preset B_4v4 --seed 1 --set run.init_from=checkpoints/drill1_finish_close_s11/checkpoint.pt  # stage B: 4 v 4 attack 45 s (+30% academy pass scenes); goal, pass_done x0.35 (first 2), pass_bonus x0.1 at a goal, no_shot -0.3 (no shot inside 27 m), far_goal
+python -m mappo.run --preset Midfielder_Policy --seed 1  # 4 v 4 from the middle third, 45 s, play on after a lost ball or the ball out; +1 ours on the ball in their final third, -1 theirs in ours, possession +-0.001/step, chase; B_4v4 terms otherwise. Starts from checkpoints/Midfielder_Policy (the B_4v4 overnight run)
 python -m mappo.run --preset 3v2_attack --seed 1            # attacking init: 3 v 2, goal + advance + chase, entropy 0.01
 python -m mappo.run --preset 3v2_pass --seed 1 --set run.init_from=runs/3v2_attack/20261201_215850_s1/checkpoint.pt  # + pass and loose rewards
 python -m mappo.run --preset 3v2_nodribble --seed 1 --set run.init_from=runs/3v2_attack/20261201_215850_s1/checkpoint.pt  # same, carrier can't dribble (doesn't work: see checkpoint log run 4)

@@ -2,7 +2,7 @@
 
 Importing this module registers our own scenes next to the game's built-in
 ones: the duty lab's `lab_*` scenes, `outfield_3v3`, the small-sided
-`ss_{n}v{m}_{attack|match|defend}` scenes (smallsided.py) and the finishing
+`ss_{n}v{m}_{attack|match|defend|midfield}` scenes (smallsided.py) and the finishing
 drill `fin_1v0` (finishing.py).
 """
 
@@ -38,6 +38,12 @@ def ends_on_possession_change(name: str) -> bool:
     """The scene asks the engine to end the episode when the ball changes teams (attack drills,
     the academy scenes, defend drills)."""
     return bool(gfootball_config.Config({"level": name}).ScenarioConfig().end_episode_on_possession_change)
+
+
+def is_midfield_drill(name: str) -> bool:
+    """A small-sided `ss_*_midfield` scene: ends when a team reaches the other's third (env.py)."""
+    parsed = smallsided.parse(name)
+    return parsed is not None and parsed[2] == "midfield"
 
 
 def is_defend_drill(name: str) -> bool:

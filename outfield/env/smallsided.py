@@ -12,6 +12,11 @@ Names: ss_{n}v{m}_{mode}. n = our outfield players, m = theirs, mode:
              restarts after goals and outs; the time limit (120 s) is a real
              final whistle (terminated, see scenarios.is_full_match). Offside on
              from 4 a side.
+    midfield one of ours starts on the ball in the middle third (attack-mode layout; default
+             ss_start_x [-1/3, 1/3]); both teams play on: no end on a change of possession
+             or on the ball going out (play restarts). Ends on a goal (terminated) or 45 s
+             (truncated); the env ends it when one of ours is on the ball in their final third
+             or one of theirs in ours (x = +-1/3, env.py). Offside off.
     defend   one of THEIR attacks per episode (n = our defenders, m = their attackers):
              their first attacker starts on the ball in our half, 15-35 m from our goal;
              our defenders start goal-side, between the ball and our goal; their other
@@ -40,6 +45,11 @@ left team. Options through the env config (OutfieldEnv(config={...})):
                     the other attackers shift with it (kept within |y| <= 0.40); defenders
                     stay goal-central. Default 0.0. Defend mode: the same for their attack
                     (our defenders stay on the line from the ball to our goal).
+    ss_their_ball   midfield mode: the chance (0-1, default 0) that an episode starts with one
+                    of THEIRS on the ball instead: the same layout mirrored (their carrier at
+                    the start point in their frame, our defenders between the ball and our
+                    goal). ss_start_y is then read in their frame, and so is ss_start_x unless
+    ss_their_start_x gives those games a start of their own (their frame, same forms).
     ss_support      attack mode: [dx, dy] in pitch units, or None (default, off). One of our
                     wide players, picked at random, starts close and open instead: dx ahead
                     of the ball and dy to his own side of it (not squeezed, no jitter), wider
@@ -61,7 +71,9 @@ from gfootball.scenarios import (Team, e_PlayerRole_CB, e_PlayerRole_CF, e_Playe
 SIZES = range(2, 6)                         # match mode, both sides
 ATTACK_OURS, ATTACK_THEIRS = range(1, 6), range(0, 6)
 DEFEND_OURS, DEFEND_THEIRS = range(1, 6), range(1, 6)
-MODES = ("attack", "match", "defend")
+MODES = ("attack", "match", "defend", "midfield")
+MIDFIELD_STEPS = 450
+MIDFIELD_START_X = [-1 / 3, 1 / 3]  # the middle third
 ATTACK_STEPS = 300
 MATCH_STEPS = 1200
 DEFAULT_DIFFICULTY = 0.05
@@ -112,7 +124,8 @@ def name(n: int, m: int, mode: str) -> str:
 
 def sizes(mode: str) -> tuple[range, range]:
     """(our outfield counts, theirs) the mode supports."""
-    return {"attack": (ATTACK_OURS, ATTACK_THEIRS), "defend": (DEFEND_OURS, DEFEND_THEIRS)}.get(mode, (SIZES, SIZES))
+    return {"attack": (ATTACK_OURS, ATTACK_THEIRS), "midfield": (ATTACK_OURS, ATTACK_THEIRS),
+            "defend": (DEFEND_OURS, DEFEND_THEIRS)}.get(mode, (SIZES, SIZES))
 
 
 def parse(scene: str) -> tuple[int, int, str] | None:
@@ -217,13 +230,15 @@ def _build(n: int, m: int, mode: str):
         if mode == "defend":
             _build_defend(builder, n, m, rng, jitter)
             return
-        if mode == "attack":
-            config.game_duration = int(_option(builder, "ss_duration", ATTACK_STEPS))
+        if mode in ("attack", "midfield"):
+            one_attack = mode == "attack"
+            config.game_duration = int(_option(builder, "ss_duration",
+                                               ATTACK_STEPS if one_attack else MIDFIELD_STEPS))
             config.offsides = bool(_option(builder, "ss_offsides", False))
             config.end_episode_on_score = True
-            config.end_episode_on_out_of_play = True
-            config.end_episode_on_possession_change = True
-            start = _draw(_option(builder, "ss_start_x", BALL_X), rng)
+            config.end_episode_on_out_of_play = one_attack
+            config.end_episode_on_possession_change = one_attack
+            start = _draw(_option(builder, "ss_start_x", BALL_X if one_attack else MIDFIELD_START_X), rng)
             fit = _squeeze(float(start))
             start_y = _option(builder, "ss_start_y", 0.0)
             if isinstance(start_y, (list, tuple)):
@@ -232,6 +247,23 @@ def _build(n: int, m: int, mode: str):
             if not -Y_EDGE < start_y < Y_EDGE:
                 raise ValueError(f"ss_start_y must be inside the pitch (|y| < {Y_EDGE}), got {start_y}")
             shift = lambda y: max(-Y_KEEP, min(Y_KEEP, y + start_y))  # noqa: E731
+            their_ball = 0.0 if one_attack or m == 0 else float(_option(builder, "ss_their_ball", 0.0))
+            if their_ball > 0.0 and rng.random() < their_ball:
+                # Their kick-off: the attack layout mirrored. Ball in our frame; each team in its own.
+                own = _option(builder, "ss_their_start_x", None)
+                if own is not None:
+                    start = _draw(own, rng)
+                    fit = _squeeze(float(start))
+                builder.SetBallPosition(-fit(BALL_X), -start_y)
+                builder.SetTeam(Team.e_Left)
+                builder.AddPlayer(-1.0, 0.0, e_PlayerRole_GK)
+                _add(builder, [(r, -fit(-x), -y) for r, x, y in DEFENDERS[n]], rng, jitter)
+                builder.SetTeam(Team.e_Right)
+                builder.AddPlayer(-1.0, 0.0, e_PlayerRole_GK)
+                role, x, y = ATTACKERS[m][0]
+                builder.AddPlayer(start + x - BALL_X, y + start_y, ROLE[role])
+                _add(builder, [(r, fit(x), shift(y)) for r, x, y in ATTACKERS[m][1:]], rng, jitter)
+                return
             builder.SetBallPosition(fit(BALL_X), start_y)
             builder.SetTeam(Team.e_Left)
             builder.AddPlayer(-1.0, 0.0, e_PlayerRole_GK)

@@ -194,11 +194,13 @@ class Adapter:
         # steps are overridden, so they stay out of the actor loss.
         self.fetch_first_touch = fetch_first_touch
         self.touched = False
+        self.their_touch = False   # they had the ball before we did: no fetching (their kick-off)
         self.kicks: dict[int, Kick] = {}
 
     def reset(self):
         self.kicks = {}
         self.touched = False
+        self.their_touch = False
         self.last_owner = -1
         self.executed = {head: np.zeros(N, bool) for head in (*HEADS, "power")}
 
@@ -214,11 +216,12 @@ class Adapter:
         raw = raw_list[0]
         owner = (int(raw["ball_owned_team"]), int(raw["ball_owned_player"]))
         self.touched |= owner[0] == 0
+        self.their_touch |= owner[0] == 1 and not self.touched
         if owner[0] != -1:
             self.last_owner = owner[1] if owner[0] == 0 else -1
         holder = self._holder(raw, owner) if self.no_dribble else -1
         fetcher, fetch_dir = -1, (0.0, 0.0)
-        if self.fetch_first_touch and not self.touched:
+        if self.fetch_first_touch and not self.touched and not self.their_touch:
             fetcher, fetch_dir = _nearest_to_ball(raw, present, n)
         out: list = [ACTION["idle"]] * n
         overridden = np.zeros(N, bool)

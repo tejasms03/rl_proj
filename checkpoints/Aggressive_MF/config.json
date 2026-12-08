@@ -1,0 +1,122 @@
+{
+  "preset": "Midfielder_Policy",
+  "env": {
+    "scenario": "ss_4v4_midfield",
+    "scenario_mix": {},
+    "scene_config": {},
+    "n_envs": 8,
+    "seed": 1,
+    "ai_on_ball": false,
+    "fetch_first_touch": 0.5,
+    "no_dribble": false,
+    "keeper": "builtin",
+    "sampler": false,
+    "difficulty": 0.05,
+    "config": {
+      "ss_start_x": [
+        -0.3333333333333333,
+        0.3333333333333333
+      ],
+      "ss_start_y": [
+        -0.3,
+        0.3
+      ],
+      "ss_duration": 450,
+      "shaping_gamma": 0.995
+    },
+    "mock": false,
+    "mock_agents": 3
+  },
+  "model": {
+    "own_hidden": 128,
+    "set_hidden": 64,
+    "trunk": 256,
+    "pool": "meanmax",
+    "stack_frames": 1,
+    "critic_input": "fp",
+    "critic_hidden": 256,
+    "compact": false,
+    "power_per_kick": true,
+    "pass_init_m": 16.0
+  },
+  "ppo": {
+    "rollout": 200,
+    "epochs": 5,
+    "minibatches": 4,
+    "clip": 0.2,
+    "gamma": 0.995,
+    "lam": 0.95,
+    "lr_actor": 0.0003,
+    "lr_critic": 0.0005,
+    "lr_decay": false,
+    "entropy": 0.01,
+    "power_entropy": 0.001,
+    "entropy_ball": 0.0,
+    "entropy_ball_updates": 0,
+    "pass_explore": 0.0,
+    "pass_explore_updates": 0,
+    "huber": true,
+    "huber_delta": 10.0,
+    "value_clip": true,
+    "value_norm": true,
+    "adv_norm": true,
+    "max_grad_norm": 10.0,
+    "adam_eps": 1e-05,
+    "use_executed": true,
+    "train_keeper": false
+  },
+  "reward": {
+    "stage": "A",
+    "keys": [
+      "final_third",
+      "their_third",
+      "possession",
+      "chase",
+      "goal",
+      "pass_done",
+      "pass_bonus",
+      "no_shot",
+      "far_goal"
+    ],
+    "weights": {
+      "final_third": 1.0,
+      "their_third": -1.0,
+      "possession": 0.001,
+      "chase": 1.0,
+      "goal": 1.0,
+      "pass_done": 0.35,
+      "pass_bonus": 0.1,
+      "no_shot": -0.3,
+      "far_goal": 1.0
+    },
+    "fade_start": 0,
+    "fade_steps": 0,
+    "duty_potential": false,
+    "by_scene": {}
+  },
+  "run": {
+    "updates": 300,
+    "device": "auto",
+    "out_dir": "runs",
+    "name": "",
+    "eval_every": 50,
+    "eval_episodes": 48,
+    "eval_envs": 4,
+    "eval_seed": 900000,
+    "checkpoint_minutes": 20.0,
+    "init_from": "checkpoints/Midfielder_Policy/checkpoint.pt",
+    "reinit": [],
+    "gate": [
+      {
+        "name": "final third",
+        "metric": "final_third_rate",
+        "min": 0.4
+      }
+    ],
+    "gate_refs": {},
+    "gate_episodes": 48,
+    "torch_threads": 0,
+    "debug": false,
+    "tensorboard": false
+  }
+}

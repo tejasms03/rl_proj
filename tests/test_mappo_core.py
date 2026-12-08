@@ -697,7 +697,7 @@ def test_3v2_pass_power_preset():
     assert cfg.run.updates == 100
     assert cfg.env == base.env and cfg.reward == base.reward and cfg.ppo == base.ppo
     for name in presets.PRESETS:                               # existing presets unchanged
-        if name not in ("3v2_pass_power", "A_1v0", "B_4v4") and name not in STAGE_TABLE:   # the curriculum stages are new
+        if name not in ("3v2_pass_power", "A_1v0", "B_4v4", "Midfielder_Policy", "Midfielder_Pass") and name not in STAGE_TABLE:   # the curriculum stages are new
             p = presets.get(name)
             assert not p.model.power_per_kick and p.run.reinit == []
 
@@ -912,3 +912,23 @@ def test_reinit_ball_head_none_favours_none_where_every_kick_is_legal():
     p = torch.softmax(actor.heads["ball"].bias.detach(), -1)
     assert float(p[0]) == pytest.approx(BALL_NONE_INIT, abs=1e-5) and "none 0.90" in log[0]
     assert torch.allclose(p[1:], torch.full((7,), (1 - BALL_NONE_INIT) / 7), atol=1e-6)
+
+
+def test_midfielder_policy_preset():
+    from mappo import presets
+    cfg = presets.get("Midfielder_Policy")
+    assert cfg.env.scenario == "ss_4v4_midfield" and not cfg.env.scenario_mix
+    assert cfg.reward.weights == {"final_third": 1.0, "their_third": -1.0, "possession": 0.001, "chase": 1.0,
+                                  "goal": 1.0, "pass_done": 0.35, "pass_bonus": 0.1, "no_shot": -0.3,
+                                  "far_goal": 1.0}
+    assert cfg.env.config["ss_start_x"] == pytest.approx([-1 / 3, 1 / 3]) and cfg.env.config["ss_duration"] == 450
+    assert cfg.env.config["shaping_gamma"] == cfg.ppo.gamma == 0.995
+    assert cfg.run.init_from == "checkpoints/Midfielder_Policy/checkpoint.pt" and cfg.run.reinit == []
+    assert cfg.run.gate[0]["metric"] == "final_third_rate"
+
+
+def test_midfielder_pass_preset():
+    from mappo import presets
+    base, cfg = presets.get("Midfielder_Policy"), presets.get("Midfielder_Pass")
+    assert cfg.env.config == {**base.env.config, "final_third_needs_pass": True, "ss_their_ball": 0.5}
+    assert cfg.reward == base.reward and cfg.run.init_from == base.run.init_from
