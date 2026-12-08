@@ -724,6 +724,24 @@ Smoke 1 is saved as **`checkpoints/Aggressive_MF`** (it attacks by dribbling onl
 
 **Midfielder_Pass near-line + ball-head entropy bonus** `runs/Midfielder_Pass/20261208_143329_s4` (as the near-line smoke, plus `ppo.entropy_ball` 0.05 constant, the post-fix scaling; seed 4): **stopped at about update 110.** Ball-head entropy rose 0.03 -> 0.10 -> 0.21 and levelled off, but paid passes and our reach stayed at 0 from update 50; theirs 83-92%; net possession fell to -8 s per game. Greedy evaluation at update 50: we touched the ball in only 35% of games, 0 passes attempted: the extra kick variety went into kicking the loose opening ball away first time. Conclusion so far: without the bonus the kick choice stays on "none"; with it, the variety goes into giving the ball away, not into passes. Candidate next step: `ss_support` (an open teammate close to the carrier) so a completed pass is easy to find.
 
+**Midfielder_Pass near-line + `ss_support`** `runs/Midfielder_Pass/20261208_144321_s5` (near-line starts, their kick-offs in the middle third, an open wide teammate ~9.5 m from the ball in our kick-offs, `ss_support` [0.03, 0.11]; no entropy bonus; seed 5): **stopped at update 166.** The best start of the Midfielder_Pass runs: reach 6.0% / 4.0% / 7.5% / 6.0% and paid passes 0.05-0.09 per game over updates 1-100. Then it declined like the others: reach 1.4% and 0.9%, paid passes 0.01, net possession -6 to -7 s, theirs 86-93%. Likely cause: their reach into our third (-1.3) ends 86-93% of games and dominates what is learned. Next: the same test at gamma 0.99.
+
+**Same at gamma 0.99** `runs/Midfielder_Pass/20261208_145427_s5` (identical, `ppo.gamma` = `shaping_gamma` = 0.99): **stopped at update ~130.** Reach 4.6 / 3.8 / 4.9 / 5.9% and paid passes 0.04-0.06 over updates 1-100, then 0% and 0 in updates 101-125, net possession -7.4 s, theirs 92%; ball-head entropy jumped 0.05 -> 0.12 at the collapse. The same course and the same collapse point as gamma 0.995 (same seed): gamma isn't the cause. Next: their kick-offs off.
+
+**Their kick-offs off** `runs/Midfielder_Pass/20261208_150521_s5` (as the gamma 0.99 run, plus `ss_their_ball` 0: every game starts on our ball; seed 5; 23.7 min). **The first Midfielder_Pass run where passing built up instead of collapsing.** Training reach 7% -> 12-20% -> 24.5% in the last 25 updates, paid passes 0.08 -> 0.26 per game, theirs 85% -> 68-73%; no collapse at updates 101-125. Greedy, 200 games, their kick-offs off:
+
+| Checkpoint, starts | Final third (ours) | Their third | Time-out | Completed passes per game | Net possession |
+|---|---|---|---|---|---|
+| Midfielder_Policy, near-line | 14% | 85% | 0% | 0.94 | -3.7 s |
+| smoke, near-line | 26% | 66% | 7.5% | 0.72 | -5.2 s |
+| smoke, middle third only | 9.5% | 86% | 4% | 0.65 | -4.6 s |
+
+- **What it learned: the first pass to the open teammate across the line.** Reaching games last 2.1 s on average with the ball in flight 80% of the time. By start: 49% from x 0.25-0.34 (36-41 m from their goal), 19% from 0.11-0.25, **0% from anywhere further back**.
+- **Stalling: no.** The 6 time-out games (3%) had the ball loose or play stopped 89% of the time; ours 2%.
+- Audit check 9 (near-line, weighted, per game): `their_third` -0.66, `no_shot` -0.22, `final_third` +0.26, `pass_done` +0.10, possession -0.05: still dominated by their reach into our third.
+- Saved as **`checkpoints/midfield_in_training`**.
+- Conclusion: their kick-offs were what drowned the passing signal (the same setup with them on collapsed at update ~110, twice). Next: move the starts back step by step (progressive midfielding) so the pass has to come from further out.
+
 ## Possible improvements
 
 *(Item 2, rewarding passing, was tried in run 3 and run 4; neither produced passing. The `pass` term could not have credited a first-time pass: see "Stage B pass reward" above.)*
