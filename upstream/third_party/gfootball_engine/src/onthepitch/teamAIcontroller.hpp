@@ -61,6 +61,12 @@ class TeamAIController {
     // 8 m/s) before their nearest player, ApplyKeeperRush(). Port of manager/sweep.py (ppo).
     bool SetSweeper(bool on, float margin_s);
     int GetSweeperSweeps() const { return sweeperSweeps; }
+    // Interception point (engine metres) while the sweeper rule holds this tick.
+    bool SweeperTarget(Vector3 &target) const {
+      if (!sweeperOn || !sweeperActive) return false;
+      target = sweeperTarget;
+      return true;
+    }
     void CalculateSituation();
 
     void UpdateTactics();
@@ -171,6 +177,7 @@ class TeamAIController {
     float sweeperMargin = 0.3f;
     bool sweeperActive = false;   // rushing on the previous tick
     int sweeperSweeps = 0;        // sweeps started since set_sweeper(on)
+    Vector3 sweeperTarget;        // where the rule sends the keeper
     void SweeperTick();
     std::map<Player *, float> mindSetOverrides;  // rl_project
     int pressChasers = 0;      // rl_project

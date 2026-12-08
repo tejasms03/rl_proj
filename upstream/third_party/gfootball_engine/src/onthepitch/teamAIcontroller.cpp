@@ -1315,7 +1315,10 @@ void TeamAIController::SweeperTick() {
       float tThem = 1e9f;
       for (unsigned int j = 0; j < theirs.size(); j++)
         tThem = std::min(tThem, (theirs[j]->GetPosition().Get2D() - b).GetLength() / sprintVelocity);
-      if (tKeeper <= t + 0.2f && tKeeper + sweeperMargin < tThem) rush = true;
+      if (tKeeper <= t + 0.2f && tKeeper + sweeperMargin < tThem) {
+        rush = true;
+        sweeperTarget = b;
+      }
     }
   }
   if (rush) {

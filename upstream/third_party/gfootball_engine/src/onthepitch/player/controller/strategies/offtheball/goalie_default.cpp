@@ -229,6 +229,18 @@ void GoalieDefaultStrategy::RequestInput(ElizaController *controller,
     }
   }
 
+  {  // rl_project (2026-12-08): sweeper keeper (set_sweeper) runs to the predicted interception
+     // point at sprint while the rule holds; the engine's own rush only applies when the ball is
+     // not bound for goal, so a through ball toward our goal never triggered it (trial seeds
+     // 8190-8197: keeper first 0 of 19 sweep chances).
+    Vector3 sweepTarget;
+    if (controller->GetTeam()->GetController()->SweeperTarget(sweepTarget)) {
+      targetPos = sweepTarget;
+      targetPos.coords[2] = 0.0f;
+      maxVelocity = sprintVelocity;
+    }
+  }
+
   direction = targetPos - controller->GetPlayer()->GetPosition();
   velocity = clamp(direction.GetLength() * distanceToVelocityMultiplier, idleVelocity, maxVelocity);
   direction.Normalize(controller->GetPlayer()->GetDirectionVec());
