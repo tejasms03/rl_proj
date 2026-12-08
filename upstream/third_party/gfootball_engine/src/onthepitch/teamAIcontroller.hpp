@@ -95,6 +95,8 @@ class TeamAIController {
     // formation positioning: that is SetPositionOffset). value < 0 removes
     // it; player -1 clears all. None set = upstream behaviour.
     bool SetMindSet(int player, float value);
+    // rl_project (2026-12-08): true if this player's marking was ordered from Python.
+    bool HasMarkingOverride(Player *player);
     bool GetMindSetOverride(Player *player, float &value) const;
 
     bool SetPositionOffset(int player, float att_dx, float att_dy,

@@ -115,6 +115,17 @@ void PlayerController::AddDefensiveComponent(Vector3 &desiredPosition,
 
       Vector3 goalPos = Vector3(pitchHalfW * team->GetDynamicSide(), 0, 0);
 
+      // rl_project (2026-12-08): a man-marking order from Python means tight marking: stand
+      // 1.5 m goal-side of the man wherever he is while they have the ball (upstream only
+      // tightens near goal: 24 m for the ball carrier, 8 m otherwise). Back to the normal
+      // job as our possession grows. No order = upstream behaviour.
+      if (!forcedOpp && team->GetController()->HasMarkingOverride(CastPlayer())) {
+        Vector3 tight = oppPos + (goalPos - oppPos).GetNormalized(0) * 1.5f;
+        float theirBall = 1.0f - clamp(GetFadingTeamPossessionAmount() - 0.5f, 0.0f, 1.0f);
+        desiredPosition = desiredPosition * (1.0f - theirBall) + tight * theirBall;
+        return;
+      }
+
       // calculate how close the opponent is to the goal/shooting threshold
       float oppToGoalDistance = (goalPos - oppPos).GetLength();
       float oppToThresholdDistance = clamp(oppToGoalDistance - shootThreshold, minDistance, pitchHalfW);

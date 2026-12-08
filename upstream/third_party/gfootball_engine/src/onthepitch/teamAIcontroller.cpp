@@ -1378,6 +1378,16 @@ bool TeamAIController::SetPositionOffset(int player, float att_dx, float att_dy,
   return true;
 }
 
+bool TeamAIController::HasMarkingOverride(Player *player) {
+  if (markingOverrides.empty()) return false;
+  std::vector<Player *> ours;
+  ObservationOrder(team, ours);
+  for (const auto &kv : markingOverrides) {
+    if (kv.first >= 0 && kv.first < (int)ours.size() && ours[kv.first] == player) return true;
+  }
+  return false;
+}
+
 bool TeamAIController::SetMindSet(int player, float value) {
   DO_VALIDATION;
   if (player < 0) {
