@@ -129,6 +129,7 @@ Open questions waiting on a person are at the bottom.
 | 2026-12-07 | Keeper in the manager's team: the keeper of record (v3, `models/keeper_v3.pt`) | | |
 | 2026-12-07 | Handed to Aniketh: scout on the hard-AI team (retarget Scout + readability test to the 7 AI styles, add a danger-player readout, run on his machine; not wired into the manager) | pass marks proposed, Tejas confirms | `docs/handoff/scout_ai/`; his branch `scouting` |
 | 2026-12-08 | Final test pre-registered before the full manager exists: full manager (base structure from runner x style + levers that pass their filters) vs compact all match, also vs the best fixed setting and a random-choice control; fresh seeds 9001-9256, paired | primary M - C > 2 SE; secondary M - B > 2 SE (else 'the levers help', not 'the manager helps'); void if > 10% seeds stall | `runs/final/PREREGISTERED.md`, `frozen.sha256` |
+| 2026-12-08 | Handed to Bernard: keeper sweep + 1v1 rush test, both arms (v3 alone vs rule on) on his machine, 448 matches | Q1 goals against lower > 2 SE for a style, none higher; Q2 a style beats compact > 2 SE, sealed 8101-8132 | `docs/handoff/sweep_rush/`; branch `sweep_rush` |
 
 ## Open (waiting on a person)
 - Imitation pass marks P0-P3 (`docs/handoff/imitation/brief.md` §4): confirm or change before O1's step 23.
