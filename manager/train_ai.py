@@ -36,10 +36,19 @@ def main():
     p.add_argument("--seed", type=int, default=0)
     p.add_argument("--resume", default=None)
     p.add_argument("--magnet", action="store_true", help="ball_magnet on (our keeper collects loose balls)")
+    p.add_argument("--ours", type=float, default=0.95, help="our team's AI difficulty")
+    p.add_argument("--theirs", type=float, default=None,
+                   help="opponent difficulty; omit with --random-strength")
+    p.add_argument("--random-strength", action="store_true",
+                   help="opponent difficulty per match ~ N(ours, --spread), clipped 0.2-0.8")
+    p.add_argument("--spread", type=float, default=0.15)
     args = p.parse_args()
 
     torch.manual_seed(args.seed)
-    games = [partial(AIManagerEnv, seed=args.seed * 1000 + k + 1, magnet=args.magnet) for k in range(args.envs)]
+    games = [partial(AIManagerEnv, seed=args.seed * 1000 + k + 1, magnet=args.magnet,
+                     our_difficulty=args.ours,
+                     their_difficulty=None if args.random_strength else (args.theirs or args.ours),
+                     their_spread=args.spread) for k in range(args.envs)]
     venv = SubprocVecEnv(games)
     policy = MLPActorCritic(OBS_SIZE, {"tactic": N_STYLES}, power=False, hidden=(64, 64))
     group = Group("manager", policy, slots=[0], power=False)
