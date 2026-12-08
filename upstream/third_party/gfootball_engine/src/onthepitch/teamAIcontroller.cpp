@@ -524,8 +524,16 @@ Vector3 TeamAIController::GetAdaptedFormationPosition(
     auto it = positionOffsets.find(player);
     if (it != positionOffsets.end()) {
       const PositionOffset &o = it->second;
-      float dx = o.att_dx * possessionBias + o.def_dx * (1.0f - possessionBias);
-      float dy = o.att_dy * possessionBias + o.def_dy * (1.0f - possessionBias);
+      // rl_project (2026-12-08, offset v3): attack offset while we actually have the ball, defend
+      // offset while they do, the last of the two while it is loose. v1/v2 mixed them by the
+      // engine's possessionBias, a slow estimate that left the attack offset partly off for the
+      // first seconds of possession (runs/situations/offset_v2).
+      bool usBall = team->HasPossession();
+      bool themBall = match->GetTeam(abs(team->GetID() - 1))->HasPossession();
+      if (usBall && !themBall) offsetPossession = 1.0f;
+      else if (themBall && !usBall) offsetPossession = 0.0f;
+      float dx = o.att_dx * offsetPossession + o.def_dx * (1.0f - offsetPossession);
+      float dy = o.att_dy * offsetPossession + o.def_dy * (1.0f - offsetPossession);
       float entryY = player->GetFormationEntry().position.coords[1];
       float outward = entryY > 0.0f ? 1.0f : (entryY < 0.0f ? -1.0f : 0.0f);
       desiredPos.coords[0] += dx * -team->GetDynamicSide();
@@ -1391,6 +1399,13 @@ bool TeamAIController::SetMarkingOverride(int player, int opponent) {
 bool TeamAIController::SetPositionOffset(int player, float att_dx, float att_dy,
                                          float def_dx, float def_dy) {
   DO_VALIDATION;
+  // rl_project (offset v3): the attack/defend switch is not in get_state/set_state; start it from
+  // actual possession whenever offsets are set or cleared, so one replay arm cannot leak into the next.
+  {
+    bool usBall = team->HasPossession();
+    bool themBall = match->GetTeam(abs(team->GetID() - 1))->HasPossession();
+    offsetPossession = (usBall && !themBall) ? 1.0f : 0.0f;
+  }
   if (player < 0) {
     positionOffsets.clear();
     return true;

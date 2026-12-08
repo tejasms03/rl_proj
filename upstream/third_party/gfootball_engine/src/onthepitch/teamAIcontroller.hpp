@@ -162,6 +162,7 @@ class TeamAIController {
     int runnerOverride = -1;  // rl_project: our slot, -1 = AI's choice
     struct PositionOffset { float att_dx, att_dy, def_dx, def_dy; };
     std::map<Player *, PositionOffset> positionOffsets;  // rl_project
+    float offsetPossession = 0.0f;  // rl_project (offset v3): 1 attack offset, 0 defend; last actual owner
     std::map<Player *, float> mindSetOverrides;  // rl_project
     int pressChasers = 0;      // rl_project
     float pressLine = 50.0f;   // rl_project
