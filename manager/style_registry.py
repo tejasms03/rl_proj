@@ -12,12 +12,16 @@ Each style reproduces the setters used by the frozen tests and screens:
   gegen       = manager/gegenpress_test.py / low_block_test._run (UP + high line + press + cover + no slide)
   lowblock    = manager/low_block_test.py (DEEP + marking 2->9 + counter runs + 15 m offsets on 8-10)
   lowblock_cp = manager/lb_counterpress_screen.py (lowblock + 4 s counter-press, push 0)
+  gegen2      = gegen + second balls (slot 6 10 m deeper, 5 and 7 5 m deeper without the ball);
+                runs/second_ball_screen: xG against -0.15 +- 0.04 (n=240), points never 🔴 (2026-12-09)
+  lb_trap     = lowblock + the front three press only in their third (set_press(3, 75, 0)); screen
+                runs/v2prep_screen part C decides whether it replaces lowblock_cp in manager v2
 """
 from __future__ import annotations
 
 UP = {"position_defense_ownhalf_factor": 0.30, "position_offense_ownhalf_factor": 0.35}
 DEEP = {"position_defense_ownhalf_factor": 0.95, "position_defense_depth_factor": 0.45}
-STYLES = ("default", "gegen", "lowblock", "lowblock_cp")
+STYLES = ("default", "gegen", "lowblock", "lowblock_cp", "gegen2", "lb_trap")
 
 
 def clear_style(core, side: str = "left") -> None:
@@ -52,6 +56,17 @@ def apply_style(core, name: str, side: str = "left", clear: bool = True) -> None
         core.set_team_tactics(side, UP)
         core.set_high_line(side, 65.0, 0.25, 22.0)
         core.set_press(side, 3, 50.0, 10.0)
+        core.set_press_cover(side, 0.3)
+        core.set_press_slide(side, False)
+    elif name == "gegen2":
+        apply_style(core, "gegen", side)
+        core.set_position_offset(side, 6, defend=(-10.0, 0.0))
+        for s in (5, 7):
+            core.set_position_offset(side, s, defend=(-5.0, 0.0))
+    elif name == "lb_trap":
+        _lowblock(core, side)
+        core.set_press(side, 3, 75.0, 0.0)
+        core.set_press_window(side, 0.0)
         core.set_press_cover(side, 0.3)
         core.set_press_slide(side, False)
     elif name == "lowblock":

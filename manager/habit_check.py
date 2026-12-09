@@ -27,7 +27,7 @@ ARMS = {"none": None, "short": "ball_player", "long": "long_baller",   # v1 (lib
         "dribbler": "dribbler", "crosser": "crosser", "quick": "quick_counter", "through": "through_ball",
         # v2 (lib_habit5): box target / runner no longer dropped by the tactical filter; weight 0.6
         "crosser2": "crosser", "through2": "through_ball",
-        "crosser3": "crosser"}  # v3 (lib_habit6): hard rule, wide in the final third -> cross to a box mate
+        "crosser3": "crosser", "crosser4": "crosser"}  # v3 (lib_habit6): hard rule, wide in the final third -> cross to a box mate
 KEYS = ("pass_len_m", "pass_forward_share", "possession", "passes", "shots_for", "xg_for",
         "xg_against", "carry_m", "carry_per_spell_m", "passes_per_spell", "crosses", "quick_fwd_share", "through_passes")
 # Signatures of the v1 habits (proposal, Tejas's call), arm minus none, > 2 SE:
