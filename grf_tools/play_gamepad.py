@@ -330,6 +330,8 @@ def main() -> None:
                         "(lightest) to 4 (darkest), hair bald/short01/short02/medium01/medium02, "
                         "colour black/brown/darkblonde/blonde/red")
     parser.add_argument("--away-players")
+    parser.add_argument("--madrid", action="store_true",
+                        help="you play Real Madrid (names, kits, squad); the AI team is Barcelona")
     parser.add_argument("--no-injury-time", action="store_true",
                         help="no half time / added time: one continuous 90 minutes")
     parser.add_argument("--no-replays", action="store_true", help="no goal / instant replays")
@@ -349,6 +351,12 @@ def main() -> None:
     parser.add_argument("--difficulty", type=float, default=None,
                         help="AI difficulty for BOTH teams (scales every player's stats; tests use 0.95)")
     args = parser.parse_args()
+    if args.madrid:
+        from gfootball.env.scenario_builder import CLASICO_SQUADS
+        args.home, args.home_short, args.home_kit = "Real Madrid", "RMA", "madrid_home"
+        args.away, args.away_short, args.away_kit = "FC Barcelona", "FCB", "barca_home"
+        args.home_players = args.home_players or CLASICO_SQUADS["right"]
+        args.away_players = args.away_players or CLASICO_SQUADS["left"]
     if args.test:
         test_controller()
         return
