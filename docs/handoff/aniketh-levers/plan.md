@@ -1,5 +1,11 @@
 # Plan: counter (deep regains) and marking to L3 (lever ready)
 
+> **⏸ ON HOLD (2026-12-08 night): do not start anything in this hand-off.** It is not the latest
+> version. Tejas is finishing the low block (counter from deep regains, tight marking) on his machine
+> right now; your updated job comes after that, in a new version of this zip. Until then: no
+> builds, no runs, no branches from this.
+
+
 Ready = L3 on the ladder in `lever_bars.md`: chain 🟢, guards measured and none 🔴, replay xG not
 🔴, on a pre-registered replay run. Print `python ops/diag/lever_board.py <name>` after every run.
 

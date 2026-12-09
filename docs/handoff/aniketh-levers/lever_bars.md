@@ -1,5 +1,11 @@
 # Lever bars: how to read them, when a lever is ready, and the method (2026-12-08)
 
+> **⏸ ON HOLD (2026-12-08 night): do not start anything in this hand-off.** It is not the latest
+> version. Tejas is finishing the low block (counter from deep regains, tight marking) on his machine
+> right now; your updated job comes after that, in a new version of this zip. Until then: no
+> builds, no runs, no branches from this.
+
+
 Every line below is printed by `python ops/diag/lever_board.py <name>` from the result file named
 under it (specs: `docs/levers/board.json`). Nothing is typed by hand. Re-run it after every run and
 paste its output into your report.

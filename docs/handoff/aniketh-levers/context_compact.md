@@ -1,5 +1,11 @@
 # Context (paste as the first message of a fresh chat)
 
+> **⏸ ON HOLD (2026-12-08 night): do not start anything in this hand-off.** It is not the latest
+> version. Tejas is finishing the low block (counter from deep regains, tight marking) on his machine
+> right now; your updated job comes after that, in a new version of this zip. Until then: no
+> builds, no runs, no branches from this.
+
+
 **Repo / branch.** Tejas's GRF football project. Start from `origin/attack-run` (the commit that adds
 `docs/handoff/aniketh-levers/lever_bars.md`); your branches `lever-counter`,
 `lever-marking`. Seeds 12001-12999 only.

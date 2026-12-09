@@ -1,5 +1,11 @@
 # Brief: get three levers ready for their playstyles (Aniketh), rewritten 2026-12-08 evening
 
+> **⏸ ON HOLD (2026-12-08 night): do not start anything in this hand-off.** It is not the latest
+> version. Tejas is finishing the low block (counter from deep regains, tight marking) on his machine
+> right now; your updated job comes after that, in a new version of this zip. Until then: no
+> builds, no runs, no branches from this.
+
+
 ## 0. The job in one paragraph
 
 **What changed since the first version (read this first).** Tejas decided: we fix the playstyles,
