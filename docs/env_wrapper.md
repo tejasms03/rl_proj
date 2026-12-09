@@ -4,7 +4,7 @@
 
 The wrapper sits between the game and every network. Raw game data goes in, and each player gets 960 numbers out. Five action choices per player go in, and one game command per player comes out. **Build against the shapes on this page. If one has to change, it changes here first.**
 
-Status: everything below works and is tested (duty checks added 2026-11-26), except where it says **provisional** (the instruction layout) or **to be decided** (rewards).
+Status: everything below works and is tested (duty checks added 2026-11-26; reward terms, `info["executed"]` and small-sided scenes added 2026-11-29 for MAPPO, `docs/mappo_plan.md`), except where it says **provisional** (the instruction layout). Reward *weights* are the trainer's choice and still need the team discussion.
 
 ---
 
@@ -13,13 +13,30 @@ Status: everything below works and is tested (duty checks added 2026-11-26), exc
 ```python
 from outfield.env import OutfieldEnv, VecEnv, random_actions
 
-env = OutfieldEnv("11_vs_11_easy_stochastic", seed=1)   # any GRF scenario, lab_* scene or outfield_3v3
+env = OutfieldEnv("11_vs_11_easy_stochastic", seed=1)   # any GRF scenario, lab_* scene, outfield_3v3 or ss_*
 obs = env.reset()
 obs, rewards, terminated, truncated, info = env.step(actions)
 env.close()
 
 venv = VecEnv(8, scenario="11_vs_11_easy_stochastic", seeds=range(8))  # one game per process
 ```
+
+**Small-sided scenes** (`outfield/env/smallsided.py`): `ss_{n}v{m}_attack` (n = 1…5 of ours v m = 0…5 of theirs) and `ss_{n}v{m}_match` (n, m = 2…5 outfield players a side), plus keepers. Attack: one attack per episode, as `outfield_3v3` (30 s limit = truncated). Match: kickoff at the centre, play restarts after goals and outs, 120 s = a real final whistle (terminated). Options through `config=`: `ss_difficulty` (the opponent AI's level, default 0.05), `ss_duration` (match steps), `ss_offsides`, `ss_jitter`.
+
+**Defend drills** (added 2026-12-03): `ss_{n}v{m}_defend`, n = our defenders (1…5), m = their attackers (1…5), plus keepers. One of *their* attacks per episode: their first attacker starts on the ball in our half, 15–35 m from our goal line (`ss_start_x` in our frame, default `[-0.72, -0.36]`; `ss_start_y` as in attack mode); our defenders start goal-side on the line from the ball to our goal; their other attackers spread level with or behind the ball. The game's AI attacks at `ss_difficulty`; offside off. Endings and `info["outcome"]`: `goal_against`, `won_ball` (one of ours, keeper included, has the ball), `foul` (free kick or penalty while they were the last team on the ball), `out_of_play` (any other stoppage), all terminated; `time` (30 s) truncated. If ours get to the ball before they ever had it, the wrapper ends the episode as `won_ball` (the engine only ends on a change of team).
+
+**Curriculum scene list** (stage table in `outfield/checkpoint_log.md`):
+
+| Scene | Players (ours v theirs, keepers included) | Ends on |
+|---|---|---|
+| `ss_1v0_attack` | 2 v 1 | goal, their keeper has the ball, stoppage (terminated); 30 s (truncated) |
+| `ss_2v1_attack` | 3 v 2 | goal, lost ball, stoppage (terminated); 30 s (truncated) |
+| `academy_pass_and_shoot_with_keeper` | 3 v 2 | as above, 40 s limit. Their defender starts 2.7 m from the ball, beside our wide player; our second player is open in the centre |
+| `academy_run_pass_and_shoot_with_keeper` | 3 v 2 | as above, 40 s limit. Their defender starts ~17 m from the ball, in the centre |
+| `ss_1v1_defend`, `ss_2v2_defend` | 2 v 2, 3 v 3 | goal against, won ball, foul, stoppage (terminated); 30 s (truncated) |
+| `ss_3v3_match` | 4 v 4 | final whistle at 120 s (terminated) |
+
+In the academy scenes (GRF's own) the engine also ends the episode when *we* take the ball off them after they had it first: outcome `won_ball`.
 
 Run from the repo root with the `grf` env and `PYTHONPATH=.`. Tests: `pytest tests/test_env_*.py`. Speed: `python -m outfield.env.bench`.
 
@@ -89,6 +106,13 @@ actions = {"move": int[11], "speed": int[11], "ball": int[11], "defend": int[11]
 - the player is on the ball and `ai_on_ball=True`, or
 - a kick is winding up: after a kick is pressed the player keeps its direction until the ball leaves his foot, or for up to 1 s. Handing him to the AI earlier would cancel the kick (CONTEXT §7.2).
 
+**`info["executed"]: {head: bool[11]}`** (heads `move`, `speed`, `ball`, `defend`, `power`) is False where that head's choice did not reach the engine this step, even though the player wasn't overridden. The engine takes one button per step, so:
+- a kick or a slide takes the step's button, and any change of held buttons (sprint, close control, pressure, team pressure, keeper rush) waits;
+- only one held-button change goes per step; the others wait for the next steps;
+- `power` is True only on the step a kick is pressed.
+
+Overridden and absent players execute nothing. Training can weight each head's log-probability by it, so a deferred choice gets neither credit nor blame (`docs/mappo_plan.md` §12, bug A1). In a random-action 3v3, about 20% of speed choices are deferred.
+
 **`info["kicks"]`** lists kick events: `{slot, button, power, step, event}`, where `event` is `pressed`, `left_foot` or `expired`. It is the raw material for any shot-based reward term.
 
 ## 5. Instruction block (91): PROVISIONAL
@@ -121,10 +145,44 @@ The sections and sizes come from `docs/training_plan.md` §2.1. **The order insi
 
 ## 6. Episodes, rewards, info
 
-- **`terminated`:** a goal or another end that a drill's rules define (out of play, lost the ball), or the final whistle of an `11_vs_11_*` match.
+- **`terminated`:** a goal or another end that a drill's rules define (out of play, lost the ball), or the final whistle of a real match: `11_vs_11_*` or `ss_*_match` (`scenarios.is_full_match`).
+- **Attack drills (`ss_*_attack`):** `OutfieldEnv(..., fetch_first_touch=p)` walks our outfield player nearest the ball straight to it until one of ours first has it, in a share p of episodes drawn per reset (`True` = every episode) (those steps are `overridden`; the game's AI would sometimes one-touch it away); the scene option `ss_start_x` (a number, or `[lo, hi]` drawn per episode) sets where the ball starts, 0 halfway to 1 their goal line, with the layout squeezed into the space left (added 2026-11-30).
+- **`info["ball_stats"]`:** `{touched, loose, heading}`: one of ours has had the ball this episode; nobody has it in open play; our nearest outfield player's heading vs the ball while it's loose (cosine, NaN otherwise). The evaluator turns these into `touched_share`, `loose_share` and `chase_heading` (added 2026-12-01). It also has `passes` `{attempted, completed, failed}`, this episode's passes so far (see `pass` below); the evaluator reports them per episode plus `pass_share`, the share of episodes with a completed pass (added 2026-12-02).
 - **`truncated`:** a drill's time limit, so returns can be bootstrapped.
-- **`info["outcome"]`** at the end: `goal_for`, `goal_against`, `lost_ball`, `out_of_play`, `time`, `other`.
-- **`rewards`** is a dict of `float32[11]`. **To be decided:** the reward terms need a team discussion first. v1 has only a placeholder, `score` (+1 for a goal for, −1 against, for every present player), so the loop and a PPO smoke test can run. New terms will be new keys, so the signature won't change.
+- **`info["outcome"]`** at the end: `goal_for`, `goal_against`, `lost_ball`, `won_ball` (a drill ended with us taking the ball), `out_of_play`, `time`, `other`; defend drills also `foul`.
+- **`info["kicks"]`** events: `pressed`, then `left_foot` (struck), `missed` or `expired`. Added 2026-12-03: `first_time`, a loose ball struck without the engine ever naming him the owner (the usual first kick of `ss_1v0_attack`, where the ball starts loose ~1 m ahead). It is extra: the same press still ends in `expired`, and only the curriculum keys below read it. Struck shots carry `dist_m`, the shooter's distance to their goal.
+- **`rewards`** is a dict of `float32[11]`, one key per term (`outfield/env/rewards.py`), zero for absent slots. Team terms are the same for every present player and don't scale with team size. The trainer chooses weights, stages and the fade (`mappo/rewards_mix.py`).
+
+| Key | Scope | Value | Who has the ball |
+|---|---|---|---|
+| `score` | team | +1 goal for, −1 against (kept for older code; same as `goal`) | — |
+| `goal` | team | +1 goal for, −1 against | — |
+| `result` | team | at the final whistle of a real match (see `terminated`): +1 win, 0 draw, −1 loss | — |
+| `checkpoint` | team | GRF's checkpoint reward: while one of ours is on the ball, each of 10 distance bands to their goal pays +0.1 the first time in the episode; a goal pays the rest | raw owner |
+| `advance` | team | while one of ours is on the ball: p = 1 − (ball's distance to their goal) ÷ 54.4 m, 0 at the centre spot and behind; the episode's best p pays 1.0 × p², paid as it improves, measured from where the ball starts. The reward per metre rises linearly toward their goal and the term never pays more than a goal (+1); a goal pays the rest (added 2026-11-30) | raw owner |
+| `approach` | team | potential-based pull of the ball toward their goal (stage A of the fresh-start curriculum): Φ = 1.0 × p, p = 1 − (ball's distance to their goal) ÷ 54.4 m clipped to [0, 1], whoever has the ball; pays 0.99 Φ′ − Φ, ≈ 0.018 per metre. Φ′ keeps the ball's real position on the last step (a goal counts as p = 1), so ending an episode is never free: the episode's total is where the ball ended minus where it started; a loop nets only the discount. Dropped by the mixer in match-like scenes (added 2026-12-03) | ball position |
+| `progression` | team | 0.002 per metre the ball moves toward their goal while we keep it, open play only. Metres made while the ball is loose (between dribble touches, a pass in flight) are paid when one of ours touches it next, and dropped if they win it, it goes out or the episode ends: a punt forward earns nothing (added 2026-11-30) | possession memory; paid on the raw owner |
+| `shot_quality` | team | per shot, curl shot or chip of ours leaving the foot (`left_foot` event): 0.05 × an xG proxy (distance and goal-mouth angle) | — |
+| `turnover` | team | −0.03 when possession passes to them with the ball in our third (x < −18.3 m) | possession memory |
+| `chase` | team | potential-based pull toward a loose ball: Φ = −0.005 × metres from our nearest outfield player to the ball while it is loose in open play, else 0; pays 0.99 Φ′ − Φ (Φ′ = 0 on a terminal step). Closing 10 m ≈ +0.05, moving away costs the same, any loop nets zero (added 2026-12-01) | raw owner |
+| `pass` | team | per pass of ours (short / high / long / through ball) leaving the foot, settled when it lands: +0.3 if a different one of ours is next on the ball, paid for the first 2 completed passes of an episode only; 0 if the passer takes it back or we score (added 2026-12-02) | raw owner |
+| `pass_fail` | team | −0.3 when a pass of ours fails instead: they are next on it, it goes out of play or the episode ends with it in flight. Its own key, so a stage can reward passing without yet punishing attempts (added 2026-12-03) | raw owner |
+| `loose` | team | −0.03 × min(t / 4 s, 1) per step the ball is loose in open play, t = how long it has been loose. Resets when anyone has the ball or play stops; starts only after our first touch; paused while one of our passes is in flight, for at most 2 s; at most −1 per episode (added 2026-12-02) | raw owner |
+| `hold` | team | −0.03 × min((t − 1.5 s) / 2 s, 1) per step once one of ours has held the ball for t > 1.5 s without kicking, open play; at most −1 per episode. Resets on a kick, another player having the ball, or the ball getting > 0.9 m from him. For the no-dribble drill (added 2026-12-03) | raw owner |
+| `attack_fail` | team | −0.1 on the last step when a drill ends because we lost the ball or it went out of play (`terminated`, outcome `lost_ball` / `out_of_play`). Fires in attack scenes only, never in matches (added 2026-11-30) | — |
+| `duty` | own | +0.002 per step while `duty_ok == 1.0` (NaN never pays) | — |
+| `shot_on_target` | team | 1 when the attack's first struck shot scores, their keeper is next on the ball, or it goes behind for a corner to us (added 2026-12-03, as are the rows below: indicators, the preset's weight carries size and sign) | raw owner |
+| `shot_wide` | team | 1 when play stops (goal kick, throw-in, corner to them) with our struck shot the last thing that happened to the ball | raw owner |
+| `out_off_us` | team | 1 when play stops for a goal kick or throw-in to them, ours last on the ball, not from a shot | raw owner |
+| `timeout` | team | 1 on the truncation step of an attack drill (not defend drills, not matches) | — |
+| `pass_first` | team | the attack's first struck pass: +1 when a different one of ours is next on the ball, −1 when one of theirs is; 0 if the passer takes it back, play stops or we score first | raw owner |
+| `lose_ball` | team | 1 when they take the ball in open play while ours had it, unless our struck shot was the last thing that happened to it (a save or block is not a lost ball) | raw owner |
+| `win_ball` | team | 1 when one of ours (keeper included) takes the ball in open play while they had it | raw owner |
+| `foul` | team | 1 when play stops for a free kick or penalty while they were the last team on the ball, or one of ours gets a card; once per stoppage | last team on the ball |
+| `advance_attack` | team | `advance` per attack: measured from where the ball is when our attack starts, afresh at every change of team. Equal to `advance` in a one-attack drill | raw owner |
+| `duty_pot` | own | potential-based pull toward `info["duty_target"]` for a player judged on D2 press or D5 mark: Φ = −0.002 × metres, 0 otherwise; pays 0.99 Φ′ − Φ, Φ′ real on the last step. Needs duties (the sampler or given instructions) | — |
+
+Every term's per-episode state resets in `reset()`, including VecEnv auto-resets.
 - **Duty checks** (`outfield/env/duties.py`): see §6.1. `info["plan"]` is the name of the current instruction draw (`random`, a preset name, or `given`). `info["raw"]` holds the raw observations, for debugging.
 
 ### 6.1 Duty checks
@@ -190,5 +248,4 @@ Measured with `python -m outfield.env.bench` on a 10-core Mac (4 performance cor
 
 - Our team on the right (mirroring).
 - Opponents other than the game's AI (the scripted team, self-play).
-- Reward terms.
 - Outcome scoring for ball-winning duties (balls won, time to win), and checks for non-v1 duties (NaN for now).

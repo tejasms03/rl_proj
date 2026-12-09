@@ -18,11 +18,15 @@ Interface (docs/env_wrapper.md):
   obs["masks"]     {head: bool[11, n]} for move (17), speed (3), ball (8), defend (5)
   actions          {"move","speed","ball","defend": int[11], "power": float[11]}
   instructions     float32[11, 85] or None (None = the built-in sampler, if any)
-  rewards          {"score": float32[11]}: placeholder (goal for +1, against -1);
-                   the real reward terms are planned separately
-  info             overridden bool[11], duty_ok / duty_strict float32[11] (1 met,
+  rewards          {"score": float32[11], and one float32[11] per key of rewards.KEYS} (rewards.py);
+                   the trainer weights and fades them
+  info             overridden bool[11], executed {head: bool[11]},
+                   duty_ok / duty_strict float32[11] (1 met,
                    0 not, NaN doesn't apply), duty_active int[11], duty_target
-                   float32[11, 2] (duties.py), kicks (events), outcome, plan, raw
+                   float32[11, 2] (duties.py), kicks (events), outcome, plan, raw.
+                   outcome (None until the episode ends): goal_for, goal_against, time,
+                   out_of_play (any stoppage), lost_ball, won_ball; defend drills
+                   (ss_*_defend) also foul: see _defend_outcome
 """
 
 from __future__ import annotations
@@ -36,8 +40,10 @@ from outfield.env import actions as act
 from outfield.env import duties as du
 from outfield.env import instructions as ins
 from outfield.env import observation as ob
+from outfield.env import rewards as rw
 from outfield.env.possession import Possession
-from outfield.env.scenarios import counts, is_full_match
+from outfield.env.scenarios import (counts, ends_on_possession_change, is_defend_drill, is_full_match,
+                                    is_midfield_drill)
 
 N = 11
 OBS_SIZE = ob.ACTOR_SIZE + ins.SIZE
@@ -49,7 +55,8 @@ _ENGINE_TICKS: int | None = None  # one engine setting per process (docs/CONTEXT
 
 class OutfieldEnv:
     def __init__(self, scenario: str = "11_vs_11_easy_stochastic", seed: int = 0, *,
-                 ai_on_ball: bool = True, keeper: str = "builtin",
+                 ai_on_ball: bool = True, fetch_first_touch: float = 0.0, no_dribble: bool = False,
+                 keeper: str = "builtin",
                  sampler: ins.Sampler | None | str = "default", render: bool = False,
                  config: dict | None = None, keeper_check=None, ai_slots=()):
         global _ENGINE_TICKS
@@ -63,18 +70,31 @@ class OutfieldEnv:
                 f"setting ({ticks}) would silently keep the first. Use another process.")
         _ENGINE_TICKS = ticks
         self.n_left, self.n_right = counts(scenario)
+        self.defend_drill = is_defend_drill(scenario)
+        # An attack drill: one of our attacks per episode, over when they have the ball.
+        self.attack_drill = not self.defend_drill and ends_on_possession_change(scenario)
+        self.midfield_drill = is_midfield_drill(scenario)
         self.present = np.zeros(N, bool)
         self.present[:self.n_left] = True
         self.keeper_agent = keeper == "agent"
         self.ai_slots = tuple(sorted(set(ai_slots)))
         assert all(1 <= i < N for i in self.ai_slots), "ai_slots: outfield slots 1-10 (use keeper= for slot 0)"
         self.adapter = act.Adapter(ai_on_ball=ai_on_ball, keeper_agent=self.keeper_agent,
-                                   ai_slots=self.ai_slots)
+                                   fetch_first_touch=False, no_dribble=no_dribble, ai_slots=self.ai_slots)
+        # Share of episodes (drawn per reset) in which our nearest player is walked to the
+        # ball until we first have it (actions.Adapter); True = 1.0, False = 0.0.
+        self.fetch_p = float(fetch_first_touch)
+        self._fetch_rng = np.random.default_rng([seed, 4242])
         self.sampler = ins.Sampler(seed) if sampler == "default" else sampler
         self.encoder = ob.Encoder(self.config.get("pitch_condition", "normal"))
         self.possession = Possession()
         self.memory = ins.Memory()
         self.duties = du.DutyChecker(keeper_check)
+        self.reward_terms = rw.RewardTerms(self.config.get("on_target_range_m"),
+                                           self.config.get("hurry_tau_s"),
+                                           self.config.get("shaping_gamma"),
+                                           self.config.get("no_shot_range_m"),
+                                           self.config.get("on_target_box_m"))
         self._env = None
         self._env_seed = None
 
@@ -116,7 +136,13 @@ class OutfieldEnv:
         self.possession(raw_list[0])
         self.memory.reset()
         self.adapter.reset()
+        if seed is not None:
+            self._fetch_rng = np.random.default_rng([seed, 4242])
+        self.adapter.fetch_first_touch = bool(self.fetch_p >= 1.0 or
+                                              (self.fetch_p > 0.0 and self._fetch_rng.random() < self.fetch_p))
         self.duties.reset()
+        self.touched = int(raw_list[0]["ball_owned_team"]) == 0
+        self.reward_terms.reset(raw_list[0])
         if self.sampler is not None:
             self.sampler.reset(None if seed is None else seed)
         us = np.zeros((N, 2), np.float32)
@@ -136,30 +162,87 @@ class OutfieldEnv:
     def step(self, actions: dict[str, np.ndarray], instructions: np.ndarray | None = None):
         commands, overridden, pressed, kicks = self.adapter.commands(
             self.raw_list, actions, self.masks, self.present, self.steps)
+        for e in kicks:  # a struck shot: how far out the shooter was (evaluation: shot distance)
+            if e["event"] in rw.STRUCK and e["button"] in rw.SHOT_BUTTONS:
+                x, y = self.raw_list[0]["left_team"][e["slot"]][:2]
+                e["dist_m"] = float(np.hypot((1.0 - x) * ob.METRES[0], y * ob.METRES[1]))
         raw_list, _, done, _ = self._env.step(commands)
         self.raw_list = raw_list
         self.steps += 1
         raw = raw_list[0]
+        had_it = self.possession.last  # the last team on the ball before this step
         self.possession(raw)
         obs = self._observe(pressed, instructions)
 
         score = tuple(raw["score"])
         delta = (score[0] - self.score[0]) - (score[1] - self.score[1])
         self.score = score
-        rewards = {"score": np.where(self.present, float(delta), 0.0).astype(np.float32)}
-
         timed_out = raw["steps_left"] <= 0
+        if self.defend_drill and int(raw["ball_owned_team"]) == 0:
+            # We have the ball: their attack is over. The engine ends the episode itself when
+            # the ball changes teams, but not if ours get to it before they ever had it.
+            done = True
+        if self.attack_drill and int(raw["ball_owned_team"]) == 1:
+            # They have the ball: our attack is over. The engine only ends on a change of teams,
+            # so a first-time kick of ours (the ball starts loose, ours never owned it) that they
+            # picked up used to play on: they attacked and could score (B_4v4 smoke, 2026-12-07).
+            done = True
+        third = 0
+        if self.midfield_drill and delta == 0:
+            # A team reaches the other's third: one of ours on the ball (or striking it first
+            # time) in their final third (+1), one of theirs on it in ours (-1). Ends the episode.
+            bx, owner = float(raw["ball"][0]), int(raw["ball_owned_team"])
+            struck = any(e["event"] == "first_time" for e in kicks)
+            if bx >= rw.THIRD_X and (owner == 0 or struck) and (
+                    not self.config.get("final_third_needs_pass")
+                    or self.reward_terms.attack_has_pass(raw, kicks)):
+                third = 1
+            elif bx <= -rw.THIRD_X and owner == 1:
+                third = -1
+            if third:
+                done, timed_out = True, False
         terminated = bool(done and (not timed_out or is_full_match(self.scenario)))
         truncated = bool(done and not terminated)
         view = dict(raw, ball_owned_team=self.possession.owner[0],
                     ball_owned_player=self.possession.owner[1])
         duty_ok, duty_strict, duty_active, duty_target = self.duties(
             view, self.manager_part, self.present, self.formation)
-        info = {"overridden": overridden, "duty_ok": duty_ok, "duty_strict": duty_strict,
+        whistle = bool(done and timed_out and is_full_match(self.scenario))
+        if not done:
+            outcome = None
+        elif self.defend_drill:
+            outcome = _defend_outcome(raw, delta, self.possession.team, had_it)
+        elif third:
+            outcome = "final_third" if third > 0 else "their_third"
+        else:
+            outcome = _outcome(raw, delta, self.possession.team)
+        attack_failed = terminated and not self.defend_drill and outcome in ("lost_ball", "out_of_play")
+        rewards = {"score": np.where(self.present, float(delta), 0.0).astype(np.float32),
+                   **self.reward_terms(raw, self.possession.team, self.present, delta, whistle,
+                                       kicks, duty_ok, attack_failed, terminated,
+                                       timeout=truncated and not self.defend_drill,
+                                       duty_active=duty_active, duty_target=duty_target,
+                                       third=third)}
+        executed = {head: v & self.present for head, v in self.adapter.executed.items()}
+        info = {"overridden": overridden, "executed": executed, "duty_ok": duty_ok,
+                "duty_strict": duty_strict,
                 "duty_active": duty_active, "duty_target": duty_target, "kicks": kicks,
-                "outcome": _outcome(raw, delta, self.possession.team) if done else None,
+                "outcome": outcome, "ball_stats": self._ball_stats(raw),
                 "plan": self.plan_name, "raw": raw_list}
         return obs, rewards, terminated, truncated, info
+
+    def _ball_stats(self, raw) -> dict:
+        """Behaviour numbers for evaluation (raw observations stay in VecEnv workers):
+        touched = one of ours has had the ball this episode; loose = nobody has it in open
+        play; heading = our nearest outfield player's heading vs the ball while loose;
+        passes = this episode's passes so far {attempted, completed, failed} (rewards.py, the
+        `pass` term: left_foot kicks only); passes_done = the same as pass_done counts them
+        (first-time passes and receptions included)."""
+        self.touched |= int(raw["ball_owned_team"]) == 0
+        loose = int(raw["ball_owned_team"]) == -1 and int(raw["game_mode"]) == 0
+        return {"touched": bool(self.touched), "loose": bool(loose),
+                "heading": _heading_to_ball(raw) if loose else float("nan"),
+                "passes": dict(self.reward_terms.passes), "passes_done": dict(self.reward_terms.pd)}
 
     def _observe(self, pressed, instructions) -> dict:
         raw = self.raw_list[0]
@@ -194,6 +277,22 @@ class OutfieldEnv:
                 "masks": {k: v.copy() for k, v in self.masks.items()}}
 
 
+def _heading_to_ball(raw) -> float:
+    """Cosine between our nearest outfield player's running direction and the direction to
+    the ball (+1 straight at it, -1 straight away); NaN if he is standing or on top of it."""
+    ours = np.asarray(raw["left_team"], np.float64)[1:, :2]
+    if not len(ours):
+        return float("nan")
+    scale = np.array([54.4, -83.6])
+    to_ball = (np.asarray(raw["ball"][:2], np.float64) - ours) * scale
+    j = int(np.argmin(np.hypot(to_ball[:, 0], to_ball[:, 1])))
+    v = np.asarray(raw["left_team_direction"], np.float64)[1:][j, :2] * scale
+    nd, nv = float(np.hypot(*to_ball[j])), float(np.hypot(*v))
+    if nd < 0.5 or nv < 1e-4:
+        return float("nan")
+    return float(np.dot(to_ball[j], v) / (nd * nv))
+
+
 def _outcome(raw, delta, possession_team) -> str:
     if delta > 0:
         return "goal_for"
@@ -205,4 +304,27 @@ def _outcome(raw, delta, possession_team) -> str:
         return "out_of_play"
     if raw["ball_owned_team"] == 1 or possession_team == 1:
         return "lost_ball"
+    if raw["ball_owned_team"] == 0:
+        return "won_ball"  # they had it first, we took it: the engine ends a drill on any change of team
+    return "other"
+
+
+FREE_KICK_MODES = (3, 6)  # the engine's e_GameMode: free kick, penalty
+
+
+def _defend_outcome(raw, delta, possession_team, had_it) -> str:
+    """Defend drills (ss_*_defend), one of their attacks: goal_against; won_ball (one of ours,
+    keeper included, has it); foul (play stopped for a free kick or penalty while they were
+    the last team on the ball: the raw observation doesn't say who the kick goes to, and the
+    team with the ball is the one fouled); out_of_play (any other stoppage); time."""
+    if delta < 0:
+        return "goal_against"
+    if delta > 0:
+        return "goal_for"
+    if raw["steps_left"] <= 0:
+        return "time"
+    if raw["game_mode"] != 0:
+        return "foul" if int(raw["game_mode"]) in FREE_KICK_MODES and had_it == 1 else "out_of_play"
+    if raw["ball_owned_team"] == 0 or possession_team == 0:
+        return "won_ball"
     return "other"

@@ -32,7 +32,9 @@ def match():
     rng = np.random.default_rng(3)
     frames = [env.reset()]
     raws = [env.raw_list[0]]
-    for _ in range(300):
+    # 300 steps, longer (up to 3000) until our team has had the ball: the has_ball checks need
+    # such frames, and on Linux the engine's trajectory differs from the Mac's.
+    while len(frames) <= 300 or (len(frames) <= 3000 and not any(r["ball_owned_team"] == 0 for r in raws)):
         obs, *_ = env.step(random_actions(frames[-1]["masks"], rng))
         frames.append(obs)
         raws.append(env.raw_list[0])
