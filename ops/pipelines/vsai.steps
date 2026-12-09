@@ -1,0 +1,5 @@
+guard started (waits for style search) | log:guard start | 1
+pass marks still frozen | log:frozen: | 1
+3 arms x 200 seeds vs plain hard AI | runs/vs_plain_ai_test/matches.jsonl | 600
+verdict | log:verdict: | 1
+pushed | log:pushed | 1
