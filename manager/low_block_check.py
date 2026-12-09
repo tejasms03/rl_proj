@@ -22,7 +22,12 @@ import numpy as np
 
 OUT = Path("runs/low_block_screen")
 DEEP = {"position_defense_ownhalf_factor": 0.95, "position_defense_depth_factor": 0.45}
-OURS = ("default", "lb_dial", "lb_full")
+OURS = ("default", "lb_dial", "lb_full", "lb_out15", "lb_out25", "lb_out_st", "lb_out25_w8")
+# Outlets (2026-12-08, after the first screen): in the deep block the front three stand ~3 m
+# ahead of the ball at a regain (default ~21 m), so a counter has no one to pass to. Keep them up
+# with set_position_offset(defend=(dx, 0)), metres toward their goal; window = counter window s.
+OUTLET = {"lb_out15": ({8: 15, 9: 15, 10: 15}, 4.0), "lb_out25": ({8: 25, 9: 25, 10: 25}, 4.0),
+          "lb_out_st": ({8: 10, 9: 25, 10: 10}, 4.0), "lb_out25_w8": ({8: 25, 9: 25, 10: 25}, 8.0)}
 THEIRS = ("short_passer", "long_baller")
 SEEDS = list(range(10881, 10905))
 
@@ -37,10 +42,13 @@ def _run(job):
     def reset(self, *a, **k):
         o = oe.OutfieldEnv._reset0(self, *a, **k)
         u = self._env.unwrapped
-        if ours == "lb_full":
+        if ours == "lb_full" or ours in OUTLET:
+            dx, win = OUTLET.get(ours, ({}, 4.0))
             u.set_marking("left", 2, 9)
             for s in (8, 9, 10):
-                u.set_counter("left", s, 4.0)
+                u.set_counter("left", s, win)
+                if s in dx:
+                    u.set_position_offset("left", s, defend=(float(dx[s]), 0.0))
         for p in range(1, 11):
             u.set_on_ball_style("right", p, theirs)
         return o
