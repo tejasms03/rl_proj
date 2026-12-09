@@ -1,8 +1,10 @@
 #!/usr/bin/env bash
 # Night-run progress at a glance (read-only). One look:  bash ops/progress.sh
 # Live, refreshing every 30 s (Ctrl-C to stop):         bash ops/progress.sh --live
+# Strength-gap screen instead of the night run:          bash ops/progress.sh gap --live
 cd /Users/tejas_sriganesh/projects/rl_marking || exit 1
-L=ops/local/night_guard.log
+MODE=night; [ "$1" = "gap" ] && { MODE=gap; shift; }
+L=ops/local/night_guard.log; [ $MODE = gap ] && L=ops/local/gap_guard.log
 n() { [ -f "$1" ] && wc -l < "$1" | tr -d ' ' || echo 0; }
 bar() {  # bar DONE TOTAL
   local d=$1 t=$2 w=30; [ "$t" -le 0 ] && t=1; [ "$d" -gt "$t" ] && d=$t
@@ -38,7 +40,7 @@ cont() {
     /push failed \(try 3\)/ { print "CONT 10.3  push failed 3 times"; next }
     /push FAILED/           { print "CONT 10.3  results committed locally -> PUSH BY HAND"; next }
   ' $L 2>/dev/null)
-  if ! pgrep -f night_guard.sh >/dev/null && ! has "guard end"; then
+  if ! pgrep -f ${MODE}_guard.sh >/dev/null && ! has "guard end"; then
     out="$out
 CONT 11.1  guard stopped before the end -> finished matches are kept; restart BY HAND (contingency doc row 3)"
   fi
@@ -73,4 +75,23 @@ show() {
   echo "last log lines:"; tail -4 $L 2>/dev/null
   [ -f runs/style_habit_screen/summary.md ] && { echo; echo "results so far: runs/style_habit_screen/summary.md (written when a step ends)"; }
 }
+show_gap() {
+  clear 2>/dev/null
+  echo "STRENGTH-GAP SCREEN PROGRESS   $(date '+%H:%M:%S')"
+  if pgrep -f gap_guard.sh >/dev/null; then echo "status: RUNNING"
+  elif has "guard end"; then echo "status: FINISHED  ($(grep 'guard end' $L | tail -1 | cut -c13-))"
+  else echo "status: NOT RUNNING and not finished -> see the last log lines below (restart: nohup caffeinate -i -s bash ops/gap_guard.sh >> ops/local/gap_guard.log 2>&1 &)"; fi
+  echo
+  local w=$(n runs/style_gap_screen/weaker/matches.jsonl) s=$(n runs/style_gap_screen/stronger/matches.jsonl)
+  printf "1. we are weaker   (0.5 v 0.95)   "; bar $w 216; echo
+  printf "2. we are stronger (0.95 v 0.5)   "; bar $s 216; echo
+  printf "   all                            "; bar $((w + s)) 432; echo
+  printf "3. save and push results          "
+  if has "pushed"; then echo "done: $(grep pushed $L | tail -1 | cut -c20-)"; elif has "push FAILED"; then echo "FAILED: push by hand"; else echo "waiting"; fi
+  echo
+  cont
+  echo "last log lines:"; tail -4 $L 2>/dev/null
+  [ -f runs/style_gap_screen/summary.md ] && { echo; echo "results: runs/style_gap_screen/summary.md"; }
+}
+[ $MODE = gap ] && show() { show_gap; }
 if [ "$1" = "--live" ]; then while true; do show; sleep 30; done; else show; fi
