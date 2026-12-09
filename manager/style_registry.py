@@ -1,0 +1,64 @@
+"""One place that defines each playstyle as engine setter calls (2026-12-08). Owned by Tejas's side;
+the manager imports it and never edits it. Interface (pinned, see docs/handoff/manager-v1/brief.md §2):
+
+    from manager.style_registry import STYLES, apply_style, clear_style
+    apply_style(core, "gegen")   # core = OutfieldEnv(...)._env.unwrapped, after reset()
+    clear_style(core)            # every setter back to the engine default (no style)
+
+apply_style always clears first, so switching mid-match leaves nothing of the previous style behind
+(checked by manager/style_switch_check.py). Setters are not part of get_state/set_state: after a
+set_state, call apply_style again.
+Each style reproduces the setters used by the frozen tests and screens:
+  gegen       = manager/gegenpress_test.py / low_block_test._run (UP + high line + press + cover + no slide)
+  lowblock    = manager/low_block_test.py (DEEP + marking 2->9 + counter runs + 15 m offsets on 8-10)
+  lowblock_cp = manager/lb_counterpress_screen.py (lowblock + 4 s counter-press, push 0)
+"""
+from __future__ import annotations
+
+UP = {"position_defense_ownhalf_factor": 0.30, "position_offense_ownhalf_factor": 0.35}
+DEEP = {"position_defense_ownhalf_factor": 0.95, "position_defense_depth_factor": 0.45}
+STYLES = ("default", "gegen", "lowblock", "lowblock_cp")
+
+
+def clear_style(core, side: str = "left") -> None:
+    core.set_team_tactics(side, {})
+    core.set_high_line(side, 0.0)
+    core.set_press(side, 0)
+    core.set_press_cover(side, 0.0)
+    core.set_press_slide(side, True)
+    core.set_press_window(side, 0.0)
+    core.clear_marking(side)
+    core.set_counter(side, -1, 0.0)
+    core.set_step_out(side, -1, 0.0)
+    core.set_runner(side, -1)
+    for s in range(1, 11):
+        core.set_position_offset(side, s, (0.0, 0.0), (0.0, 0.0))
+
+
+def _lowblock(core, side):
+    core.set_team_tactics(side, DEEP)
+    core.set_marking(side, 2, 9)
+    for s in (8, 9, 10):
+        core.set_counter(side, s, 4.0)
+        core.set_position_offset(side, s, defend=(15.0, 0.0))
+
+
+def apply_style(core, name: str, side: str = "left", clear: bool = True) -> None:
+    if name not in STYLES:
+        raise ValueError(f"unknown style {name!r}; known: {STYLES}")
+    if clear:
+        clear_style(core, side)
+    if name == "gegen":
+        core.set_team_tactics(side, UP)
+        core.set_high_line(side, 65.0, 0.25, 22.0)
+        core.set_press(side, 3, 50.0, 10.0)
+        core.set_press_cover(side, 0.3)
+        core.set_press_slide(side, False)
+    elif name == "lowblock":
+        _lowblock(core, side)
+    elif name == "lowblock_cp":
+        _lowblock(core, side)
+        core.set_press(side, 3, 50.0, 0.0)
+        core.set_press_window(side, 4.0)
+        core.set_press_cover(side, 0.3)
+        core.set_press_slide(side, False)
