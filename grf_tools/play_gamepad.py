@@ -301,6 +301,75 @@ def _player_entry(text):
     return entry
 
 
+class MatchRecorder:
+    """Every live frame of every match to logs/match_<start time>.npz (one file per match, saved every
+    500 frames and at the end): ball, left, right, owned_team, owned_player, game_mode, score, active
+    (your player), action (your button, full action set index; -1 spectating), plus offsides
+    [t_ms, team, metres past the line] from the engine's log (team 0 = you) and meta (the command)."""
+    KEYS = ("ball", "left", "right", "owned_team", "owned_player", "game_mode", "score", "active", "action")
+
+    def __init__(self, env, logs_dir, argv):
+        import json, re, threading
+        self.dir, self.meta, self.re = logs_dir, json.dumps({"argv": argv}), re
+        self.offsides, self.last_action = {}, -1
+        player = env._players[0] if env._players else None
+        if player:   # wrap before KickLog / Replays wrap it, so a replay's restore keeps this
+            take = player.take_action
+            def recording(observations):
+                a = take(observations)
+                self.last_action = int(a[0] if isinstance(a, (tuple, list)) else a)
+                return a
+            player.take_action = recording
+        # tee the engine's stderr (OFFSIDE lines) into the recorder, still printing it
+        os.environ["GRF_LOG_OFFSIDE"] = "1"
+        r, w = os.pipe()
+        self.terminal = os.dup(2)
+        os.dup2(w, 2)
+        threading.Thread(target=self._tee, args=(r,), daemon=True).start()
+        self.new_match()
+
+    def _tee(self, fd):
+        buf = b""
+        while True:
+            chunk = os.read(fd, 4096)
+            if not chunk:
+                return
+            os.write(self.terminal, chunk)
+            buf += chunk
+            *lines, buf = buf.split(b"\n")
+            for line in lines:
+                m = self.re.search(rb"OFFSIDE t=(\d+) team=(\d) .*ahead of line by ([\d.]+)", line)
+                if m:   # keyed by match time: a replay re-plays the same call, counted once
+                    self.offsides[int(m.group(1))] = (int(m.group(2)), float(m.group(3)))
+
+    def new_match(self):
+        self.rec = {k: [] for k in self.KEYS}
+        self.offsides = {}
+        self.path = os.path.join(self.dir, time.strftime("match_%Y%m%d_%H%M%S.npz"))
+
+    def frame(self, o):
+        for k, v in (("ball", o["ball"]), ("left", o["left_team"]), ("right", o["right_team"]),
+                     ("owned_team", o["ball_owned_team"]), ("owned_player", o["ball_owned_player"]),
+                     ("game_mode", o["game_mode"]), ("score", o["score"]), ("active", o.get("active", -1)),
+                     ("action", self.last_action)):
+            self.rec[k].append(v)
+        if len(self.rec["ball"]) % 500 == 0:
+            self.save()
+
+    def save(self):
+        if not self.rec["ball"]:
+            return
+        offs = np.array([[t, *v] for t, v in sorted(self.offsides.items())], float).reshape(-1, 3)
+        np.savez_compressed(self.path, offsides=offs, meta=np.array(self.meta),
+                            **{k: np.asarray(v) for k, v in self.rec.items()})
+
+    def end_match(self):
+        self.save()
+        if self.rec["ball"]:
+            print(f"recorded {len(self.rec['ball'])} frames to {self.path}", flush=True)
+        self.new_match()
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__,
                                      formatter_class=argparse.RawDescriptionHelpFormatter)
@@ -343,9 +412,11 @@ def main() -> None:
     parser.add_argument("--ai-jockey", default=None,
                         help="AI team jockeys instead of diving in: 'keeper', 'defenders' (slots 1-10) or 'all' "
                              "(needs engine_jockey1)")
-    parser.add_argument("--record", action="store_true",
-                        help="save every frame (ball, both teams, owner, game mode, score) to logs/match_<time>.npz "
-                             "and switch on the engine's offside log (OFFSIDE lines on stderr)")
+    parser.add_argument("--no-record", dest="record", action="store_false",
+                        help="don't record. By default every match is saved to logs/match_<time>.npz: every frame "
+                             "(ball, both teams, owner, game mode, score), your button and controlled player, "
+                             "and the engine's offside calls")
+    parser.add_argument("--record", action="store_true", help=argparse.SUPPRESS)  # old flag, now the default
     parser.add_argument("--ai-open-goal", action="store_true",
                         help="AI team shoots first at an open goal (needs engine_jockey1)")
     parser.add_argument("--difficulty", type=float, default=None,
@@ -399,8 +470,6 @@ def main() -> None:
                       kick_windup_speed=args.windup)
     if args.difficulty is not None:
         values["left_team_difficulty"] = values["right_team_difficulty"] = args.difficulty
-    if args.record:
-        os.environ["GRF_LOG_OFFSIDE"] = "1"   # read by the engine at every offside call
     env = football_env.FootballEnv(gconfig.Config(values))
     env.render()
     env.reset()
@@ -427,15 +496,15 @@ def main() -> None:
     step_seconds = values["physics_steps_per_frame"] * 0.01 / max(args.speed, 0.1)
     os.makedirs(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "logs"),
                 exist_ok=True)
+    import sys
+    recorder = MatchRecorder(env, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "logs"),
+                             sys.argv) if args.record else None
     kick_log = KickLog(env, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
                                          "logs", "kicks.log"))
     replays = None if args.no_replays else Replays(env, step_seconds)
     pause = Pause(env)
     goal_replay_at = None  # step at which to start a pending goal replay
     score = None
-    rec = {k: [] for k in ("ball", "left", "right", "owned_team", "owned_player", "game_mode", "score")} if args.record else None
-    rec_path = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "logs",
-                            time.strftime("match_%Y%m%d_%H%M%S.npz"))
     next_step = time.perf_counter()
     try:
         while True:
@@ -444,13 +513,8 @@ def main() -> None:
             if replays:
                 replays.before_step()
             observation, _, done, _ = env.step([])
-            if rec is not None:   # one frame per live step (replays step the env inside Replays.play, not here)
-                rec["ball"].append(observation["ball"]); rec["left"].append(observation["left_team"])
-                rec["right"].append(observation["right_team"]); rec["owned_team"].append(observation["ball_owned_team"])
-                rec["owned_player"].append(observation["ball_owned_player"])
-                rec["game_mode"].append(observation["game_mode"]); rec["score"].append(observation["score"])
-                if len(rec["ball"]) % 500 == 0:
-                    np.savez_compressed(rec_path, **{k: np.asarray(v) for k, v in rec.items()})
+            if recorder:   # one frame per live step (replays step the env inside Replays.play, not here)
+                recorder.frame(observation)
             if kick_log.file:
                 kick_log.after_step(observation)
             if replays:
@@ -469,6 +533,8 @@ def main() -> None:
                     apply_ai_style()
                     next_step = time.perf_counter()
             if done:
+                if recorder:
+                    recorder.end_match()
                 env.reset()
                 apply_ai_style()
                 score, goal_replay_at = None, None
@@ -481,9 +547,8 @@ def main() -> None:
     except KeyboardInterrupt:
         pass
     finally:
-        if rec is not None and rec["ball"]:
-            np.savez_compressed(rec_path, **{k: np.asarray(v) for k, v in rec.items()})
-            print(f"recorded {len(rec['ball'])} frames to {rec_path}", flush=True)
+        if recorder:
+            recorder.end_match()
         env.close()
 
 
