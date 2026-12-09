@@ -85,6 +85,7 @@ class ManagerEnv:
             from gfootball.env import scenario_builder
             self.core.set_player_stats("right", star[0], {n: star[1] for n in scenario_builder.PLAYER_STATS})
         apply_style(self.core, "default")
+        self._applied = "default"
         self.style = 0
         self.steps = 0
         self.rec = {k: [] for k in KEYS}
@@ -98,11 +99,15 @@ class ManagerEnv:
         return self._obs()
 
     # --- play -----------------------------------------------------------------------------------
-    def step(self, choice: int):
+    def step(self, choice: int, style_name: str | None = None):
+        """style_name (2026-12-09, hand-rule screens only): play a registry style outside CHOICES; the
+        observation still shows `choice`."""
         from grf_tools.matchstats import _is_shot
         choice = int(choice)
-        if choice != self.style:
-            apply_style(self.core, CHOICES[choice])
+        want = style_name or CHOICES[choice]
+        if want != getattr(self, "_applied", CHOICES[self.style]):
+            apply_style(self.core, want)
+            self._applied = want
             self.style = choice
         self.styles.append(choice)
         from manager.probe_report import frame
