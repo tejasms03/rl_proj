@@ -10,7 +10,7 @@ Contract: `docs/policies/CONTRACT.md`.
 | A: mid-match handover | Rolando | **PASS** (2026-12-08): inert, clean handback, control fails as it should; contract 4/4 |
 | B: counter-press hunters | Rodrigo | not started |
 | C: `Aggressive_MF` as low block's counter carrier | Rolando | **FAIL** (2026-12-08, frozen, 40 matches): fewer final-third reaches (−0.083 ± 0.023), more balls lost (+0.139 ± 0.020). Low block keeps the AI carrier |
-| D: set pieces, one fixed taker | Rolando | D1 done: the engine gets 0.000 xG from our free kicks in their half (stop rule as written says skip D3-D4); a shot from the spot is worth ~0.30 xG per match by the table: decision pending |
+| D: set pieces, one fixed taker | Rolando | **STOP at D1** (2026-12-08): our free kicks in their half are rare (0.19 per match, 2 within 30 m in 120 matches); a shot from each spot would be worth 0.020 xG per match. D2-D5 not started |
 
 Split (2026-12-08, Rolando's call; differs from the brief's suggestion in §2.0): Rodrigo takes B, the
 defending piece, in place of whole-player defender drills (D_box, D3a/D3b), which are paused. Until A
@@ -103,31 +103,35 @@ counter's weak point is the first 1-2 s under pressure, not the run. A residual 
 on exactly these moments (snapshots from `carrier_test.harvest`, `defer` by default) has far more
 room than the hunters (~0.2); proposal for Tejas, not started.
 
-## Piece D1: our set pieces now (2026-12-08, macOS)
+## Piece D1: our set pieces now (2026-12-08, macOS): STOP
 
 `manager/set_piece_measure.py`, seeds 14300-14339, each with our side default, gegen and lowblock
 (120 matches), theirs one habit per seed in rotation; nothing handed over. Full table:
 `runs/set_piece_measure/summary.md`.
 
-| ours, per match (all styles, n 120) | count | our xG within 10 s | their xG within 10 s |
+**Taker rule (corrected the same day).** The first version took "the next team on the ball" as the
+taker and reported 1.56 of our free kicks in their half per match with 0.000 xG, and ~0.30 xG per
+match from a shot at each spot. Wrong: those were mostly **their** free kicks right after our
+possession in their half (2.03 ± 0.14 per match, most likely offsides against us), after which we
+often win their clearance first. The engine places the taker ~2.2 m from the ball and walks him in,
+so the taker is the player of either team nearest the ball at the whistle (checked: 100% of free
+kicks have him 1.5-3 m away, median 2.26 m). Numbers below use that rule.
+
+| ours, per match (all styles, n 120) | count | our xG within 10 s | our shots within 10 s |
 |---|---|---|---|
-| free kick in their half | 1.56 ± 0.12 | **0.000 ± 0.000** | 0.013 ± 0.006 |
-| free kick in our half | 0.59 ± 0.08 | 0.018 ± 0.008 | 0.004 ± 0.004 |
-| corner | 0.08 ± 0.03 | 0.012 ± 0.006 | 0 |
-| penalty | 0.02 ± 0.01 | 0 | 0.005 ± 0.004 |
+| free kick in their half | 0.19 ± 0.05 | 0.016 ± 0.007 | 0.04 ± 0.02 |
+| free kick in our half | 1.67 ± 0.18 | 0.039 ± 0.013 | 0.09 ± 0.03 |
+| corner | 0.17 ± 0.04 | 0.023 ± 0.010 | 0.06 ± 0.02 |
+| penalty | 0.01 ± 0.01 | 0.002 ± 0.002 | 0.01 ± 0.01 |
 
-By style, free kicks in their half per match: gegen 2.25, default 1.48, lowblock 0.95.
-
-- **Stop rule (plan step 20) as written: our xG from free kicks in their half 0.000 < 0.05 → skip D3-D4.**
-- **But it measures what the engine wastes, not what there is to win.** 187 free kicks in their half,
-  median 31 m from goal, 46% within 30 m; not one shot within 10 s. 164 of 187 followed our own
-  possession (we were fouled). The engine restarts within 0.5 s and plays it back: the ball never
-  gets further forward than the spot, and we have it only 28% of the next 10 s.
-- **What a shot from the spot would be worth, by the project xG table:** 0.297 ± 0.025 xG per match
-  (median 0.165 per free kick; table: 0.27 at 25 m, 0.16 at 30 m straight on). An upper estimate:
-  the table comes from open-play shots, and a dead ball may differ (keeper set, defenders placed).
-  Still large next to the style effects (gegen vs default: xG against −0.38).
-- Corners (0.08 per match) and penalties (0.02) are too rare to be worth a policy (D4, D5).
+- **Stop rule (plan step 20): our xG from free kicks in their half 0.016 ± 0.007 per match < 0.05 → skip D3-D4.**
+- **Not much to win either:** 23 of our free kicks in their half in 120 matches, median 54 m from
+  goal, 2 within 30 m. A shot from each spot would be worth 0.020 ± 0.005 xG per match by the
+  project table. Corners 0.17 and penalties 0.01 per match: too rare for D4 / D5.
+- By style, our free kicks in their half: gegen 0.47, default 0.05, lowblock 0.05 per match.
+- **Side finding for the manager:** our team concedes ~2 free kicks per match in their half right
+  after having the ball there (likely offside). Not checked against an offside flag (the engine
+  doesn't report one).
 
 ## Seeds (proposal, brief §2.1)
 

@@ -31,14 +31,25 @@ MX, MY = 54.4, 83.6
 STOP_XG = 0.05
 
 
+def taker_team(d, t: int) -> int:
+    """The team taking the set piece that starts at step t: the engine places its taker ~2.2 m
+    from the ball and walks him in, so he is the player of either team nearest the ball then.
+    (Not "the next team on the ball": after their free kicks that follow our possession in their
+    half, mostly offsides, we often win the ball back first; that rule called them ours. Fixed
+    2026-12-08 after the free-kick probe.)"""
+    b = np.asarray(d["ball"][t][:2])
+    dl = np.hypot(*((np.asarray(d["left"][t]) - b) * (MX, MY)).T).min()
+    dr = np.hypot(*((np.asarray(d["right"][t]) - b) * (MX, MY)).T).min()
+    return 0 if dl <= dr else 1
+
+
 def set_pieces(d, table) -> list[dict]:
     mode, ot = np.asarray(d["game_mode"]), np.asarray(d["owned_team"])
     ball, shots = np.asarray(d["ball"]), np.asarray(d["shots"]).reshape(-1, 4)
     out, t = [], 0
     while t < len(mode):
         if mode[t] in MODES and (t == 0 or mode[t - 1] != mode[t]):
-            nxt = ot[t:][ot[t:] != -1]
-            taker = int(nxt[0]) if len(nxt) else -1
+            taker = taker_team(d, t)
             x = float(ball[t, 0])
             xg = [0.0, 0.0]
             n = [0, 0]
@@ -126,8 +137,17 @@ def main():
     p.add_argument("--seeds", type=int, nargs="+", required=True)
     p.add_argument("--jobs", type=int, default=6)
     p.add_argument("--out", default="runs/set_piece_measure")
+    p.add_argument("--remeasure", action="store_true", help="recompute every row from its saved npz")
     a = p.parse_args()
     out = Path(a.out)
+    if a.remeasure:
+        from manager.oracle_env import XG_TABLE
+        from value.xg import Table
+        table = Table.load(XG_TABLE)
+        rows = [json.loads(l) for l in (out / "rows.jsonl").open()]
+        for r in rows:
+            r["set_pieces"] = set_pieces(dict(np.load(out / "npz" / f"m_sp-{r['style']}_{r['seed']}.npz")), table)
+        (out / "rows.jsonl").write_text("".join(json.dumps(r) + "\n" for r in rows))
     (out / "npz").mkdir(parents=True, exist_ok=True)
     rows_path = out / "rows.jsonl"
     done = set()
