@@ -60,7 +60,7 @@ def summarise():
          "weaker = ours 0.5 v theirs 0.95; equal = 0.95 v 0.95; stronger = 0.95 v 0.5. Net = xG for - xG against.", "",
          "| habit | gap | gegen - default (↑) | lowblock - default (↑) | lowblock - gegen | gd gegen | gd lowblock | gd default |",
          "|---|---|---|---|---|---|---|---|"]
-    for h in HABITS:
+    for h in sorted({r["theirs"] for r in rows}):
         for gap in ("weaker", "equal", "stronger"):
             def d(a, b):
                 v = [net(by[gap, s, a, h]) - net(by[gap, s, b, h]) for s in SEEDS
@@ -81,6 +81,7 @@ def summarise():
 def main():
     p = argparse.ArgumentParser()
     p.add_argument("--jobs", type=int, default=6)
+    p.add_argument("--habits", nargs="+", default=list(HABITS))
     a = p.parse_args()
     done = set()
     for gap in GAPS:
@@ -89,7 +90,7 @@ def main():
         if f.exists():
             done |= {(json.loads(l)["seed"], json.loads(l)["ours"], json.loads(l)["theirs"], gap)
                      for l in f.read_text().splitlines()}
-    jobs = [(s, o, h, g) for g in GAPS for h in HABITS for s in SEEDS for o in OURS if (s, o, h, g) not in done]
+    jobs = [(s, o, h, g) for g in GAPS for h in a.habits for s in SEEDS for o in OURS if (s, o, h, g) not in done]
     ctx = multiprocessing.get_context("spawn")
     with concurrent.futures.ProcessPoolExecutor(a.jobs, mp_context=ctx) as pool:
         for r in pool.map(_run, jobs):

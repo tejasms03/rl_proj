@@ -1134,6 +1134,32 @@ void ElizaController::GetOnTheBallCommands(
     }
   }
 
+  // rl_project (2026-12-08, crosser v3): v1/v2 only added a bonus and the cross still lost to other
+  // targets or to the pass minimum (crosses attempted -0.29 +- 0.51 vs none, runs/habit_check). Now a
+  // hard rule: carrier wide in the final third with a team-mate in the box -> high ball to the box
+  // team-mate with the best high-pass odds. RL_CROSS_V3=0 turns the rule off (v2 behaviour).
+  if (team->GetController()->GetOnBallStyle(CastPlayer()) == 6 && HabitWeight(6, 0.6f) > 0.0f) {
+    static int v3 = getenv("RL_CROSS_V3") ? atoi(getenv("RL_CROSS_V3")) : 1;
+    float att = -team->GetDynamicSide();
+    Vector3 me = CastPlayer()->GetPosition();
+    if (v3 && std::fabs(me.coords[1]) > 14.0f && me.coords[0] * att > pitchHalfW - 35.0f) {
+      Player *boxMate = 0;
+      float bestOdds = -1.0f;
+      for (unsigned int i = 0; i < mates.size(); i++) {
+        if (mates[i] == CastPlayer() || mates[i]->GetFormationEntry().role == e_PlayerRole_GK) continue;
+        Vector3 to = mates[i]->GetPosition();
+        if (to.coords[0] * att > pitchHalfW - 16.5f && std::fabs(to.coords[1]) < 20.0f) {
+          float odds = _GetPassingOdds(mates[i], e_FunctionType_HighPass, opponentPlayerImages);
+          if (odds > bestOdds) { bestOdds = odds; boxMate = mates[i]; }
+        }
+      }
+      if (boxMate) {
+        bestMateRating.player = boxMate;
+        bestMateRating.passType = e_FunctionType_HighPass;
+      }
+    }
+  }
+
   if (bestMateRating.player != 0) {
     DO_VALIDATION;
     _AddPass(commandQueue, bestMateRating.player, bestMateRating.passType);
