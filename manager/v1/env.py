@@ -1,4 +1,9 @@
-"""ManagerEnv: the v1 manager picks our team's style every `decision_steps` env steps (brief §2.1).
+"""ManagerEnv: the v1 manager picks our team's style when something happens (brief §2.1, 2e03bd5).
+
+Decision points: a goal (either side), a shot against, the ball changing team in open play in our
+third or theirs (x < 35 m or > 70 m in our frame), each only if at least `min_gap` steps passed since
+the last decision; otherwise after `max_gap` steps ("timeout"); the match end closes the last window
+("end"). info["dt"] = steps in the window (discount gamma ** dt per step); info["trigger"] = event.
 
     env = ManagerEnv(seed=15001, theirs="dribbler", gap="equal")
     obs = env.reset()
@@ -28,6 +33,8 @@ OBS_NAMES = (["goal_diff", "time_frac"] + [f"style_{c}" for c in CHOICES]
                 "their_through_passes", "possession_ours", "possession_theirs",
                 "shots_ours", "shots_theirs"])
 OBS_SIZE = len(OBS_NAMES)
+TRIGGERS = ("goal_for", "goal_against", "shot_against", "won_their3", "won_our3", "lost_their3",
+            "lost_our3", "timeout", "end")
 KEYS = ("ball", "owned_team", "owned_player", "mem_team", "left", "right", "game_mode", "score")
 
 assert all(c in STYLES for c in CHOICES)
@@ -38,10 +45,11 @@ def points(goal_diff: int) -> float:
 
 
 class ManagerEnv:
-    def __init__(self, seed: int, theirs: str, gap: str, decision_steps: int = 100):
+    def __init__(self, seed: int, theirs: str, gap: str, min_gap: int = 50, max_gap: int = 300):
         assert theirs in HABITS, theirs
         assert gap in GAPS, gap
-        self.seed, self.theirs, self.gap, self.decision_steps = seed, theirs, gap, decision_steps
+        self.seed, self.theirs, self.gap = seed, theirs, gap
+        self.min_gap, self.max_gap = min_gap, max_gap
         self.env = None
 
     # --- setup (the only place that uses seed / habit / gap) ------------------------------------
@@ -67,6 +75,8 @@ class ManagerEnv:
         self._last_ball = [None, None]
         self.shot_list = []          # (step, owner, raw x, raw y) as engine_styles.play
         self.styles = []
+        self._last_team = -1          # last team that held the ball (loose ball skipped)
+        self.triggers = {}
         return self._obs()
 
     # --- play -----------------------------------------------------------------------------------
@@ -77,11 +87,11 @@ class ManagerEnv:
             apply_style(self.core, CHOICES[choice])
             self.style = choice
         self.styles.append(choice)
-        done, played = False, 0
-        # The engine ends the match at step 3001: the last decision plays on to the final whistle,
-        # so a match is exactly MATCH_STEPS // decision_steps decisions.
-        while played < self.decision_steps or self.steps >= MATCH_STEPS - self.decision_steps + 1:
-            played += 1
+        from manager.probe_report import frame
+        done, dt, trigger = False, 0, None
+        while True:
+            score0 = self.score
+            shots0 = self.shots[1]
             a = {h: np.zeros(11, int) for h in self.obs_raw["masks"]}
             a["power"] = np.zeros(11)
             self.obs_raw, _, term, trunc, _ = self.env.step(a)
@@ -103,17 +113,42 @@ class ManagerEnv:
             self.rec["mem_team"].append(int(pt) if pt is not None else -1)
             self.rec["left"].append(np.asarray(raw["left_team"], np.float32)[:, :2])
             self.rec["right"].append(np.asarray(raw["right_team"], np.float32)[:, :2])
-            self.rec["game_mode"].append(int(raw["game_mode"]))
+            mode = int(raw["game_mode"])
+            self.rec["game_mode"].append(mode)
             self.rec["score"].append([int(x) for x in raw["score"]])
             self.steps += 1
+            dt += 1
+            # --- events ---
+            # possession change in open play (as habit_check: a restart resets the last holder)
+            turnover = None
+            if mode != 0:
+                self._last_team = -1
+            elif t in (0, 1):
+                if self._last_team in (0, 1) and t != self._last_team:
+                    x = float(frame(np.asarray(raw["ball"][:2], np.float64), 0)[0])
+                    zone = "our3" if x < 35.0 else "their3" if x > 70.0 else None
+                    if zone:
+                        turnover = ("won_" if t == 0 else "lost_") + zone
+                self._last_team = t
+            sc = self.score
+            event = ("goal_for" if sc[0] > score0[0] else "goal_against" if sc[1] > score0[1]
+                     else "shot_against" if self.shots[1] > shots0 else turnover)
             if term or trunc:
-                done = True
+                done, trigger = True, "end"
                 break
+            if event and dt >= self.min_gap:
+                trigger = event
+                break
+            if dt >= self.max_gap:
+                trigger = "timeout"
+                break
+        self.triggers[trigger] = self.triggers.get(trigger, 0) + 1
         reward = 0.0
         if done:
             self.env.close()
             reward = points(self.score[0] - self.score[1])
-        info = {"style": CHOICES[self.style], "steps": self.steps, "score": self.score}
+        info = {"style": CHOICES[self.style], "steps": self.steps, "score": self.score, "dt": dt,
+                "trigger": trigger}
         return self._obs(), reward, done, info
 
     @property
@@ -141,7 +176,7 @@ class ManagerEnv:
         ours, theirs = self.score
         o = np.zeros(OBS_SIZE, np.float32)
         o[0] = np.clip(ours - theirs, -3, 3) / 3.0
-        o[1] = self.steps / MATCH_STEPS
+        o[1] = min(self.steps, MATCH_STEPS) / MATCH_STEPS
         o[2 + self.style] = 1.0
         n = len(self.rec["ball"])
         if n >= 50:

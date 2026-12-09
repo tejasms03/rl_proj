@@ -5,8 +5,10 @@
 
 One whole match per process (spawn pool, maxtasksperchild=1), <= 6 processes. One update = 30
 matches = every (habit, gap) twice. Match i uses seed 15001 + i % 799 and combo i % 15 (training
-seeds 15001-15799 only). Reward: match points at full time (no discount, gamma = 1), so every
-decision's advantage is points - V(obs). Checkpoint every update; restarting the same command
+seeds 15001-15799 only). Reward: match points at full time only. Decisions are event-triggered and
+windows differ in length (brief §3.7b), so the return of a decision taken at step s is
+gamma ** (end_step - s) * points with gamma per env step (the sum of gamma ** dt over the windows
+that follow); advantage = return - V(obs). Checkpoint every update; restarting the same command
 resumes from runs/manager_v1/<run>/latest.pt.
 """
 from __future__ import annotations
@@ -21,7 +23,7 @@ import numpy as np
 import torch
 from torch import nn
 
-from manager.v1.env import CHOICES, GAPS, HABITS, OBS_SIZE
+from manager.v1.env import CHOICES, GAPS, HABITS, OBS_SIZE, TRIGGERS
 
 COMBOS = [(h, g) for g in GAPS for h in HABITS]     # 15
 SEED0, NSEEDS = 15001, 799
@@ -57,6 +59,8 @@ def main():
     p.add_argument("--epochs", type=int, default=4)
     p.add_argument("--clip", type=float, default=0.2)
     p.add_argument("--entropy", type=float, default=0.01)
+    p.add_argument("--gamma", type=float, default=0.9997,
+                   help="per env step (0.9997 ** 3000 = 0.41 over a whole match)")
     p.add_argument("--shuffle", action="store_true", help="control: obs from another match")
     a = p.parse_args()
     assert a.jobs <= 6
@@ -85,7 +89,7 @@ def main():
                  "rng": update}
             if a.shuffle:
                 j["fake_obs"] = (bank[int(rng.integers(len(bank)))] if bank
-                                 else np.zeros((30, OBS_SIZE), np.float32))
+                                 else np.zeros((60, OBS_SIZE), np.float32))
             jobs.append(j)
         rows = []
         with ctx.Pool(a.jobs, maxtasksperchild=1) as pool:
@@ -99,7 +103,8 @@ def main():
         O = torch.tensor(np.concatenate([r["obs"] for r in rows]), dtype=torch.float32)
         A = torch.tensor(np.concatenate([r["styles"] for r in rows]), dtype=torch.long)
         L = torch.tensor(np.concatenate([r["logp"] for r in rows]), dtype=torch.float32)
-        R = torch.tensor(np.concatenate([[r["points"]] * len(r["styles"]) for r in rows]), dtype=torch.float32)
+        R = torch.tensor(np.concatenate([[r["points"] * a.gamma ** (r["end_step"] - st[1]) for st in r["states"]]
+                                         for r in rows]), dtype=torch.float32)
         with torch.no_grad():
             adv = R - vf(O).squeeze(-1)
             adv = (adv - adv.mean()) / (adv.std() + 1e-8)
@@ -119,6 +124,8 @@ def main():
                "se_points": float(pts.std(ddof=1) / np.sqrt(len(pts))),
                "share": {c: float(s) for c, s in zip(CHOICES, share)},
                "switches_per_match": float(np.mean([r["switches"] for r in rows])),
+               "decisions_per_match": float(np.mean([len(r["styles"]) for r in rows])),
+               "triggers_per_match": {k: float(np.mean([r["triggers"].count(k) for r in rows])) for k in TRIGGERS},
                "entropy": float(np.mean([r["entropy"] for r in rows])),
                "value_loss": float(vl.detach()), "seconds": time.time() - t0,
                "points_by_gap": {g: float(np.mean([r["points"] for r in rows if r["gap"] == g]))
@@ -135,7 +142,7 @@ def main():
         torch.save(ck, out / "latest.pt")
         print(f"update {update}/{a.updates}: points {log['mean_points']:.2f} ± {log['se_points']:.2f}  "
               + " ".join(f"{c} {s:.0%}" for c, s in log["share"].items())
-              + f"  switches {log['switches_per_match']:.1f}  entropy {log['entropy']:.3f}  "
+              + f"  decisions {log['decisions_per_match']:.0f}  switches {log['switches_per_match']:.1f}  entropy {log['entropy']:.3f}  "
               f"{log['seconds'] / 60:.1f} min", flush=True)
 
 

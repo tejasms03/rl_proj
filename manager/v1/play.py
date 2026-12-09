@@ -1,8 +1,9 @@
 """One whole match in a fresh process (brief §3.6): used by train.py and eval.py.
 
 A job is a dict: seed, theirs, gap, arm, and for arm "net": weights (numpy MLP), greedy,
-rng (int); optional fake_obs (float32[30, OBS_SIZE]) = the observation sequence of another match,
-fed to the policy instead of its own (the shuffled-observation control).
+rng (int); optional fake_obs (float32[n, OBS_SIZE]) = the observation sequence of another match,
+fed to the policy instead of its own (the shuffled-observation control); past its end the last
+row is repeated (matches differ in their number of decisions).
 """
 from __future__ import annotations
 
@@ -35,7 +36,7 @@ def play_match(job: dict) -> dict:
     rng = np.random.default_rng([job["seed"], job.get("rng", 0), 7919])
     env = ManagerEnv(job["seed"], job["theirs"], job["gap"])
     o = env.reset()
-    obs, real, acts, logps, ents, states = [], [], [], [], [], []
+    obs, real, acts, logps, ents, states, dts, trig = [], [], [], [], [], [], [], []
     fake = job.get("fake_obs")
     done, k, reward = False, 0, 0.0
     while not done:
@@ -56,6 +57,8 @@ def play_match(job: dict) -> dict:
         real.append(o)
         acts.append(a)
         o, reward, done, info = env.step(a)
+        dts.append(int(info["dt"]))
+        trig.append(info["trigger"])
         k += 1
     gf, ga = env.score
     xf, xa = env.xg()
@@ -65,5 +68,5 @@ def play_match(job: dict) -> dict:
             "points": reward, "xg_for": xf, "xg_against": xa,
             "shots_for": env.shots[0], "shots_against": env.shots[1],
             "styles": styles.tolist(), "switches": int((styles[1:] != styles[:-1]).sum()),
-            "states": states, "entropy": float(np.mean(ents)) if ents else None,
+            "states": states, "dt": dts, "triggers": trig, "end_step": env.steps, "entropy": float(np.mean(ents)) if ents else None,
             "obs": np.asarray(obs, np.float32), "real_obs": np.asarray(real, np.float32), "logp": logps, "seconds": time.time() - t0}

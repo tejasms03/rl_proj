@@ -11,6 +11,16 @@
 - P0 run with the plan's fallback (SWITCH + CONTROL): the KICK-OFF part needs
   `runs/style_habit_screen/npz/` traces, which are not in git (`FileNotFoundError`).
 
+- Decisions are event-triggered (brief at 2e03bd5): goal either side, shot against, ball won/lost
+  in open play in our third (x < 35 m) or theirs (x > 70 m), each at least 5 s after the last
+  decision; else after 30 s. A turnover is a change of the last team holding the ball with
+  `game_mode == 0`, the last holder reset at every restart (as `manager/habit_check.py`).
+- Discount: the only reward is match points at full time, so a decision at step s gets
+  `gamma ** (end − s) × points`, gamma per env step = 0.9997 (0.41 over a whole match; a proposal,
+  chosen so that first-half decisions still get a usable signal). Per step, not per decision (§3.7b).
+- A first run with fixed 10 s decisions (the earlier brief) was stopped at update 2 when the brief
+  changed; its folder is kept as `runs/manager_v1/_old_fixed10s` and not used.
+
 ## 2. P0: style-switch check (2026-12-08, this Mac)
 
 `PYTHONPATH=ops/local/engine_mv1:upstream:. nice -n 19 $PY -c "import manager.style_switch_check as c; print(c.switch(), c.control())"`
