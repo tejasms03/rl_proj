@@ -39,6 +39,11 @@ Written 2026-12-08 after an agent broke rules 1, 2 and 4 by following an older, 
     every number names its file; guesses labelled "hypothesis"; never "no effect": say where the
     move breaks and why. Live "N of M done" counts for every run.
 
+
+**Unattended runs (2026-12-08):** pipelines are `ops/<name>_guard.sh` built on `ops/guardlib.sh` (3 automatic
+fallback layers per failure, rows in `ops/pipelines/CONTINGENCY.md`); watch any of them with
+`bash ops/watch.sh <name> --live` (`bash ops/watch.sh` lists them). Fallbacks used show as `CONT <row>.<layer>`.
+
 ## 1. Rules from Tejas (hard)
 
 - **Never touch, build in, pip-install into or run from `~/projects/rl_ppo`** (main checkout, another
