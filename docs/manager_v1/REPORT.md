@@ -14,8 +14,8 @@ counted test (15900-15999) was not run (plan: skip it when the policy collapses)
   (`~/projects/rl_mv1`, a git worktree of `~/projects/rl_project`), as `plan.md` step 4 says.
   HANDOVER §0 rule 6 names `~/projects/rl_marking/ops/local/`, which does not exist on this Mac; the
   plan's path was used. Flagged as a conflict for Tejas (rule 3).
-- P0 run with the plan's fallback (SWITCH + CONTROL): the KICK-OFF part needs
-  `runs/style_habit_screen/npz/` traces, which are not in git (`FileNotFoundError`).
+- P0 first run with the plan's fallback (SWITCH + CONTROL; kick-off traces not in git); completed
+  on 2026-12-09 with locally regenerated kick-off references (§2).
 
 - Decisions are event-triggered (brief at 2e03bd5): goal either side, shot against, ball won/lost
   in open play in our third (x < 35 m) or theirs (x > 70 m), each at least 5 s after the last
@@ -48,8 +48,35 @@ CONTROL gegen -> lowblock without clearing: PASS (differs, the check can see lef
 True True
 ```
 
-**P0: PASS** (12 of 12 switches identical to a fresh environment; control differs). KICK-OFF not run
-(traces not on this machine).
+**P0: PASS** (12 of 12 switches identical to a fresh environment; control differs).
+
+Full check including KICK-OFF (2026-12-09). Tejas's reference traces were not on `attack-run`
+(e878303), so they were regenerated on this Mac with the old screen code
+(`manager.low_block_test._run((11101, style, "dribbler"))`, one process each), then
+`PYTHONPATH=ops/local/engine_mv1:upstream:. nice -n 19 $PY -m manager.style_switch_check`:
+
+```
+KICK-OFF gegen: PASS identical
+KICK-OFF lowblock: PASS identical
+SWITCH default -> gegen: PASS identical
+SWITCH default -> lowblock: PASS identical
+SWITCH default -> lowblock_cp: PASS identical
+SWITCH gegen -> default: PASS identical
+SWITCH gegen -> lowblock: PASS identical
+SWITCH gegen -> lowblock_cp: PASS identical
+SWITCH lowblock -> default: PASS identical
+SWITCH lowblock -> gegen: PASS identical
+SWITCH lowblock -> lowblock_cp: PASS identical
+SWITCH lowblock_cp -> default: PASS identical
+SWITCH lowblock_cp -> gegen: PASS identical
+SWITCH lowblock_cp -> lowblock: PASS identical
+CONTROL gegen -> lowblock without clearing: PASS (differs, the check can see leftovers)
+ALL PASS
+```
+
+**P0: ALL PASS.** Caveat: the kick-off reference comes from this Mac's engine, not from Tejas's
+saved screen, so it shows the registry reproduces the old screen code here (same engine both sides),
+not that this engine matches his.
 
 ## 3. Engine pin, machine, speed
 
