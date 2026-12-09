@@ -22,9 +22,14 @@ import numpy as np
 OUT = Path("runs/habit_check")
 ARMS = {"none": None, "short": "ball_player", "long": "long_baller",   # v1 (lib_habit): pass type only
         "short2": "short_passer", "long2": "long_baller",               # v2 (lib_habit2): + target distance 0.2
-        "short3": "short_passer", "long3": "long_baller"}               # v3 (lib_habit3, RL_HABIT_W=0.6)
+        "short3": "short_passer", "long3": "long_baller",               # v3 (lib_habit3, RL_HABIT_W=0.6)
+        # habits v1 (2026-12-08, lib_habit4): weights RL_HABIT_W5..8 or the engine defaults
+        "dribbler": "dribbler", "crosser": "crosser", "quick": "quick_counter", "through": "through_ball"}
 KEYS = ("pass_len_m", "pass_forward_share", "possession", "passes", "shots_for", "xg_for",
-        "xg_against")
+        "xg_against", "carry_m", "carry_per_spell_m", "passes_per_spell", "crosses", "quick_fwd_share", "through_passes")
+# Signatures of the v1 habits (proposal, Tejas's call), arm minus none, > 2 SE:
+#   dribbler: carry_per_spell_m up and passes_per_spell down; crosser: crosses up;
+#   quick: quick_fwd_share up; through: through_passes up.
 WANT = {"pass_len_m": None, "pass_forward_share": None, "possession": None, "passes": None,
         "shots_for": None, "xg_for": None, "xg_against": None}
 
@@ -60,7 +65,51 @@ def _run(job):
         xg[int(owner)] += float(t(sign * x * MX, sign * y * MY))
     r = {"arm": arm, "seed": seed, "xg_for": xg[1], "xg_against": xg[0]}   # THEIR side
     r.update({k: float(m[k]) for k in KEYS if k in m})
+    r.update(habit_measures(d))
     return r
+
+
+def habit_measures(d, side=1):
+    """Signature measures for the v1 habits, team `side`, in its own frame (x = m from own goal).
+    carry_m: ball metres moved while one of theirs keeps it (same owner on consecutive steps);
+    passes_per_spell; crosses: passes from wide in the final third (|y| > 14, x > 73.8) to the box
+    (x > 92.3, |y| < 20); quick_fwd_share: forward share (> 2 m) of passes within 5 s of an open-play
+    regain; through_passes: passes received beyond the other side's last outfield player."""
+    from manager.probe_report import frame, spells
+    ball = frame(d["ball"][:, :2], side)
+    them = frame(d["right"] if side == 0 else d["left"], side)   # the defending side, same frame
+    ot, op, gm = d["owned_team"], d["owned_player"], d["game_mode"]
+    carry = 0.0
+    for t in range(len(ot) - 1):
+        if ot[t] == side and ot[t + 1] == side and op[t] == op[t + 1] >= 0:
+            carry += float(np.linalg.norm(ball[t + 1] - ball[t]))
+    sp = [s for s in spells(d["mem_team"]) if s[0] == side]
+    regain_t = []
+    last = -1
+    for t in range(len(ot)):
+        if gm[t] != 0:
+            last = -1
+            continue
+        if ot[t] == side and last == 1 - side:
+            regain_t.append(t)
+        if ot[t] in (0, 1):
+            last = ot[t]
+    own = [(t, ot[t], op[t]) for t in range(len(ot)) if ot[t] >= 0]
+    n, crosses, through, qf = 0, 0, 0, []
+    for (t1, a1, p1), (t2, a2, p2) in zip(own, own[1:]):
+        if not (a1 == a2 == side and p1 != p2 and t2 - t1 < 40):
+            continue
+        n += 1
+        b1, b2 = ball[t1], ball[t2]
+        if abs(b1[1]) > 14 and b1[0] > 73.8 and b2[0] > 92.3 and abs(b2[1]) < 20:
+            crosses += 1
+        if b2[0] > them[t1, 1:, 0].max():
+            through += 1
+        if any(0 <= t1 - r < 50 for r in regain_t):
+            qf.append(b2[0] - b1[0] > 2.0)
+    return {"carry_m": carry, "carry_per_spell_m": carry / max(1, len(sp)), "passes_per_spell": n / max(1, len(sp)), "crosses": float(crosses),
+            "quick_fwd_share": float(np.mean(qf)) if qf else float("nan"),
+            "through_passes": float(through)}
 
 
 def summarise(rows):
@@ -96,6 +145,9 @@ def main():
     OUT.mkdir(parents=True, exist_ok=True)
     log = OUT / "matches.jsonl"
     rows = [json.loads(l) for l in log.read_text().splitlines()] if log.exists() else []
+    for r in rows:   # rows from before the v1 habits: add their measures from the saved traces
+        if "carry_per_spell_m" not in r:
+            r.update(habit_measures(dict(np.load(OUT / "npz" / f"m_{r['arm']}_{r['seed']}.npz"))))
     done = {(r["arm"], r["seed"]) for r in rows}
     jobs = [(arm, s) for s in a.seeds for arm in a.arms if (arm, s) not in done]
     ctx = multiprocessing.get_context("spawn")

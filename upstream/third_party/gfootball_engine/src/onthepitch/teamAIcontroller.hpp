@@ -136,6 +136,9 @@ class TeamAIController {
     // odds are >= 60% of the best long one. 0 removes; player -1 clears all.
     bool SetOnBallStyle(int player, int style);
     int GetOnBallStyle(Player *player);
+    // rl_project (2026-12-08): ms since this team last won the ball in open play (habit clock,
+    // runs only while an on-ball style is set); large if never.
+    unsigned long HabitSinceRegain_ms();
     int PressRank(Player *player);   // 0 engages, 1.. supports, -1 not a chaser
     bool StepsOut(Player *player, Player *carrier);
     bool GetMindSetOverride(Player *player, float &value) const;
@@ -196,6 +199,9 @@ class TeamAIController {
     bool mindSetPositioning = false;  // rl_project
     std::map<Player *, float> stepOutRange;  // rl_project
     std::map<Player *, int> onBallStyle;  // rl_project
+    int habitLastPoss = -1;               // rl_project: habit regain clock, 0 us, 1 them
+    bool habitRegainSeen = false;
+    unsigned long habitRegain_ms = 0;
 
     float offensivenessBias = 0.0f;
 

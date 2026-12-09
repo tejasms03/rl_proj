@@ -20,6 +20,10 @@
 #include "elizacontroller.hpp"
 
 #include <cmath>
+#include <cstdlib>
+#include <string>
+
+float HabitWeight(int habit, float dflt);  // rl_project: on-ball habit weights (defined below)
 
 #include "../../AIsupport/mentalimage.hpp"
 #include "../../AIsupport/AIfunctions.hpp"
@@ -1019,6 +1023,34 @@ void ElizaController::GetOnTheBallCommands(
             // weights from the signature screens (runs/habit_check): long ball 0.2 (v2), short passer 0.6 (v3)
             totalRating += (hb == 3 ? 0.2f : -0.6f) * far;
           }
+          // rl_project (2026-12-08): habits v1; weights RL_HABIT_W5..8 (screen only, default below)
+          float att = -team->GetDynamicSide();  // +1 toward the goal we attack
+          Vector3 me = CastPlayer()->GetPosition(), to = mates[i]->GetPosition();
+          if (hb == 5) {  // dribbler: a pass has to be much better than carrying on
+            totalRating -= HabitWeight(5, 0.3f);
+          } else if (hb == 6) {  // crosser: wide in the final third -> the box, in the air
+            bool wide = std::fabs(me.coords[1]) > 14.0f && me.coords[0] * att > pitchHalfW - 35.0f;
+            bool box = to.coords[0] * att > pitchHalfW - 16.5f && std::fabs(to.coords[1]) < 20.0f;
+            if (wide && box) {
+              totalRating += HabitWeight(6, 0.4f);
+              mateRating.passType = e_FunctionType_HighPass;
+            }
+          } else if (hb == 7) {  // quick counter: forward targets for 5 s after winning the ball
+            if (team->GetController()->HabitSinceRegain_ms() < 5000UL)
+              totalRating += HabitWeight(7, 0.4f) * NormalizedClamp((to.coords[0] - me.coords[0]) * att, 0.0f, 30.0f);
+          } else if (hb == 8) {  // through ball: runners heading past their last outfield defender
+            float line = -pitchHalfW;  // their deepest outfield player, along our attack
+            std::vector<Player *> opp;
+            match->GetTeam(abs(team->GetID() - 1))->GetActivePlayers(opp);
+            for (Player *o : opp)
+              if (o->GetFormationEntry().role != e_PlayerRole_GK)
+                line = std::max(line, o->GetPosition().coords[0] * att);
+            float ahead = (to + mates[i]->GetMovement() * 1.0f).coords[0] * att;
+            if (ahead > line && (mates[i]->GetMovement().coords[0] * att) > 2.0f) {
+              totalRating += HabitWeight(8, 0.4f);
+              mateRating.passType = e_FunctionType_LongPass;
+            }
+          }
         }
 
         if (totalRating > bestTotalRating && totalRating > passThreshold &&
@@ -1149,6 +1181,20 @@ void ElizaController::GetOnTheBallCommands(
   AI_GetBestDribbleMovement(match, player, _mentalImage,
                             rawInputDirection, rawInputVelocityFloat,
                             team->GetTeamData()->GetTactics());
+}
+
+float HabitWeight(int habit, float dflt) {  // rl_project: RL_HABIT_W<n> overrides, read once
+  static float w[9] = {-1, -1, -1, -1, -1, -1, -1, -1, -1};
+  static bool init = false;
+  if (!init) {
+    for (int k = 5; k <= 8; k++) {
+      std::string n = "RL_HABIT_W" + std::to_string(k);
+      const char *v = getenv(n.c_str());
+      if (v) w[k] = (float)atof(v);
+    }
+    init = true;
+  }
+  return w[habit] >= 0.0f ? w[habit] : dflt;
 }
 
 void ElizaController::_AddPass(std::vector<PlayerCommand> &commandQueue,

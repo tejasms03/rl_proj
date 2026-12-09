@@ -565,7 +565,8 @@ class FootballEnvCore(object):
     if not self._env.set_counter(left_team, int(player), float(window_s)):
       raise ValueError('Engine rejected counter for player %r' % (player,))
 
-  ON_BALL_STYLES = {'none': 0, 'stopper': 1, 'ball_player': 2, 'long_baller': 3, 'short_passer': 4}
+  ON_BALL_STYLES = {'none': 0, 'stopper': 1, 'ball_player': 2, 'long_baller': 3, 'short_passer': 4,
+                    'dribbler': 5, 'crosser': 6, 'quick_counter': 7, 'through_ball': 8}
 
   def set_on_ball_style(self, left_team, player, style):
     """rl_project (2026-12-08): on-ball role for player `player` (observation order).

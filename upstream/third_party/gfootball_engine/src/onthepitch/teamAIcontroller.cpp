@@ -125,6 +125,20 @@ void TeamAIController::Process() {
     }
   }
 
+  if (!onBallStyle.empty()) {  // rl_project: habit regain clock (quick-counter habit)
+    bool us = team->HasPossession();
+    bool them = match->GetTeam(abs(team->GetID() - 1))->HasPossession();
+    if (us && !them) {
+      if (habitLastPoss == 1 && match->IsInPlay() && !match->IsInSetPiece()) {
+        habitRegain_ms = match->GetActualTime_ms();
+        habitRegainSeen = true;
+      }
+      habitLastPoss = 0;
+    } else if (them && !us) {
+      habitLastPoss = 1;
+    }
+  }
+
   if (!counterWindow.empty()) {  // rl_project: counter-run clock (who won the ball, when)
     bool us = team->HasPossession();
     bool them = match->GetTeam(abs(team->GetID() - 1))->HasPossession();
@@ -1623,12 +1637,17 @@ bool TeamAIController::SetOnBallStyle(int player, int style) {
     onBallStyle.clear();
     return true;
   }
-  if (style < 0 || style > 4) return false;  // rl_project: 3 long-baller, 4 short-passer (habits)
+  if (style < 0 || style > 8) return false;  // rl_project habits: 3 long-baller, 4 short-passer, 5 dribbler, 6 crosser, 7 quick counter, 8 through ball
   std::vector<Player *> ours;
   ObservationOrder(team, ours);
   if (player >= (int)ours.size()) return false;
   if (style == 0) onBallStyle.erase(ours[player]); else onBallStyle[ours[player]] = style;
   return true;
+}
+
+unsigned long TeamAIController::HabitSinceRegain_ms() {
+  if (!habitRegainSeen) return 1000000000UL;
+  return match->GetActualTime_ms() - habitRegain_ms;
 }
 
 int TeamAIController::GetOnBallStyle(Player *player) {
