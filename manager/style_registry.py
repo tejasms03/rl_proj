@@ -14,6 +14,8 @@ Each style reproduces the setters used by the frozen tests and screens:
   lowblock_cp = manager/lb_counterpress_screen.py (lowblock + 4 s counter-press, push 0)
   gegen2      = gegen + second balls (slot 6 10 m deeper, 5 and 7 5 m deeper without the ball);
                 runs/second_ball_screen: xG against -0.15 +- 0.04 (n=240), points never 🔴 (2026-12-09)
+  gegen2_keep = gegen2 + every outfield player on-ball "short_passer" (keep the ball; for when ahead)
+  gegen2_chase= gegen2 + on-ball "through_ball" on 1-10 + full-backs 10 m higher in attack (for when behind)
   lb_trap     = lowblock + the front three press only in their third (set_press(3, 75, 0)); screen
                 runs/v2prep_screen part C decides whether it replaces lowblock_cp in manager v2
 """
@@ -21,7 +23,7 @@ from __future__ import annotations
 
 UP = {"position_defense_ownhalf_factor": 0.30, "position_offense_ownhalf_factor": 0.35}
 DEEP = {"position_defense_ownhalf_factor": 0.95, "position_defense_depth_factor": 0.45}
-STYLES = ("default", "gegen", "lowblock", "lowblock_cp", "gegen2", "lb_trap")
+STYLES = ("default", "gegen", "lowblock", "lowblock_cp", "gegen2", "lb_trap", "gegen2_keep", "gegen2_chase")
 
 
 def clear_style(core, side: str = "left") -> None:
@@ -37,6 +39,8 @@ def clear_style(core, side: str = "left") -> None:
     core.set_runner(side, -1)
     for s in range(1, 11):
         core.set_position_offset(side, s, (0.0, 0.0), (0.0, 0.0))
+        core.set_on_ball_style(side, s, "none")   # 2026-12-09: styles may now set our on-ball styles
+    core.set_mindset(side, -1, 0.0)
 
 
 def _lowblock(core, side):
@@ -63,6 +67,13 @@ def apply_style(core, name: str, side: str = "left", clear: bool = True) -> None
         core.set_position_offset(side, 6, defend=(-10.0, 0.0))
         for s in (5, 7):
             core.set_position_offset(side, s, defend=(-5.0, 0.0))
+    elif name in ("gegen2_keep", "gegen2_chase"):
+        apply_style(core, "gegen2", side)
+        for s in range(1, 11):
+            core.set_on_ball_style(side, s, "short_passer" if name == "gegen2_keep" else "through_ball")
+        if name == "gegen2_chase":
+            for s in (1, 4):
+                core.set_position_offset(side, s, attack=(10.0, 0.0), defend=(0.0, 0.0))
     elif name == "lb_trap":
         _lowblock(core, side)
         core.set_press(side, 3, 75.0, 0.0)
