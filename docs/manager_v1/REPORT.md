@@ -1,6 +1,13 @@
 # Manager v1 (style switcher): report
 
-*In progress. Branch `manager-v1` from `origin/attack-run` 614a181 (contains f48acf4).*
+**Verdict: manager v1 collapses to gegen.** Trained 100 updates (3000 matches), its greedy choice is
+gegen at every decision (1881 of 1881 on screen seeds 15800-15899, checkpoint 50; checkpoint 100 the
+same by the probe below), so it plays exactly always_gegen: manager − always_gegen points
++0.00 ± 0.00 (n = 100 matches). Its style probabilities do not change with score, time, strength
+gap or opponent habit: it learned only the average ranking gegen > lowblock_cp > default. The
+counted test (15900-15999) was not run (plan: skip it when the policy collapses).
+
+*Branch `manager-v1` from `origin/attack-run` 614a181, merged with 2e03bd5. Written 2026-12-09.*
 
 ## 1. Assumptions
 
@@ -55,5 +62,125 @@ True True
 - Difficulty sanity (screen, seeds 15801-15806, habit dribbler, always_gegen; goal difference mean ±
   SE, n = 6 matches each): weaker −0.17 ± 0.17, equal +0.17 ± 0.48, stronger +2.50 ± 0.34.
   **Order stronger > equal > weaker: PASS** (`runs/manager_v1/checks/gap_matches.jsonl`).
-- Smoke: a match ends at engine step 3001, not 3000; the last decision plays on to the final whistle,
-  so every match is exactly 30 decisions.
+- Smoke (event-triggered env, seed 15001, dribbler, equal, always gegen): SMOKE PASS, windows 5-30 s,
+  last window ends on `end`. Trigger check (20 matches, always_default, equal): every trigger type
+  fires; 18.4 decisions per match (14-24); TRIGGERS PASS (`manager/v1/check.py`).
+
+## 4. Training curves (run `v1b`, 30 matches per update, seeds 15001-15799; `runs/manager_v1/v1b/log.jsonl`)
+
+Mean over each block of 10 updates (style shares are of sampled decisions during training).
+
+| updates | matches | mean points (want ↑) | default | gegen | lowblock_cp | decisions / match | switches / match | entropy |
+|---|---|---|---|---|---|---|---|---|
+| 1-10 | 300 | 1.70 | 29% | 39% | 33% | 17.7 | 11.1 | 1.09 |
+| 11-20 | 300 | 1.82 | 28% | 46% | 26% | 17.7 | 10.9 | 1.06 |
+| 21-30 | 300 | 1.74 | 27% | 47% | 25% | 17.8 | 10.9 | 1.06 |
+| 31-40 | 300 | 1.84 | 25% | 51% | 25% | 17.7 | 10.4 | 1.03 |
+| 41-50 | 300 | 1.84 | 23% | 53% | 24% | 17.9 | 10.4 | 1.02 |
+| 51-60 | 300 | 1.87 | 22% | 53% | 25% | 17.9 | 10.1 | 1.01 |
+| 61-70 | 300 | 1.90 | 14% | 68% | 18% | 17.8 | 8.0 | 0.85 |
+| 71-80 | 300 | 1.83 | 9% | 80% | 11% | 18.1 | 5.6 | 0.63 |
+| 81-90 | 300 | 1.82 | 5% | 88% | 6% | 18.5 | 3.6 | 0.43 |
+| 91-100 | 300 | 1.96 | 5% | 86% | 10% | 18.5 | 4.4 | 0.50 |
+
+Decisions per match by trigger (mean over all 100 updates): goal_for 0.8, goal_against 0.0, shot_against 0.9, won_their3 2.6, won_our3 2.6, lost_their3 5.5, lost_our3 1.0, timeout 3.4, end 1.0.
+No style above 95% of sampled decisions in any update (largest: gegen ~88%), but the greedy policy
+is gegen everywhere (§5).
+
+Shuffled-observation control (`v1b_shuffled`, same settings, observation from another match):
+
+| updates | matches | mean points (want ↑) | default | gegen | lowblock_cp | decisions / match | switches / match | entropy |
+|---|---|---|---|---|---|---|---|---|
+| 1-10 | 300 | 1.77 | 28% | 38% | 34% | 17.5 | 10.9 | 1.09 |
+| 11-20 | 300 | 1.75 | 27% | 47% | 26% | 17.8 | 10.7 | 1.06 |
+| 21-30 | 300 | 1.84 | 26% | 44% | 29% | 17.8 | 10.8 | 1.07 |
+| 31-40 | 300 | 1.78 | 23% | 50% | 28% | 17.6 | 10.3 | 1.04 |
+| 41-50 | 300 | 1.90 | 21% | 57% | 22% | 18.0 | 9.9 | 0.98 |
+| 51-60 | 300 | 1.81 | 20% | 54% | 26% | 17.9 | 9.9 | 0.99 |
+| 61-70 | 300 | 1.82 | 13% | 63% | 24% | 17.6 | 8.6 | 0.89 |
+| 71-80 | 300 | 1.82 | 10% | 68% | 22% | 17.8 | 8.0 | 0.83 |
+| 81-90 | 300 | 1.88 | 8% | 74% | 18% | 18.1 | 6.8 | 0.70 |
+| 91-100 | 300 | 2.01 | 6% | 78% | 16% | 18.3 | 6.3 | 0.67 |
+
+## 5. Evaluation, screen seeds 15800-15899 (checkpoint 50; `runs/manager_v1/eval_v1b_0050/summary.md`)
+
+
+### Per arm (mean ± SE, n = matches)
+
+| arm | n | points (want ↑) | goal_diff (want ↑) | goals_against (want ↓) | xg_for (want ↑) | xg_against (want ↓) | net_xg (want ↑) |
+|---|---|---|---|---|---|---|---|
+| manager | 100 | 1.86 ± 0.12 | 0.76 ± 0.15 | 0.42 ± 0.08 | 1.30 ± 0.08 | 0.43 ± 0.05 | 0.87 ± 0.11 |
+| always_default | 100 | 1.45 ± 0.13 | 0.06 ± 0.15 | 0.78 ± 0.10 | 0.89 ± 0.07 | 0.78 ± 0.06 | 0.11 ± 0.10 |
+| always_gegen | 100 | 1.86 ± 0.12 | 0.76 ± 0.15 | 0.42 ± 0.08 | 1.30 ± 0.08 | 0.43 ± 0.05 | 0.87 ± 0.11 |
+| always_lowblock_cp | 100 | 1.67 ± 0.11 | 0.52 ± 0.12 | 0.21 ± 0.05 | 0.77 ± 0.07 | 0.21 ± 0.03 | 0.57 ± 0.08 |
+| random_choice | 100 | 1.73 ± 0.13 | 0.53 ± 0.13 | 0.48 ± 0.07 | 1.10 ± 0.07 | 0.52 ± 0.05 | 0.59 ± 0.10 |
+
+### manager − each arm (paired)
+
+| vs arm | n | points (want ↑) | goal_diff (want ↑) | goals_against (want ↓) | xg_for (want ↑) | xg_against (want ↓) | net_xg (want ↑) |
+|---|---|---|---|---|---|---|---|
+| always_default | 100 | +0.41 ± 0.15 🟢 | +0.70 ± 0.17 🟢 | -0.36 ± 0.11 🟢 | +0.41 ± 0.09 🟢 | -0.35 ± 0.06 🟢 | +0.76 ± 0.11 🟢 |
+| always_gegen | 100 | +0.00 ± 0.00  | +0.00 ± 0.00  | +0.00 ± 0.00  | +0.00 ± 0.00  | +0.00 ± 0.00  | +0.00 ± 0.00  |
+| always_lowblock_cp | 100 | +0.19 ± 0.14 ↗🟢? | +0.24 ± 0.15 ↗🟢? | +0.21 ± 0.08 🔴 | +0.53 ± 0.09 🟢 | +0.22 ± 0.06 🔴 | +0.30 ± 0.10 🟢 |
+| random_choice | 100 | +0.13 ± 0.14 ↗🟢? | +0.23 ± 0.17 ↗🟢? | -0.06 ± 0.10 ↗🟢? | +0.20 ± 0.09 🟢 | -0.08 ± 0.06 ↗🟢? | +0.28 ± 0.10 🟢 |
+
+Check, manager − always_gegen points with SE over seeds (mean of each seed's matches): +0.000 ± 0.000 (n=100 seeds, 100 matches).
+
+Check, manager − random_choice points with SE over seeds (mean of each seed's matches): +0.130 ± 0.141 (n=100 seeds, 100 matches).
+
+### manager − always_gegen, points, by gap and by habit (paired)
+
+| group | n | points diff (want ↑) |
+|---|---|---|
+| weaker | 35 | +0.00 ± 0.00  |
+| equal | 35 | +0.00 ± 0.00  |
+| stronger | 30 | +0.00 ± 0.00  |
+| short_passer | 20 | +0.00 ± 0.00  |
+| long_baller | 20 | +0.00 ± 0.00  |
+| dribbler | 20 | +0.00 ± 0.00  |
+| quick_counter | 20 | +0.00 ± 0.00  |
+| through_ball | 20 | +0.00 ± 0.00  |
+
+Checkpoint 100: `runs/manager_v1/eval_v1b_0100/summary.md` (running at the time of writing; the probe
+below shows its greedy choice is also gegen at all 1881 decisions, so it equals always_gegen).
+
+## 6. When it switches
+
+It does not: greedy = gegen at every decision. Mean probability per style over the 1881 decisions
+the manager met in the checkpoint-50 evaluation (`python -m manager.v1.probe`; means over decisions,
+a description of the policy, not a test):
+
+| situation | ckpt 50: default / gegen / lowblock_cp | ckpt 100: default / gegen / lowblock_cp |
+|---|---|---|
+| ahead, 60-90 min (253 decisions) | 0.22 / 0.53 / 0.25 | 0.04 / 0.86 / 0.11 |
+| level, 60-90 min (221) | 0.22 / 0.54 / 0.24 | 0.04 / 0.87 / 0.10 |
+| behind, 60-90 min (95) | 0.23 / 0.54 / 0.23 | 0.04 / 0.88 / 0.09 |
+| weaker (663) | 0.23 / 0.52 / 0.24 | 0.05 / 0.84 / 0.11 |
+| stronger (547) | 0.22 / 0.52 / 0.26 | 0.05 / 0.83 / 0.12 |
+| against long_baller (366) | 0.23 / 0.52 / 0.25 | 0.05 / 0.84 / 0.11 |
+| against quick_counter (359) | 0.23 / 0.52 / 0.25 | 0.05 / 0.83 / 0.12 |
+
+Every other row of the probe is within 0.02 of these. Low block is not more likely when ahead late
+or when weaker, where the screens say it should be.
+
+## 7. What broke and why
+
+- **Where it breaks:** the link from "the situation" to "the style choice". The policy has the score,
+  time and opponent signals in its observation and does not use them; training moved one fixed
+  preference (gegen 0.52 → 0.84, default 0.23 → 0.05), the best average style.
+- **Hypothesis (not tested):** the only reward is full-time points (SD ≈ 1.6 per match). One decision
+  changes the expected points by a few hundredths; the situational gains in the screens (≈ 0.1-0.4
+  points in some habit × gap cells) are spread over ~18 decisions per match. With 3000 matches the
+  per-decision signal is buried in match noise, so PPO finds only the average ranking. The style
+  shares during training (§4) fit this: they drift as a whole, not by situation.
+- Not the cause: leftover settings (P0 PASS), difficulty (order PASS), triggers (all 9 fire),
+  leakage (none: the policy uses no situation at all).
+
+## 8. What is next (proposals, Tejas's call)
+
+1. **A hand rule as an arm** (gegen; lowblock_cp when ahead after 60 min, or when ahead and weaker):
+   does any switching beat always_gegen at all? ~20 min on 15800-15899. If not, v1's style set has
+   nothing for a manager to exploit at this level, whatever the learner.
+2. **Denser reward:** per-window xG for − against + goals (as `manager/ai_env.py`), points kept as the
+   test measure; retrain (~2 h for 3000 matches).
+3. Longer training alone: unlikely to help if the hypothesis in §7 holds.
