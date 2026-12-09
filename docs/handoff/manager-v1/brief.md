@@ -11,7 +11,8 @@ If two instructions conflict, stop and ask Tejas.
 
 ## 0. The job in one paragraph
 
-Build and train a **manager**: a small policy that, every 10 s of match time, picks one of our team's
+Build and train a **manager**: a small policy that, **when something happens on the pitch** (a goal, a
+shot against, the ball won or lost in a dangerous zone) or after 30 s of nothing, picks one of our team's
 playstyles (`default`, `gegen`, `lowblock_cp`) for our side (left) in an 11 v 11 match played by the
 game's own AI. It sees only what a coach could see in a real match (score, time, how the opponent has
 been playing), not the opponent's settings. It is trained on the match result against opponents with
@@ -87,7 +88,8 @@ Branch: `manager-v1` from `origin/attack-run` (≥ f48acf4). Everything you writ
 `manager/v1/` (new folder) and `runs/manager_v1/` (outputs, not committed except summaries).
 
 **2.1 `manager/v1/env.py`: class `ManagerEnv`**
-- `ManagerEnv(seed: int, theirs: str, gap: str, decision_steps: int = 100)`.
+- `ManagerEnv(seed: int, theirs: str, gap: str, min_gap: int = 50, max_gap: int = 300)`
+  (steps; 10 steps = 1 s of match time).
   `theirs` ∈ `("short_passer", "long_baller", "dribbler", "quick_counter", "through_ball")`;
   `gap` ∈ `{"weaker": (0.5, 0.95), "equal": (0.95, 0.95), "stronger": (0.95, 0.5)}` = (ours, theirs)
   difficulty, both set explicitly in `config`.
@@ -97,22 +99,35 @@ Branch: `manager-v1` from `origin/attack-run` (≥ f48acf4). Everything you writ
   the habit on their slots 1-10, and apply the starting style `default` with `apply_style`.
 - `step(choice: int) -> (obs, reward, done, info)`: `choice` indexes `CHOICES = ("default", "gegen",
   "lowblock_cp")`. If it differs from the current style, `apply_style(core, CHOICES[choice])`. Then
-  play `decision_steps` engine steps exactly as `engine_styles.play` does (zero actions; slots 1-10
-  played by the game AI), recording the same trace arrays. `reward = 0` until the match ends; at the
-  end `reward = points(goal difference)` (proposal, §4). A match is 3000 steps → 30 decisions.
+  play engine steps exactly as `engine_styles.play` does (zero actions; slots 1-10 played by the
+  game AI), recording the same trace arrays, **until the next decision point**:
+  - **events** (any of): a goal (either side, from `raw["score"]`); a shot against (detect it as
+    `engine_styles.play` does with `grf_tools.matchstats._is_shot`); the ball changes team in open
+    play (`game_mode == 0`) with the ball in our third or theirs (`probe_report.frame` x < 35 m or
+    > 70 m in our frame);
+  - an event only counts if at least `min_gap` steps (5 s) passed since the last decision; if none
+    happens, decide after `max_gap` steps (30 s); the match end ends the window.
+  This is the event-triggered design agreed for the manager. The existing `manager/env.py` does the
+  same with restarts (`MIN_GAP`, `WINDOW`, `info["dt"]`): read it and reuse its shape, but don't
+  import it (it drives a different action space). `reward = 0` until the match ends; at the
+  end `reward = points(goal difference)` (proposal, §4). A match is 3000 steps → between 10 and 60 decisions.
 - `obs` (float32 vector; proposal, you may add features **only from the list's sources**):
   goal difference clipped to ±3; time fraction `steps / 3000`; current style one-hot (3); for the
   opponent, over the last 1000 steps of the trace: `habit_measures(trace, side=1)`'s
   `carry_per_spell_m`, `passes_per_spell`, `quick_fwd_share` (NaN → 0), `through_passes`; our and
   their possession share and shots so far. **Never** the habit name, the gap, the seed or the
   difficulty values (§3.3).
-- `info`: `{"style": name, "steps": int, "score": (ours, theirs)}`.
+- `info`: `{"style": name, "steps": int, "score": (ours, theirs), "dt": steps since the last
+  decision, "trigger": "goal_for" | "goal_against" | "shot_against" | "won_their3" |
+  "won_our3" | "lost_their3" | "lost_our3" | "timeout" | "end"}`. The trainer must discount by
+  `gamma ** dt` (gamma per step), because windows have different lengths. No switch cost in v1
+  (proposal): we first look at switches per match.
 
 **2.2 `manager/v1/train.py`**: PPO (or REINFORCE with a baseline) on a small MLP over `ManagerEnv`.
 Your choice of algorithm; requirements: one `ManagerEnv` per process (see §3.6); at most 6
 processes, `nice -n 19`; episodes rotate habit × gap evenly; checkpoint every update to
 `runs/manager_v1/<run>/`; resume from the last checkpoint. Log per update: mean points, share of each
-style chosen, switches per match, policy entropy.
+style chosen, switches per match, decisions per match by trigger, policy entropy.
 
 **2.3 `manager/v1/eval.py`**: plays fixed arms on a seed list, writes `matches.jsonl` (seed, theirs,
 gap, arm, goals for/against, points, styles chosen) and `summary.md`. Arms: `manager` (greedy),
@@ -160,7 +175,7 @@ passes with your pin, and `python -c "import gfootball, sys; print(gfootball.__f
 same PYTHONPATH prints a path inside `upstream/`.
 
 ### 3.5 SE over the wrong unit
-30 decisions per match are not 30 samples. Means and SE are over **matches**, paired by
+10-60 decisions per match are not that many samples. Means and SE are over **matches**, paired by
 (seed, habit, gap). Check: `n` in every table equals the number of matches, never decisions.
 
 ### 3.6 Two games in one process
@@ -173,6 +188,15 @@ fresh for each match.
 A manager that always picks gegen is "always_gegen" with extra steps. It can look like learning
 (points go up early as random switching stops). Check per update: share of each style and switches
 per match; if one style > 95% for 20 updates, report it as a finding, don't tune it away silently.
+
+### 3.7b Windows of different length
+Event-triggered windows last 5-30 s. Discounting per decision instead of per step makes a 30 s window
+count like a 5 s one, and the policy learns to prefer whatever triggers more decisions. Check: returns
+use `gamma ** info["dt"]`; a policy that always picks one style gives the same mean return computed
+per step or per window (up to the discount).
+A trigger that never fires is a bug that shows no error: check the trigger counts in the log (each
+type > 0 over 20 matches; Tejas's screens have ~5-12 regains per match in each third,
+`runs/attack_chain/zones.md`).
 
 ### 3.8 Tuning on the test seeds
 Choose features, reward and hyperparameters on 15001-15899 only. 15900-15999 are touched once,
@@ -214,7 +238,7 @@ signals are too weak, and we decide together.
 1. Assumptions.
 2. P0 output (paste the 16 lines).
 3. Engine pin and machine (OS, CPU), measured seconds per match.
-4. Training curves (mean points, style shares, switches per match, entropy) as a table every 10
+4. Training curves (mean points, style shares, switches per match, decisions by trigger, entropy) as a table every 10
    updates.
 5. Evaluation tables: arms × habit × gap, points / xG for / xG against with "(want ↑/↓)" in the
    header, paired mean ± SE over matches with n, 🟢/🔴 beyond 2 SE, ↗🟢?/↘🔴? leaning, ⚪ under 0.5 SE.

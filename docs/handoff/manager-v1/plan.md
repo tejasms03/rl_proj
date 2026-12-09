@@ -36,7 +36,7 @@ On Linux the engine library is `libgame.so`, on macOS `libgame.dylib`: use yours
 
 10. Write `manager/v1/__init__.py` (empty) and `manager/v1/env.py` with `ManagerEnv` exactly as in brief §2.1.
 11. Smoke: one match with `always_gegen` (choice 1 every decision), seed 15001, `theirs="dribbler"`, `gap="equal"`.
-    - 30 decisions, `done` after step 3000; final `info["score"]` is a pair of ints; no exception from the difficulty assert.
+    - 10-60 decisions, every `info["dt"]` between 50 and 300 (the last may be shorter), every `info["trigger"]` from brief §2.1, and over the match each trigger type except goals fires at least once; `done` after step 3000; final `info["score"]` is a pair of ints; no exception from the difficulty assert.
 12. Leak check: `grep -n "theirs\|gap\|difficulty\|seed" manager/v1/env.py`
     - every hit is in setup code, none inside the function that builds `obs`. [3.3]
 13. Measure speed: 6 matches in 6 processes (`spawn` pool), write the seconds per match in your report.
@@ -49,7 +49,7 @@ On Linux the engine library is `libgame.so`, on macOS `libgame.dylib`: use yours
 16. Write `manager/v1/train.py` (brief §2.2): one env per process, ≤ 6 processes, `nice -n 19`,
     seeds 15001-15799, habit × gap rotated evenly, checkpoint + resume, log per update.
 17. Smoke: 2 updates.
-    - checkpoint written under `runs/manager_v1/<run>/`; log shows mean points, style shares, switches per match, entropy.
+    - checkpoint written under `runs/manager_v1/<run>/`; log shows mean points, style shares, switches per match, decisions per match by trigger, entropy.
 18. Resume test: stop after update 2, start again.
     - continues from update 3, not 1.
 19. Full run (length your call; 1000 matches ≈ 2.6 h on 6 processes, an estimate from Tejas's machine).

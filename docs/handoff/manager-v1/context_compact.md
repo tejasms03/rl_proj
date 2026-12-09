@@ -15,8 +15,8 @@ loses 21% vs gegen 36% but wins 18% vs 38%. A manager that reads the match can u
 
 **The job.**
 1. Re-run `python -m manager.style_switch_check` with your engine pin → `ALL PASS` (blocker).
-2. `manager/v1/env.py` `ManagerEnv(seed, theirs, gap, decision_steps=100)`: every 100 steps pick
-   one of `("default", "gegen", "lowblock_cp")` via `manager.style_registry.apply_style`; reward =
+2. `manager/v1/env.py` `ManagerEnv(seed, theirs, gap, min_gap=50, max_gap=300)`: at each event (goal,
+   shot against, ball won/lost in our third or theirs; >= 5 s apart) or after 30 s, pick one of `("default", "gegen", "lowblock_cp")` via `manager.style_registry.apply_style`; reward =
    match points at the end; obs = score, time, current style, opponent signals from
    `manager.habit_check.habit_measures` (never the habit name, gap or seed).
 3. `manager/v1/train.py` (PPO or REINFORCE, one env per process, ≤ 6, `nice -n 19`), seeds
@@ -33,7 +33,7 @@ Control that must fail: a manager trained on shuffled observations must not pass
 2. Difficulty must be set both sides and asserted after `reset()` (`_env` is None before).
 3. Leakage: no habit name / gap / seed / difficulty in obs.
 4. Wrong engine: PYTHONPATH must start with your engine pin, then `upstream:.`.
-5. SE over matches, never decisions.
+5. SE over matches, never decisions. Windows differ in length: discount by `gamma ** info["dt"]`.
 6. One game per process; fresh env each match.
 7. Policy collapsing to one style: log style shares and switches.
 8. Never tune on 15900-15999; never use 9001-9256.
