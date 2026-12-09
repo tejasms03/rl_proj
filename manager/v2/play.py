@@ -39,6 +39,7 @@ def play_match(job: dict) -> dict:
     obs, real, acts, logps, ents, states, dts, trig = [], [], [], [], [], [], [], []
     fake = job.get("fake_obs")
     done, k, reward = False, 0, 0.0
+    win_r, win_end, prev = [], [], 0.0   # v2 dense reward: per window, goal diff + net xG gained in it
     while not done:
         seen = np.asarray(fake[min(k, len(fake) - 1)], np.float32) if fake is not None else o
         arm = job["arm"]
@@ -49,6 +50,9 @@ def play_match(job: dict) -> dict:
             ents.append(float(-(p * np.log(p + 1e-12)).sum()))
         elif arm == "random":
             a = int(rng.integers(N))
+        elif arm == "hand":  # v2 go/no-go check: a sensible hand rule (uses the known gap: a ceiling, not a manager)
+            gd, late = env.score[0] - env.score[1], env.steps >= 1800
+            a = CHOICES.index("lowblock_cp" if gd > 0 and (late or job["gap"] == "weaker") else "gegen2")
         else:
             a = CHOICES.index(arm)
         s = env.score
@@ -58,6 +62,9 @@ def play_match(job: dict) -> dict:
         acts.append(a)
         o, reward, done, info = env.step(a)
         dts.append(int(info["dt"]))
+        xf_, xa_ = env.xg()
+        cur = (env.score[0] - env.score[1]) + (xf_ - xa_)
+        win_r.append(float(cur - prev)); win_end.append(int(env.steps)); prev = cur
         trig.append(info["trigger"])
         k += 1
     gf, ga = env.score
@@ -68,5 +75,5 @@ def play_match(job: dict) -> dict:
             "points": reward, "xg_for": xf, "xg_against": xa,
             "shots_for": env.shots[0], "shots_against": env.shots[1],
             "styles": styles.tolist(), "switches": int((styles[1:] != styles[:-1]).sum()),
-            "states": states, "dt": dts, "triggers": trig, "end_step": env.steps, "entropy": float(np.mean(ents)) if ents else None,
+            "states": states, "dt": dts, "triggers": trig, "end_step": env.steps, "win_r": win_r, "win_end": win_end, "entropy": float(np.mean(ents)) if ents else None,
             "obs": np.asarray(obs, np.float32), "real_obs": np.asarray(real, np.float32), "logp": logps, "seconds": time.time() - t0}

@@ -5,9 +5,11 @@
     ... --control runs/manager_v2/v1a_shuffled/ckpt_0034.pt   # adds the shuffled-observation arm
     ... --summary-only                                         # rewrite summary.md from matches.jsonl
 
-Seed k of the list plays habit x gap combo k % 15 (all 15 rotated). Restarting skips matches
-already in matches.jsonl. The control arm sees, at each decision, the manager arm's observation
-from the next seed's match (same features, wrong match); it runs after the manager arm.
+Seed k of the list plays habit x gap combo k % 15 (all 15 rotated); with --all-combos every seed
+plays all 15 combos (the counted test: 100 seeds x 15 = 1500 paired matches per arm, Tejas
+2026-12-08). Restarting skips matches already in matches.jsonl. The control arm sees, at each
+decision, the manager arm's observation from the next seed's match with the same combo (same
+features, wrong match); it runs after the manager arm. --arms picks the arms (default: all five).
 """
 from __future__ import annotations
 
@@ -19,12 +21,12 @@ from pathlib import Path
 import numpy as np
 
 from manager.v2.env import CHOICES, GAPS, HABITS
-from manager.v2.train import HABITS
-COMBOS = [(h, g) for g in ("weaker", "equal", "stronger") for h in HABITS]  # v2 eval: fixed gaps only (18 combos)
+from manager.v2.train import HABITS as _H
+COMBOS = [(h, g) for g in ("weaker", "equal", "stronger") for h in _H]  # v2 eval: fixed gaps (18 combos)
 
-ARMS = ("manager", "always_default", "always_gegen", "always_lowblock_cp", "random_choice")
-FIXED = {"always_default": "default", "always_gegen": "gegen", "always_lowblock_cp": "lowblock_cp",
-         "random_choice": "random"}
+ARMS = ("manager", "always_default", "always_gegen2", "always_lowblock_cp", "random_choice", "hand_rule")
+FIXED = {"always_default": "default", "always_gegen2": "gegen2", "always_lowblock_cp": "lowblock_cp",
+         "random_choice": "random", "hand_rule": "hand"}
 
 
 def _job(j):
@@ -52,13 +54,13 @@ def run(a):
     if f.exists():
         for l in f.read_text().splitlines():
             r = json.loads(l)
-            done[(r["seed"], r["arm"])] = r
+            done[(r["seed"], r["theirs"], r["gap"], r["arm"])] = r
     seeds = list(range(a.seeds[0], a.seeds[1] + 1))
-    combo = {s: COMBOS[k % len(COMBOS)] for k, s in enumerate(seeds)}
-    w = load_weights(a.ckpt)
+    combos = {s: (COMBOS if a.all_combos else [COMBOS[k % len(COMBOS)]]) for k, s in enumerate(seeds)}
+    w = load_weights(a.ckpt) if "manager" in a.arms else None
 
-    def job(s, arm):
-        h, g = combo[s]
+    def job(s, hg, arm):
+        h, g = hg
         j = {"seed": s, "theirs": h, "gap": g, "label": arm, "rng": 1}
         if arm == "manager":
             j.update(arm="net", weights=w, greedy=True)
@@ -66,17 +68,20 @@ def run(a):
             j["arm"] = FIXED[arm]
         return j
 
-    phases = [[job(s, arm) for s in seeds for arm in ARMS if (s, arm) not in done]]
+    phases = [[job(s, hg, arm) for s in seeds for hg in combos[s] for arm in a.arms
+               if (s, *hg, arm) not in done]]
     ctx = multiprocessing.get_context("spawn")
     for ph in range(2):
         jobs = phases[0] if ph == 0 else []
         if ph == 1 and a.control:
             wc = load_weights(a.control)
             for k, s in enumerate(seeds):
-                if (s, "control_shuffled") in done:
+              for h, g in combos[s]:
+                if (s, h, g, "control_shuffled") in done:
                     continue
-                other = done.get((seeds[(k + 1) % len(seeds)], "manager"))
-                h, g = combo[s]
+                other = done.get((seeds[(k + 1) % len(seeds)], h, g, "manager"))
+                if other is None:      # the next seed's match was not played with this combo
+                    other = next(v for (ss, hh, gg, aa), v in done.items() if aa == "manager" and ss != s)
                 jobs.append({"seed": s, "theirs": h, "gap": g, "label": "control_shuffled", "arm": "net",
                              "weights": wc, "greedy": True, "rng": 1,
                              "fake_obs": np.asarray(other["obs"], np.float32)})
@@ -85,7 +90,7 @@ def run(a):
             continue
         with ctx.Pool(a.jobs, maxtasksperchild=1) as pool, open(f, "a") as fh:
             for n, r in enumerate(pool.imap_unordered(_job, jobs), 1):
-                done[(r["seed"], r["arm"])] = r
+                done[(r["seed"], r["theirs"], r["gap"], r["arm"])] = r
                 fh.write(json.dumps(r) + "\n")
                 fh.flush()
                 print(f"{n} of {total} done ({r['arm']} {r['seed']} {r['theirs']} {r['gap']}: "
@@ -154,15 +159,25 @@ def summarise(out: Path) -> str:
                 m, se, n = ms([val(v[ref], k) - val(v[arm], k) for v in pr])
                 cells.append(f"{m:+.2f} ± {se:.2f} {mark(m, se, up)}")
             L.append(f"| {arm} | {len(pr)} | " + " | ".join(cells) + " |")
+    for ref, arm in (("manager", "always_gegen2"), ("manager", "random_choice"), ("control_shuffled", "always_gegen2"), ("hand_rule", "always_gegen2")):
+        if ref in arms and arm in arms:
+            per_seed = {}
+            for (sd, h, g), v in by.items():
+                if ref in v and arm in v:
+                    per_seed.setdefault(sd, []).append(v[ref]["points"] - v[arm]["points"])
+            if len(per_seed) > 1:
+                m, se, n = ms([np.mean(x) for x in per_seed.values()])
+                L += ["", f"Check, {ref} − {arm} points with SE over seeds (mean of each seed's matches): "
+                      f"{m:+.3f} ± {se:.3f} (n={n} seeds, {sum(len(x) for x in per_seed.values())} matches)."]
     if "manager" in arms:
         L += ["", "## manager − always_gegen, points, by gap and by habit (paired)", "",
               "| group | n | points diff (want ↑) |", "|---|---|---|"]
         for key, groups in (("gap", GAPS), ("theirs", HABITS)):
             for g in groups:
-                pr = [v for k, v in by.items() if "manager" in v and "always_gegen" in v and
+                pr = [v for k, v in by.items() if "manager" in v and "always_gegen2" in v and
                       (k[2] if key == "gap" else k[1]) == g]
                 if len(pr) > 1:
-                    m, se, n = ms([v["manager"]["points"] - v["always_gegen"]["points"] for v in pr])
+                    m, se, n = ms([v["manager"]["points"] - v["always_gegen2"]["points"] for v in pr])
                     L.append(f"| {g} | {n} | {m:+.2f} ± {se:.2f} {mark(m, se)} |")
         # when it switches: style chosen vs score state and time
         cnt = {}
@@ -196,6 +211,8 @@ def main():
     p.add_argument("--jobs", type=int, default=6)
     p.add_argument("--out", required=True)
     p.add_argument("--summary-only", action="store_true")
+    p.add_argument("--all-combos", action="store_true", help="every seed plays all 15 habit x gap combos")
+    p.add_argument("--arms", nargs="+", default=list(ARMS), choices=list(ARMS))
     a = p.parse_args()
     assert a.jobs <= 6
     lo, hi = a.seeds

@@ -56,6 +56,8 @@ def main():
     p.add_argument("--per-update", type=int, default=30)
     p.add_argument("--jobs", type=int, default=6)
     p.add_argument("--lr", type=float, default=3e-4)
+    p.add_argument("--reward", choices=("dense", "points"), default="dense",
+                   help="v2: dense = goals + net xG per window (Tejas, 2026-12-09); points = v1")
     p.add_argument("--epochs", type=int, default=4)
     p.add_argument("--clip", type=float, default=0.2)
     p.add_argument("--entropy", type=float, default=0.01)
@@ -103,8 +105,12 @@ def main():
         O = torch.tensor(np.concatenate([r["obs"] for r in rows]), dtype=torch.float32)
         A = torch.tensor(np.concatenate([r["styles"] for r in rows]), dtype=torch.long)
         L = torch.tensor(np.concatenate([r["logp"] for r in rows]), dtype=torch.float32)
-        R = torch.tensor(np.concatenate([[r["points"] * a.gamma ** (r["end_step"] - st[1]) for st in r["states"]]
-                                         for r in rows]), dtype=torch.float32)
+        if a.reward == "points":
+            R = torch.tensor(np.concatenate([[r["points"] * a.gamma ** (r["end_step"] - st[1]) for st in r["states"]]
+                                             for r in rows]), dtype=torch.float32)
+        else:  # v2 dense: return of decision k = sum over windows j >= k of gamma ** (end_j - s_k) * (goals + net xG in j)
+            R = torch.tensor(np.concatenate([[sum(rj * a.gamma ** (ej - st[1]) for rj, ej in zip(r["win_r"][k:], r["win_end"][k:]))
+                                              for k, st in enumerate(r["states"])] for r in rows]), dtype=torch.float32)
         with torch.no_grad():
             adv = R - vf(O).squeeze(-1)
             adv = (adv - adv.mean()) / (adv.std() + 1e-8)
