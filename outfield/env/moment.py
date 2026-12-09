@@ -120,7 +120,59 @@ class CarrierTask:
         return r, name
 
 
-TASKS = {"carrier": CarrierTask}
+class HunterTask:
+    """B: our 3 hunters right after we lose the ball (pool trigger "lost_ball", slots as
+    manager.policy_runner.CounterPress). Window: until one of ours has the ball, a free kick or
+    penalty is given, play stops, or window_steps (10 s); nothing is played on after it
+    (horizon 0). Ends as CounterPress.end, with two splits the reward needs: our keeper on the
+    ball is "keeper" (not a regain), and a foul is ours or theirs by the taker (the player of
+    either team nearest the ball at the whistle; REPORT.md, D1). Outcome: won_back (one of our
+    outfield players on the ball), foul_ours, our_third (theirs on the ball at raw x < -1/3 in the
+    window, counted only when the moment started outside our third). Per policy step: overrule."""
+    name = "hunter"
+    keys = ("won_back", "foul_ours", "our_third", "overrule")
+    ENDS = ("won_back", "keeper", "foul_ours", "foul_theirs", "play_stopped", "time", "match_end")
+    FOUL_MODES = (3, 6)
+
+    def __init__(self, window_steps: int = 100):
+        self.window_steps, self.horizon = int(window_steps), 0
+
+    def reset(self, env, snap):
+        self.slots = tuple(int(s) for s in snap["slots"])
+        self.start_x, self.entered, self.end = None, False, None
+
+    def observe(self, raw):
+        team, x = int(raw["ball_owned_team"]), float(raw["ball"][0])
+        if self.start_x is None:
+            self.start_x = x
+        if self.end is None and team == 1 and x < -THIRD_X and self.start_x >= -THIRD_X:
+            self.entered = True
+
+    def window_end(self, raw, k: int):
+        team, player, mode = int(raw["ball_owned_team"]), int(raw["ball_owned_player"]), int(raw["game_mode"])
+        end = None
+        if mode in self.FOUL_MODES:
+            b = np.asarray(raw["ball"][:2])
+            d_ours = np.hypot(*((np.asarray(raw["left_team"])[:, :2] - b) * (MX, MY)).T).min()
+            d_theirs = np.hypot(*((np.asarray(raw["right_team"])[:, :2] - b) * (MX, MY)).T).min()
+            end = "foul_ours" if d_theirs < d_ours else "foul_theirs"
+        elif team == 0:
+            end = "keeper" if player == 0 else "won_back"
+        elif mode != 0:
+            end = "play_stopped"
+        elif k >= self.window_steps:
+            end = "time"
+        self.end = end
+        return end
+
+    def outcome(self) -> tuple[dict, str]:
+        end = self.end or "match_end"
+        r = {"won_back": float(end == "won_back"), "foul_ours": float(end == "foul_ours"),
+             "our_third": float(self.entered)}
+        return r, end
+
+
+TASKS = {"carrier": CarrierTask, "hunter": HunterTask}
 
 
 class MomentEnv(OutfieldEnv):

@@ -8,7 +8,7 @@ Contract: `docs/policies/CONTRACT.md`.
 | Piece | Owner | Status |
 |---|---|---|
 | A: mid-match handover | Rolando | **PASS** (2026-12-08): inert, clean handback, control fails as it should; contract 4/4 |
-| B: counter-press hunters | Rodrigo | not started |
+| B: counter-press hunters | Rodrigo | in progress (2026-12-08): engine baseline 0.79 won back in 10 s (40 matches, Linux); hunter task, reward audit and preset `B_hunters` built; not trained yet |
 | C: `Aggressive_MF` as low block's counter carrier | Rolando | **FAIL** (2026-12-08, frozen, 40 matches): fewer final-third reaches (−0.083 ± 0.023), more balls lost (+0.139 ± 0.020). Low block keeps the AI carrier |
 | D: set pieces, one fixed taker | Rolando | **STOP at D1** (2026-12-08): our free kicks in their half are rare (0.19 per match, 2 within 30 m in 120 matches); a shot from each spot would be worth 0.020 xG per match. D2-D5 not started |
 
@@ -133,6 +133,58 @@ kicks have him 1.5-3 m away, median 2.26 m). Numbers below use that rule.
   after having the ball there (likely offside). Not checked against an offside flag (the engine
   doesn't report one).
 
+## B: counter-press hunters (2026-12-08, Linux/WSL, Rodrigo's machine)
+
+**Engine baseline** (`manager/hunter_baseline.py`: whole matches, gegenpress, hunters defer every
+step; seeds 13201-13240, 10 matches per habit; mean ± SE over matches, n 40; tables in
+`runs/hunters/train/summary.md` and `failures.md`). The 8-match screen (13101-13108) gave 0.83 ± 0.02.
+
+| Per window | Engine |
+|---|---|
+| Windows per match | 30.2 ± 0.9 |
+| Won back within 10 s (want ↑) | 0.79 ± 0.01 |
+| Won back by a hunter (want ↑) | 0.57 ± 0.01 |
+| Median s to win it back (want ↓) | 1.54 ± 0.08 |
+| Ended by a foul (want ↓) | 0.09 ± 0.01 |
+| Foul of ours (want ↓) | 0.05 ± 0.01 |
+| Not won in 10 s (want ↓) | 0.08 ± 0.01 |
+| Play stopped | 0.04 ± 0.01 |
+
+By habit, won back: short_passer 0.78 ± 0.03, long_baller 0.77 ± 0.03, dribbler 0.80 ± 0.02,
+quick_counter 0.79 ± 0.01 (n 10 each).
+
+**How the windows end** (`manager/hunter_failures.py`, the same 40 traces, 1208 windows pooled;
+the trace has no tackle actions, so "close" is a hunter within 2 m of the ball): hunter off the
+carrier 0.408, hunter on a loose ball or cut pass 0.168, another outfield player 0.205, our keeper
+0.011; foul ours 0.050, foul theirs 0.036; time-out bypassed (ball behind all 3 hunters) 0.041,
+time-out with a hunter close 0.034, time-out with none close 0.002; play stopped, ball ours 0.026,
+theirs 0.018. In the 93 windows not won, the closest a hunter got was 0.7 m (median), the ball
+gained 36.6 m toward our goal (median) and reached our third in 74% (17% of the windows won back).
+Reading: the hunters reach the ball; the room is tackle timing and fouls, about 0.12 of the
+windows (our fouls, bypassed, close and not won). By habit the failures differ: dribbler mostly
+close-not-won (0.058), long_baller and quick_counter mostly our fouls (0.074, 0.068).
+
+**Hunter task** (`outfield/env/moment.py` `HunterTask`, pool trigger `lost_ball`): ends as
+`CounterPress.end`, except that our keeper on the ball ends the window as "keeper" (no regain
+paid; 1% of windows) and a foul is split by the taker (nearest player at the whistle, as D1).
+Nothing is played on after the window. `manager/hunter_pool_check.py` gives the engine's numbers on
+a pool as the task counts them; the gate is read against that.
+
+**Reward audit (docs/reward_audit.md), preset `B_hunters`:** won_back +1, foul_ours −1,
+our_third −0.5 (theirs on the ball at x < −1/3 in the window, only when the moment started outside
+it), overrule −0.003 per step a hunter doesn't defer (≤ −0.3 a window). The "goal" is a regain.
+
+| Check | Numbers | Result |
+|---|---|---|
+| 1. Endings | won back +1; won back after they reached our third +0.5; time-out, play stopped, their foul, keeper 0 (−0.5 if they reached our third); our foul −1 (−1.5); overrule 0 to −0.3 on top | |
+| 2. Goal dominance | best without a regain 0 vs worst regain 0.5 − 0.3 = 0.2 | PASS, margin 0.2 |
+| 3. No free exit | failed attempt = time-out, 0 or −0.5. Knocking the ball out of play pays the same 0 (the pass mark counts it as not won); their foul 0 and the hunters can't cause it; our foul −1, below. No ending is cheaper than a failed attempt | PASS |
+| 4. Safe vs try | safe = never challenge: no foul, no regain by a hunter, 0 at best (idle hunters lose 0.16 of the regains, Piece A). Trying pays p_win − p_foul; the engine's hunters: 0.57 vs 0.05 | PASS |
+| 5. Risky actions | a challenge that wins +1 or fouls −1: c* = 1 / 2 = 0.5 of challenges that end one way or the other must win; the engine's ratio is 0.57 / 0.62 = 0.92. Watch the time-out share: a foul at −1 could make the policy stand off | PASS, one thing to watch |
+| 6. Caps | every outcome term once a moment; overrule ≤ 0.3 per hunter | PASS |
+| 7. Potential terms | none | n/a |
+| 8. Discount | terminal reward at the window's end, ≤ 100 steps: 0.99^100 = 0.37, median 15 steps 0.86. A fast regain is worth more than a slow one, as wanted | PASS |
+
 ## C2: residual carrier after deep regains (2026-12-08; built, not trained yet)
 
 Proposed to Tejas after C: the AI carrier loses the ball within 10 s after 83% of our deep regains.
@@ -192,6 +244,9 @@ run. Each use is written here before it is run.
 | C2: counted test (reserved) | Rolando | 14700-14799 | macOS |
 | B: engine baseline screen (`manager/hunter_baseline.py`) | Rodrigo | 13101-13108 | Linux (WSL) |
 | B: training snapshots + engine baseline on them | Rodrigo | 13201-13240 | Linux (WSL) |
+| B: tests (`test_moment_env.py`, hunter) | Rodrigo | 13001 | Linux (WSL) |
+| B: training pool (`lost_ball`, gegen) | Rodrigo | 13500-13599 | Linux (WSL) |
+| B: evaluation pool (during training) | Rodrigo | 13600-13619 | Linux (WSL) |
 
 ## Tables
 

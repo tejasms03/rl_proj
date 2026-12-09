@@ -118,3 +118,71 @@ def test_defer_head_is_opt_in_and_old_checkpoints_load():
     masks["defer"][:, 1] = False                       # an ordinary drill: defer never allowed
     d2 = ActionDist(logits, masks, al, be)
     assert torch.allclose(d2.head_log_probs(d2.sample())[:, 4], torch.zeros(4))
+
+
+# --- B: hunters ------------------------------------------------------------------------------------
+
+def _raw(team=1, player=3, mode=0, ball=(0.2, 0.0), left=None, right=None):
+    left = np.zeros((11, 2)) if left is None else left
+    right = np.ones((11, 2)) if right is None else right
+    return {"ball_owned_team": team, "ball_owned_player": player, "game_mode": mode,
+            "ball": [ball[0], ball[1], 0.0], "left_team": left, "right_team": right}
+
+
+def test_hunter_task_endings_and_what_they_pay():
+    from outfield.env.moment import HunterTask
+
+    def run(raws):
+        t = HunterTask(window_steps=5)
+        t.reset(None, {"slots": (2, 3, 4)})
+        for k, raw in enumerate(raws, 1):
+            t.observe(raw)
+            if t.window_end(raw, k):
+                break
+        return t.outcome()
+
+    assert run([_raw(), _raw(team=0, player=7)]) == ({"won_back": 1.0, "foul_ours": 0.0, "our_third": 0.0}, "won_back")
+    assert run([_raw(team=0, player=0)])[1] == "keeper" and run([_raw(team=0, player=0)])[0]["won_back"] == 0.0
+    assert run([_raw()] * 5)[1] == "time"
+    assert run([_raw(mode=5)])[1] == "play_stopped"
+    near_theirs = np.ones((11, 2)); near_theirs[4] = (0.21, 0.0)
+    r, name = run([_raw(), _raw(mode=3, right=near_theirs)])
+    assert name == "foul_ours" and r["foul_ours"] == 1.0 and r["won_back"] == 0.0
+    near_ours = np.zeros((11, 2)); near_ours[5] = (0.21, 0.0)
+    assert run([_raw(), _raw(mode=3, left=near_ours)])[1] == "foul_theirs"
+    # they carry it into our third, then we win it: both paid; a start inside our third: not counted
+    r, name = run([_raw(ball=(0.0, 0.0)), _raw(ball=(-0.4, 0.0)), _raw(team=0, player=2, ball=(-0.4, 0.0))])
+    assert name == "won_back" and r == {"won_back": 1.0, "foul_ours": 0.0, "our_third": 1.0}
+    assert run([_raw(ball=(-0.5, 0.0))] * 5)[0]["our_third"] == 0.0
+
+
+def test_hunter_moments_run_to_a_named_end_and_deferring_costs_nothing():
+    from manager.moment_pool import harvest
+    from manager.policy_runner import match_config
+    from outfield.env.moment import HunterTask, MomentEnv
+    import tempfile, os
+    snaps = harvest(("lost_ball", "gegen", 13001, 3))
+    assert len(snaps) == 3 and all(len(s["slots"]) == 3 for s in snaps)
+    meta = {"trigger": "lost_ball", "ours": "gegen", "scenario": "11_vs_11_stochastic",
+            "config": match_config("gegen", shadow=False)}
+    path = os.path.join(tempfile.mkdtemp(), "pool.pkl")
+    with open(path, "wb") as f:
+        pickle.dump({"meta": meta, "snaps": snaps}, f)
+    env = MomentEnv(seed=1, moment={"pool": path, "task": "hunter"})
+    try:
+        for snap in snaps:
+            env.snaps = [snap]
+            obs = env.reset()
+            assert obs["masks"]["defer"][:, 1].sum() == 3
+            over, steps = 0.0, 0
+            while True:
+                obs, r, term, trunc, info = env.step(_idle(1))
+                over += float(r["overrule"].sum())
+                steps += 1
+                if term or trunc:
+                    break
+            m = info["moment"]
+            assert info["outcome"] in HunterTask.ENDS and steps == m["window_steps"] <= 100
+            assert over == 0.0 and r["won_back"][snap["slots"][0]] == float(info["outcome"] == "won_back")
+    finally:
+        env.close()

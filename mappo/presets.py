@@ -523,7 +523,41 @@ def c2_carrier() -> Config:
     return cfg
 
 
-PRESETS = {"mock": mock, "C2_carrier": c2_carrier, "D1a_shoot": d1a_shoot, "D1b_shoot": d1b_shoot, "D2_pass": d2_pass,
+HUNTER = {"won_back": 1.0, "foul_ours": -1.0, "our_third": -0.5, "overrule": -0.003}
+HUNTER_POOLS = {"pool": "runs/pools/lost_ball_gegen_train.pkl",      # seeds 13500-13599
+                "eval_pool": "runs/pools/lost_ball_gegen_eval.pkl"}  # seeds 13600-13619
+
+
+def b_hunters() -> Config:
+    """B (2026-12-08): residual counter-press hunters for gegenpress, trained on real lost balls.
+    Engine baseline (runs/hunters/train, 40 matches, Linux): won back within 10 s 0.79, by a
+    hunter 0.57, foul of ours 0.05, not won in 10 s 0.08; in the windows not won a hunter gets
+    within 0.7 m of the ball (median), so the room is tackle timing and fouls, not reach.
+    Episodes (outfield/env/moment.py, task "hunter"): one lost ball from the training pool (11 v 11,
+    hard AI both sides, our side gegenpress, theirs one habit per match in rotation); our 3
+    outfield players nearest their carrier are ours until one of ours has the ball, a foul, play
+    stops or 10 s. Nothing is played on after the window.
+    Defer head: 1 = the AI's own action this step (the residual default), starts at 0.95.
+    Rewards (weights; audit in docs/policies/REPORT.md, B): won_back +1 (one of our outfield
+    players on the ball; our keeper's catch pays 0), foul_ours -1, our_third -0.5 (theirs on the
+    ball in our third during the window, when the moment started outside it), overrule -0.003 per
+    step a hunter doesn't defer (at most -0.3 a window). Their foul, play stopped, time-out: 0.
+    Warm start: Midfielder_Policy, as C2 (it tackles in its drills: ball won 24% in 1 v 1).
+    Gate (provisional): won back in >= 82% of greedy evaluation moments; set it from the engine's
+    number on the evaluation pool (manager/hunter_pool_check.py) before a run is read."""
+    cfg = _stage("B_hunters", "11_vs_11_stochastic", HUNTER,
+                 [{"name": "won back", "metric": "won_back_rate", "min": 0.82}], 1000,
+                 init_from=MIDFIELDER_INIT, reinit=[], eval_every=25, eval_envs=8)
+    cfg.env.moment = {**HUNTER_POOLS, "task": "hunter"}
+    cfg.model.pass_init_m = 16.0
+    cfg.model.defer_head = True
+    cfg.model.defer_init = 0.95
+    cfg.ppo.gamma = 0.99
+    cfg.ppo.lr_decay = False
+    return cfg
+
+
+PRESETS = {"mock": mock, "B_hunters": b_hunters, "C2_carrier": c2_carrier, "D1a_shoot": d1a_shoot, "D1b_shoot": d1b_shoot, "D2_pass": d2_pass,
            "D3a_defend": d3a_defend, "D3b_defend": d3b_defend, "D4a_match": d4a_match, "A_1v0": stage_a_1v0,
            "B_4v4": stage_b_4v4,
            "Midfielder_Policy": midfielder_policy,

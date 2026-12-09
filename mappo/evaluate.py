@@ -109,6 +109,8 @@ class _Tally:
             # third / theirs in ours, and net possession (seconds ours minus theirs, per game).
             "final_third_rate": outcomes.count("final_third") / len(eps),
             "their_third_rate": outcomes.count("their_third") / len(eps),
+            # Hunter moments (outfield/env/moment.py HunterTask): one of ours won it back in 10 s.
+            "won_back_rate": outcomes.count("won_back") / len(eps),
             "possession_net_s": float(np.mean([e["parts"].get("possession", 0.0) for e in eps])) * STEP_S,
             "outcomes": {o: outcomes.count(o) / len(eps) for o in sorted({o for o in outcomes if o})},
             "returns": {k: float(np.mean([e["parts"].get(k, 0.0) for e in eps])) for k in keys},
@@ -263,7 +265,8 @@ def by_scene(result: dict) -> dict[str, dict]:
 GATE_LABELS = {"goal_rate": "goals", "win_rate": "win rate", "pass_share": "completed pass",
                "pass_done_share": "completed pass (pass_done)",
                "conceded_share": "conceded", "ball_won_share": "ball won",
-               "final_third_rate": "final third", "their_third_rate": "their third"}
+               "final_third_rate": "final third", "their_third_rate": "their third",
+               "won_back_rate": "won back"}
 
 
 def check_gate(cfg, by_scene: dict[str, dict]) -> tuple[bool, str] | None:
