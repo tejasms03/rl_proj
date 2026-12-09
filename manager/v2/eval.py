@@ -24,9 +24,9 @@ from manager.v2.env import CHOICES, GAPS, HABITS
 from manager.v2.train import HABITS as _H
 COMBOS = [(h, g) for g in ("weaker", "equal", "stronger") for h in _H]  # v2 eval: fixed gaps (18 combos)
 
-ARMS = ("manager", "always_default", "always_gegen2", "always_lowblock_cp", "random_choice", "hand_rule")
+ARMS = ("manager", "always_default", "always_gegen2", "always_lowblock_cp", "random_choice", "hand_rule", "reader")
 FIXED = {"always_default": "default", "always_gegen2": "gegen2", "always_lowblock_cp": "lowblock_cp",
-         "random_choice": "random", "hand_rule": "hand"}
+         "random_choice": "random", "hand_rule": "hand", "reader": "reader"}
 
 
 def _job(j):
@@ -64,6 +64,8 @@ def run(a):
         j = {"seed": s, "theirs": h, "gap": g, "label": arm, "rng": 1}
         if arm == "manager":
             j.update(arm="net", weights=w, greedy=True)
+        elif arm == "reader":
+            j.update(arm="reader", model=json.loads(Path("runs/manager_v2/reader/model.json").read_text()))
         else:
             j["arm"] = FIXED[arm]
         return j
@@ -159,7 +161,7 @@ def summarise(out: Path) -> str:
                 m, se, n = ms([val(v[ref], k) - val(v[arm], k) for v in pr])
                 cells.append(f"{m:+.2f} ± {se:.2f} {mark(m, se, up)}")
             L.append(f"| {arm} | {len(pr)} | " + " | ".join(cells) + " |")
-    for ref, arm in (("manager", "always_gegen2"), ("manager", "random_choice"), ("control_shuffled", "always_gegen2"), ("hand_rule", "always_gegen2")):
+    for ref, arm in (("manager", "always_gegen2"), ("manager", "random_choice"), ("control_shuffled", "always_gegen2"), ("hand_rule", "always_gegen2"), ("reader", "always_gegen2")):
         if ref in arms and arm in arms:
             per_seed = {}
             for (sd, h, g), v in by.items():

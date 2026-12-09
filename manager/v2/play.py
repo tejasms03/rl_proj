@@ -50,6 +50,9 @@ def play_match(job: dict) -> dict:
             ents.append(float(-(p * np.log(p + 1e-12)).sum()))
         elif arm == "random":
             a = int(rng.integers(N))
+        elif arm == "reader":  # v2 option C: habit reader + style table (manager/v2/reader.py)
+            from manager.v2.reader import choose
+            a = choose(job["model"], real + [o])
         elif arm == "hand":  # v2 go/no-go check: a sensible hand rule (uses the known gap: a ceiling, not a manager)
             gd, late = env.score[0] - env.score[1], env.steps >= 1800
             a = CHOICES.index("lowblock_cp" if gd > 0 and (late or job["gap"] == "weaker") else "gegen2")
