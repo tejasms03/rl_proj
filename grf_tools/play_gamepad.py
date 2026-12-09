@@ -301,6 +301,15 @@ def _player_entry(text):
     return entry
 
 
+def actions_index(x):
+    """Your button as its index in the full action set (-1 if none)."""
+    from gfootball.env import football_action_set as fas
+    if isinstance(x, (int, np.integer)):
+        return int(x)
+    full = fas.get_action_set({"action_set": "full"})
+    return full.index(x) if x in full else -1
+
+
 class MatchRecorder:
     """Every live frame of every match to logs/match_<start time>.npz (one file per match, saved every
     500 frames and at the end): ball, left, right, owned_team, owned_player, game_mode, score, active
@@ -317,7 +326,11 @@ class MatchRecorder:
             take = player.take_action
             def recording(observations):
                 a = take(observations)
-                self.last_action = int(a[0] if isinstance(a, (tuple, list)) else a)
+                try:   # recording must never stop the game
+                    x = a[0] if isinstance(a, (tuple, list)) and len(a) else a
+                    self.last_action = actions_index(x)
+                except Exception:
+                    self.last_action = -1
                 return a
             player.take_action = recording
         # tee the engine's stderr (OFFSIDE lines) into the recorder, still printing it
