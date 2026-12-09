@@ -1,5 +1,8 @@
 # Plan: counter (deep regains) and marking to L3 (lever ready)
 
+> **Superseded (2026-12-08, late): your current job is `docs/handoff/manager-v1/`.** Nothing here is to be started.
+
+
 > **⏸ ON HOLD (2026-12-08 night): do not start anything in this hand-off.** It is not the latest
 > version. Tejas is finishing the low block (counter from deep regains, tight marking) on his machine
 > right now; your updated job comes after that, in a new version of this zip. Until then: no
