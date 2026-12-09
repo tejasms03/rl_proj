@@ -68,7 +68,7 @@ each row with its source:
 | 2026-12-08 | Gegenpress and low block pass their frozen tests vs the default team | §4.1 below |
 | 2026-12-09 | Manager v1 (Aniketh) trained: collapses to always-gegen | §5.1 |
 | 2026-12-09 | gegen2 adopted; manager v2 frozen as always-gegen2; add-ons, score-state rules: no edge | §5.2-§5.5 |
-| 2026-12-09 | Plain-AI test running; scout handed to Aniketh | §6 |
+| 2026-12-09 | V2 beats GRF's hard AI (frozen, PASS); scout handed to Aniketh; rendering drops levers unless set after the switch | §6 |
 
 **What is gone from the design** (the report must not present these as the current system):
 per-player duties, the duty "instruction block", RL-trained outfield players inside the manager's
@@ -221,17 +221,35 @@ manager when to call them". That is the V3 pipeline (§7).
 
 ## 6. Running now / handed out (2026-12-09)
 
-### 6.1 Is our team better than GRF's own hard AI? (frozen test, **running**, INTERIM)
-`runs/vs_plain_ai_test/PREREGISTERED.md` (frozen 2026-12-09, commit abb6785, sha256 in
-`frozen.sha256`). Both sides the game AI at 0.95; opponent plain (no habit, no style); ours: plain,
-gegen, gegen2 (= V2), seeds 16201-16400 (200 per arm, 600 matches). P1 (main): points vs plain
-better by > 2 SE. P2: net xG better by > 2 SE. Control: plain v plain goal difference within 2 SE of 0.
-Interim at 12 seeds (15:34; will change): gegen2 − plain points +1.33 ± 0.38, net xG +1.00 ± 0.26;
-gegen − plain points +1.00 ± 0.46; control −0.25 ± 0.33 (within 2 SE). **Use only the final
-`runs/vs_plain_ai_test/summary.md`.** The guard writes it and pushes it on `attack-run`
-(estimated about 16:45 on 2026-12-09).
-Earlier evidence, gegen only: net xG better (🟢) but goal difference +0.45 ± 0.28 (lean),
-`runs/gegenpress_test` (40 seeds).
+### 6.1 Is our team better than GRF's own hard AI? (frozen test, DONE: PASS)
+`runs/vs_plain_ai_test/PREREGISTERED.md` (frozen 2026-12-09, commit abb6785; results f82e65a,
+`runs/vs_plain_ai_test/summary.md`). Both sides the game AI at 0.95 (GRF's "hard"); opponent plain (no
+habit, no style); ours: plain, gegen, gegen2 (= V2); seeds 16201-16400, 200 per arm, 600 matches.
+
+| ours vs GRF hard AI (n=200) | W / D / L | points per match | net xG |
+|---|---|---|---|
+| plain (same AI) | 59 / 76 / 65 | 1.26 ± 0.08 | +0.07 ± 0.06 |
+| gegen | 107 / 64 / 29 | 1.93 ± 0.08 | +0.90 ± 0.05 |
+| gegen2 (V2) | 111 / 75 / 14 | 2.04 ± 0.08 | +1.06 ± 0.06 |
+
+Paired by seed, arm − plain: gegen points +0.66 ± 0.12 🟢, net xG +0.82 ± 0.08 🟢, xG against
+−0.44 ± 0.04 🟢; **gegen2 points +0.78 ± 0.11 🟢, net xG +0.99 ± 0.08 🟢, xG against −0.62 ± 0.04 🟢**.
+**P1 and P2 PASS for both.** Control (plain v plain goal difference) −0.06 ± 0.08: OK. (At 32 seeds the
+control read −0.44 ± 0.18 with level xG: finishing luck that evened out; reported here so nobody quotes
+the early number.) gegen2 − gegen on the same seeds (reported, not a pass mark; computed from `matches.jsonl`): points
++0.12 ± 0.11 ⚪-lean, net xG +0.17 ± 0.08 🟢, xG against −0.17 ± 0.03 🟢 (second balls cut chances against the
+plain AI too).
+
+### 6.1b Rendering (found 2026-12-09; matters for the demo)
+GRF's first `render()` on a match that has started saves the state, swaps in a new engine and restores
+the state (`football_env_core.py` lines 721-733). Our levers (styles AND the opponent's habits) are not
+part of that state, so they are **silently dropped**. Switch rendering on first (or create the env with
+rendering on), then apply styles. Done that way, a rendered match equals the unrendered one step for step
+(seed 16217, gegen2, all 3000 steps identical; `ops/diag/engine_video.py`, commit bb9ba0c). Rendering does
+not change how the team plays. The same applies after any `set_state` (replays): re-apply the style
+(`grf_tools/play_gamepad.py --ai-style`, commit 3907258, does this). Also: with added time on, the engine
+changes `second_half` / `game_duration` mid-match; a replay from before that point fails the engine's
+scenario check and crashes the game (`main.cpp` line 226). Play with `--no-injury-time` until fixed.
 
 ### 6.2 Scout: where the human habits lose the ball (handed to Aniketh, branch `scout`)
 First look (screen, 576 saved matches, `runs/habit_weakness/summary.md`), per match vs gegen2:
@@ -303,8 +321,9 @@ Test each add-on / variant against its base style over every habit × gap:
    final test on fresh seeds, use 9129-9256 or a new range (proposal, Tejas's call).
 9. **Keeper.** `docs/DECISIONS.md` (2026-12-07) says keeper v3 in the manager's team; the manager env
    uses the engine's built-in keeper.
-10. **"Gegenpress clearly better than the hard AI"**: only net xG is shown (🟢); results were a lean
-    (+0.45 ± 0.28). Wait for §6.1.
+10. **"Better than the hard AI"**: now shown on results too (§6.1, frozen, n=200): gegen2 +0.78 ± 0.11
+    points vs the plain AI. Older text quoting only gegenpress's +0.45 ± 0.28 goal difference (40 seeds,
+    a lean) is superseded.
 11. **Numbers quoted from screens as results.** Every number from spare seeds must say "screen".
 12. Unsourced claims flagged before (`manager_section.md` §1): "+0.81 against the AI's default style"
     and "a manager trained on these styles settled on always-compact within 30 minutes". The second
