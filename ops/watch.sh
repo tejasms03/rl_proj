@@ -7,6 +7,7 @@
 cd /Users/tejas_sriganesh/projects/rl_marking || exit 1
 [ -z "$1" ] && { echo "pipelines:"; ls ops/pipelines/*.steps 2>/dev/null | sed 's#.*/##; s#\.steps##; s#^#  #'; exit 0; }
 N=$1; S=ops/pipelines/$N.steps; L=ops/local/${N}_guard.log
+[ -f "$L" ] || { for d in /Users/tejas_sriganesh/projects/rl_*; do [ -f "$d/ops/local/${N}_guard.log" ] && L=$d/ops/local/${N}_guard.log; done; }  # guard run in another checkout
 [ -f "$S" ] || { echo "no $S"; exit 1; }
 bar() { local d=$1 t=$2 w=30; [ "$t" -le 0 ] && t=1; [ "$d" -gt "$t" ] && d=$t; local f=$((d*w/t))
   printf "[%s%s] %3d%%  %d of %d" "$(printf '%*s' $f '' | tr ' ' '#')" "$(printf '%*s' $((w-f)) '' | tr ' ' '.')" $((d*100/t)) $d $t; }

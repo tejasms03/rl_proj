@@ -1782,7 +1782,28 @@ bool TeamAIController::StepsOut(Player *player, Player *carrier) {
   if (pressCover > 0.0f && PressActive()) return false;
   Vector3 d = carrier->GetPosition() - player->GetPosition();
   if (d.GetLength() > it->second) return false;
-  return d.coords[0] * -team->GetDynamicSide() > -1.0f;  // carrier not behind him
+  if (d.coords[0] * -team->GetDynamicSide() <= -1.0f) return false;  // carrier behind him
+  // rl_project (2026-12-09, double-team v2): the screen showed the dribbler beating the two men and
+  // carrying through the middle they left (runs/addon_screen/diagnose.md). Now: only the closest
+  // step-out player goes, and only with a team-mate (not stepping out, not the keeper) goal-side of
+  // the carrier within 12 m of his line. RL_STEPOUT_COVER=0 restores the old rule.
+  static int cover = getenv("RL_STEPOUT_COVER") ? atoi(getenv("RL_STEPOUT_COVER")) : 1;
+  if (!cover) return true;
+  float att = -team->GetDynamicSide(), myDist = d.GetLength();
+  std::vector<Player *> mates;
+  team->GetActivePlayers(mates);
+  bool covered = false;
+  for (Player *m : mates) {
+    if (m == player || m->GetFormationEntry().role == e_PlayerRole_GK) continue;
+    Vector3 dm = carrier->GetPosition() - m->GetPosition();
+    auto o = stepOutRange.find(m);
+    if (o != stepOutRange.end()) {  // another step-out player closer to the carrier goes instead
+      if (dm.GetLength() < myDist && dm.GetLength() <= o->second) return false;
+      continue;
+    }
+    if (dm.coords[0] * att > 0.5f && std::fabs(dm.coords[1]) < 12.0f) covered = true;
+  }
+  return covered;
 }
 
 bool TeamAIController::HasMarkingOverride(Player *player) {

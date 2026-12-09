@@ -3,7 +3,7 @@
 #   NAME=<name>; source ops/guardlib.sh
 # Every helper logs fixed phrases that ops/watch.sh turns into "CONT <row>.<layer>" lines
 # (rows: ops/pipelines/CONTINGENCY.md). Each step must resume from its own matches.jsonl.
-W=/Users/tejas_sriganesh/projects/rl_marking
+W=${W:-/Users/tejas_sriganesh/projects/rl_marking}  # a guard may set W to run in another checkout
 PY=${PY:-/Users/tejas_sriganesh/miniconda3/envs/grf/bin/python}
 cd $W || exit 1
 LOG=ops/local/${NAME}_guard.log
