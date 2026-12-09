@@ -71,6 +71,10 @@ def make_envs(cfg: C.Config, n: int, seeds: list[int], scenes: list[str] | None 
         if scene.startswith("ss_") and "ss_difficulty" not in cfg.env.config:
             options.setdefault("ss_difficulty", cfg.env.difficulty)
         per_scene[scene] = options
+    if cfg.env.moment:
+        # Moment-policy episodes: every worker plays 11 v 11 from a snapshot pool (moment.py).
+        return VecEnv(n, scenario=scenes, seeds=seeds, moment=dict(cfg.env.moment),
+                      sampler="default" if cfg.env.sampler else None, config={**cfg.env.config})
     return VecEnv(n, scenario=scenes, seeds=seeds, ai_on_ball=cfg.env.ai_on_ball,
                   fetch_first_touch=cfg.env.fetch_first_touch, no_dribble=cfg.env.no_dribble,
                   keeper=cfg.env.keeper, sampler="default" if cfg.env.sampler else None,
@@ -82,6 +86,11 @@ def make_eval_envs(cfg: C.Config):
     scene of a mix (scenes in turn, so every scene is evaluated whatever its training weight)."""
     names = scene_names(cfg)
     n = max(1, cfg.run.eval_envs, len(names))
+    if cfg.env.moment and cfg.env.moment.get("eval_pool"):
+        # Held-out moments (other match seeds than the training pool).
+        c = C.from_dict(C.to_dict(cfg))
+        c.env.moment = {**cfg.env.moment, "pool": cfg.env.moment["eval_pool"], "eval": True}
+        return make_envs(c, n, [cfg.run.eval_seed + k for k in range(n)])
     return make_envs(cfg, n, [cfg.run.eval_seed + k for k in range(n)], scenes=[names[k % len(names)] for k in range(n)])
 
 
@@ -89,15 +98,32 @@ def stack_infos(infos: list[dict], key: str, default) -> np.ndarray:
     return np.stack([np.asarray(i.get(key, default)) for i in infos])
 
 
-def executed_array(infos: list[dict]) -> np.ndarray:
-    """[E, 11, 5] bool from infos[k]["executed"] ({head: bool[11]}); ones if absent."""
-    out = np.ones((len(infos), N, 5), bool)
+def executed_array(infos: list[dict], names: tuple = HEAD_NAMES) -> np.ndarray:
+    """[E, 11, len(names)] bool from infos[k]["executed"] ({head: bool[11]}); ones if absent
+    (the defer head is never in the env's flags: its choice always counts)."""
+    out = np.ones((len(infos), N, len(names)), bool)
     for k, info in enumerate(infos):
         ex = info.get("executed")
         if ex is not None:
-            for j, h in enumerate(HEAD_NAMES):
-                out[k, :, j] = ex[h]
+            for j, h in enumerate(names):
+                if h in ex:
+                    out[k, :, j] = ex[h]
     return out
+
+
+def ensure_defer(obs: dict) -> dict:
+    """Give obs["masks"] a "defer" mask when the env has none (every drill): defer never
+    allowed, so a defer head has one legal choice (log-probability 0, entropy 0)."""
+    m = obs["masks"]
+    if "defer" not in m:
+        shape = m["move"].shape[:-1] + (2,)
+        d = np.zeros(shape, bool)
+        d[..., 0] = True
+        m["defer"] = d
+    return obs
+
+
+
 
 
 def alive_of(actor_rows: np.ndarray, present: np.ndarray) -> np.ndarray:
@@ -142,8 +168,11 @@ class Policy:
         rows = present.reshape(-1) if self.compact else np.ones(e * N, bool)
         idx = np.nonzero(rows)[0]
         d = self.device
+        heads = tuple(self.actor.heads.keys())              # HEADS, plus "defer" with the defer head
+        if "defer" in heads:
+            masks = ensure_defer({"masks": dict(masks)})["masks"]
         xt = torch.from_numpy(x.reshape(e * N, -1)[idx]).to(d)
-        mt = {h: torch.from_numpy(masks[h].reshape(e * N, -1)[idx]).to(d) for h in HEADS}
+        mt = {h: torch.from_numpy(masks[h].reshape(e * N, -1)[idx]).to(d) for h in heads}
         logits, a, b = self.actor(xt)
         dist = ActionDist(logits, mt, a, b)
         acts = dist.mode() if greedy else dist.sample()
@@ -154,20 +183,21 @@ class Policy:
         al = torch.from_numpy(alive.reshape(-1)[idx]).to(d)
         v = self.vn.denormalize(self.critic(st, xt[:, -ROW:], slot, al))
         if self.debug:
-            for h in HEADS:
+            for h in heads:
                 legal = mt[h].gather(-1, acts[h].unsqueeze(-1)).squeeze(-1)
                 assert bool(legal.all()), f"illegal {h} choice sampled (bug A3)"
             assert torch.isfinite(logp).all() and torch.isfinite(v).all(), "non-finite network output"
         out = {}
-        for h in HEAD_NAMES:
+        for h in heads + ("power",):
             full = np.zeros(e * N, np.float32 if h == "power" else np.int64)
             full[idx] = acts[h].cpu().numpy()
             out[h] = full.reshape(e, N)
-        lp = np.zeros((e * N, 5), np.float32)
+        nc = len(heads) + 1
+        lp = np.zeros((e * N, nc), np.float32)
         lp[idx] = logp.cpu().numpy()
         vals = np.zeros(e * N, np.float32)
         vals[idx] = v.cpu().numpy()
-        return out, lp.reshape(e, N, 5), vals.reshape(e, N)
+        return out, lp.reshape(e, N, nc), vals.reshape(e, N)
 
     def _keep_last(self, e, idx, dist) -> None:
         """For evaluation: the last step's Beta mean per kick type [E, 11, P] (P = 7 per kick,
@@ -284,12 +314,18 @@ class Runner:
                 print(f"WARNING: {E} workers are too few for the mix; no training games in {empty} "
                       f"(they are still evaluated). Raise env.n_envs.", flush=True)
         self.obs = self.envs.reset()
+        self.defer = bool(cfg.model.defer_head)
+        if self.defer:
+            ensure_defer(self.obs)
         self.stack = FrameStack(max(1, cfg.model.stack_frames), self.obs["actor"])
-        mask_sizes = {h: SIZES[h] for h in HEADS}
+        mask_sizes = {h: SIZES[h] for h in (HEADS + ("defer",) if self.defer else HEADS)}
         self.buf = Buffer(cfg.ppo.rollout, E, ROW * self.stack.k, STATE_SIZE, mask_sizes)
         self.trained_slots = np.zeros(N, bool)
         self.trained_slots[1:] = True
         self.trained_slots[0] = cfg.ppo.train_keeper
+        # Rows handed to the policy for the step about to be played; a moment env reports them in
+        # info["policy_rows"] (outfield/env/moment.py) and in obs["masks"]["defer"] at reset.
+        self._policy_rows = self._rows_of(self.obs)
         self.ep_return = np.zeros(E)
         self.ep_parts = [dict() for _ in range(E)]
         self.ep_len = np.zeros(E, int)
@@ -307,6 +343,14 @@ class Runner:
             self.logger.close()
             self.logger = None
 
+    def _rows_of(self, obs) -> np.ndarray:
+        """[E, 11]: the rows the policy plays from this observation. A moment env (env.moment)
+        allows defer exactly on the slots it handed over, and a new moment (auto-reset) brings
+        new slots; ordinary drills: every row."""
+        if self.cfg.env.moment:
+            return obs["masks"]["defer"][..., 1].copy()
+        return np.ones(obs["present"].shape, bool)
+
     # --- rollout -------------------------------------------------------------------------------
 
     def collect(self) -> dict:
@@ -320,6 +364,8 @@ class Runner:
             alive = alive_of(obs["actor"], present)
             acts, logp, values = self.policy.act(x, obs["state"], obs["masks"], present, alive)
             nxt, rewards, term, trunc, infos = self.envs.step(acts)
+            if self.defer:
+                ensure_defer(nxt)
             mixed, parts = self._mix(rewards)
             mixed = mixed * present
             boot = np.zeros((len(infos), N), np.float32)
@@ -330,9 +376,10 @@ class Runner:
                 boot[k] = self.policy.value(xf, final["state"][None], af)[0]
             buf.add(actor=x, state=obs["state"], masks=obs["masks"], actions=acts, logp=logp,
                     values=values, rewards=mixed, present=present,
-                    trained=present & self.trained_slots[None], alive=alive,
+                    trained=present & self.trained_slots[None] & self._policy_rows, alive=alive,
                     overridden=stack_infos(infos, "overridden", np.zeros(N, bool)),
-                    executed=executed_array(infos), terminated=term, truncated=trunc, boot=boot)
+                    executed=executed_array(infos, buf.head_names), terminated=term, truncated=trunc, boot=boot)
+            self._policy_rows = self._rows_of(nxt)
             self._track(mixed, parts, rewards, term, trunc, infos, present)
             done = term | trunc
             self.stack.push(nxt["actor"], done)

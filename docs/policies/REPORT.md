@@ -133,6 +133,45 @@ kicks have him 1.5-3 m away, median 2.26 m). Numbers below use that rule.
   after having the ball there (likely offside). Not checked against an offside flag (the engine
   doesn't report one).
 
+## C2: residual carrier after deep regains (2026-12-08; built, not trained yet)
+
+Proposed to Tejas after C: the AI carrier loses the ball within 10 s after 83% of our deep regains.
+Shared machinery (B uses it too):
+- **Defer head** (`model.defer_head`, opt-in; ordinary presets and checkpoints are unchanged): a
+  2-way head per player, 1 = the AI's own action this step. On a deferred step only the defer head
+  is trained (the other heads are not executed); a deferral the policy chose is not "overridden".
+  Starts at P(defer) = `model.defer_init`. Old checkpoints load into it (fresh defer head).
+- **`MomentEnv`** (`outfield/env/moment.py`, `env.moment`): every episode is one moment from a
+  snapshot pool; levers re-applied; the moment's slots handed to the policy and the only ones that
+  may defer (`obs["masks"]["defer"]`; the trainer trains exactly those rows). At the window's end
+  the env hands back, plays the AI on to the horizon inside that step and pays the outcome there.
+  Tasks: `carrier` (B: add a hunter task with the same interface).
+- **Pools** (`manager/moment_pool.py`): triggers `deep_regain` (C2) and `lost_ball` (B).
+  Built: `runs/pools/deep_regain_lowblock_train.pkl` (seeds 14500-14599, 1177 moments, 79 MB) and
+  `..._eval.pkl` (14600-14619, 251 moments). Not in git (size): rebuild with the command in the file.
+- Checks (`tests/test_moment_env.py`): a policy that always defers reproduces the `ai` arm of
+  `carrier_test.replay` exactly on the same moments; overrule is paid on the policy's row only;
+  the defer head is opt-in and old checkpoints load. All suites pass (211).
+- Smoke (`--preset C2_carrier`, 2 updates): one trained row per step (critic rows 1600 / 1600
+  steps), overrule on ~5% of steps, first PPO ratio exactly 1, evaluation on the held-out pool;
+  59 steps/s (each moment's last step plays the AI on to 10 s).
+
+**Reward audit (docs/reward_audit.md), preset `C2_carrier`:** final_third +1, lost −0.3, xg +1 × xG,
+overrule −0.005 per step (≤ −0.25 a window). Outcome over 10 s from the regain; the "goal" is
+reaching the final third.
+
+| Check | Numbers | Result |
+|---|---|---|
+| 1. Endings | reach, not lost +1 (+xG); reach then lost +0.7; kept (neither) 0; lost −0.3; play stopped: what follows (their throw-in → lost −0.3); overrule 0 to −0.25 on top | |
+| 2. Goal dominance | best without a reach: kept 0 (+ rare xG from outside the final third, ~0.02) vs worst reach 0.7 − 0.25 = 0.45 | PASS, margin 0.45 |
+| 3. No free exit | kick it out → usually their throw-in → lost −0.3 (= a failed attempt); ending the window early ends nothing (the AI plays on to 10 s). "Kept" (0) is above a failed attempt on purpose: keeping the ball after a regain is the second thing we want (pass mark: lost not higher) | PASS with a caveat |
+| 4. Safe vs try | p* = (0 + 0.3) / (1 + 0.3) = 0.23 vs the AI's reach 0.19: a perfectly safe keep would beat trying below 23% reach. No safe keep exists (the AI loses 83%), and both ways out (lose less, reach more) are what the pass mark asks | PASS with a caveat |
+| 5. Risky actions | c* = 0.3 / 1.3 = 0.23 for a forward dribble or pass vs ~0.19 success now; the loss is mostly paid anyway (83% baseline), so the marginal cost of trying is smaller than c* says | caveat: watch overrule and reach early |
+| 6. Caps | final_third and lost once a moment; xG bounded by shots in 10 s; overrule ≤ 0.25 | PASS |
+| 7. Potential terms | none | n/a |
+| 8. Discount | terminal reward at the window's end, ≤ 50 steps: 0.99^50 = 0.61, typical 15 steps 0.86 | PASS |
+| 9. Signal share | after the run | — |
+
 ## Seeds (proposal, brief §2.1)
 
 Rolando 14001–14999, Rodrigo 13001–13999. Never reuse a seed between a screen, training and a counted
@@ -148,6 +187,9 @@ run. Each use is written here before it is run.
 | C: screen (used 14100-14119; diagnosis 14100-14109) | Rolando | 14100-14149 | macOS |
 | C: counted run (used 14200-14239) | Rolando | 14200-14299 | macOS |
 | D1: measurement | Rolando | 14300-14339 | macOS |
+| C2: training pool | Rolando | 14500-14599 | macOS |
+| C2: evaluation pool (during training) | Rolando | 14600-14619 | macOS |
+| C2: counted test (reserved) | Rolando | 14700-14799 | macOS |
 
 ## Tables
 

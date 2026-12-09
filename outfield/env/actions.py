@@ -253,7 +253,9 @@ class Adapter:
             ai_now = i in self.ai_slots or (defer is not None and bool(defer[i]))
             self.deferred[i] = ai_now and i not in self.ai_slots
             if ai_now and i not in self.kicks:
-                out[i], overridden[i] = _hand_to_ai(held), True
+                # An AI slot is overridden (not the policy's step); a deferral the policy chose is
+                # its own action (the defer head trains on it; the other heads didn't execute).
+                out[i], overridden[i] = _hand_to_ai(held), i in self.ai_slots
                 continue
             if i == fetcher:
                 out[i], overridden[i] = (ACTION["idle"], -1.0, *fetch_dir), True
@@ -282,7 +284,7 @@ class Adapter:
                 events.append(dict(slot=i, button=kick.button, power=kick.power, step=step, event=event,
                                    rel_speed=rel, press_speed=kick.press_speed))
             if ai_now:                  # the kick is over: now the AI takes him
-                out[i], overridden[i] = _hand_to_ai(held), True
+                out[i], overridden[i] = _hand_to_ai(held), i in self.ai_slots
                 continue
             if self.ai_on_ball and owner == (0, i):
                 out[i], overridden[i] = _hand_to_ai(held), True

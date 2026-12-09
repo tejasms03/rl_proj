@@ -61,7 +61,12 @@ def _worker(conn, kwargs):
         sys.modules["torch"].set_num_threads(1)
     env = None
     try:
-        env = OutfieldEnv(**kwargs)
+        if kwargs.get("moment"):
+            from outfield.env.moment import MomentEnv
+            env = MomentEnv(**kwargs)
+        else:
+            kwargs.pop("moment", None)
+            env = OutfieldEnv(**kwargs)
         while True:
             cmd, data = conn.recv()
             if cmd == "threads":
