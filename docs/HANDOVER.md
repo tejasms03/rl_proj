@@ -20,7 +20,8 @@ Written 2026-12-08 after an agent broke rules 1, 2 and 4 by following an older, 
    Total GRF jobs across all sessions ≤ 6: run `pgrep -fl "gfootball|manager\.|mappo\."` first.
 5. **Never kill or stop a job you did not start.** Never stop your own without telling him.
 6. **Nothing you will cite lives only in `/tmp` or a scratch folder.** Engines: pin under
-   `~/projects/rl_marking/ops/local/engine_<name>/` (folder of symlinks + copied library). Data and
+   `ops/local/engine_<name>/` in your own checkout (on Tejas's Mac: `~/projects/rl_marking`), a folder
+   of symlinks + a copied library, never the live build. Data and
    scripts: under your hand-off folder. Copy before you report.
 7. **Before any screen, prove the change bites.** Smoke 1-2 matches and show, from a log or a count,
    that the change alters the engine's decision in a real share of cases. A bonus added after the
