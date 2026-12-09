@@ -194,6 +194,21 @@ it), overrule −0.003 per step a hunter doesn't defer (≤ −0.3 a window). Th
 | 7. Potential terms | none | n/a |
 | 8. Discount | terminal reward at the window's end, ≤ 100 steps: 0.99^100 = 0.37, median 15 steps 0.86. A fast regain is worth more than a slow one, as wanted | PASS |
 
+**Run 1** (`runs/B_hunters/20261208_230620_s1`, 300 updates, 370 steps/s, reward as audited,
+unpaired; evaluation: 200 held-out moments, greedy, every 25 updates): won back 0.76, 0.78, 0.80,
+0.73, 0.73, 0.75, 0.71, 0.71, 0.67, 0.74, 0.75, 0.75 (mean 0.74) against the engine's 0.804 ± 0.019
+on the same pool. Not won in 10 s 0.12 (engine 0.08); our fouls 0.01-0.02 (as the engine). Flat
+from update 25, and the overruled steps grew through the run: overruling with Midfielder_Policy's
+habits costs regains, and the trainer never saw it (terminal reward, most of its variance is the
+moment, ~80 moments an update, and the entropy bonus pushes a 2-way head at 0.95 toward 0.5).
+**Negative result for the unpaired set-up.**
+
+**Change for run 2: paired reward.** Each outcome term is paid minus the engine's on the same
+moment (`hunter_pool_check --write` stores it in the pool; deferring reproduces the engine exactly,
+20 of 20). Deferring pays exactly 0; only the moments the policy turns carry reward. The audit's
+endings shift by a constant per moment, so its checks hold; the evaluation's `returns.won_back` is
+now policy minus engine on the same moments. Also entropy 0.001 and 16 games.
+
 ## C2: residual carrier after deep regains (2026-12-08; built, not trained yet)
 
 Proposed to Tejas after C: the AI carrier loses the ball within 10 s after 83% of our deep regains.

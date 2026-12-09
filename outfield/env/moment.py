@@ -128,18 +128,25 @@ class HunterTask:
     ball is "keeper" (not a regain), and a foul is ours or theirs by the taker (the player of
     either team nearest the ball at the whistle; REPORT.md, D1). Outcome: won_back (one of our
     outfield players on the ball), foul_ours, our_third (theirs on the ball at raw x < -1/3 in the
-    window, counted only when the moment started outside our third). Per policy step: overrule."""
+    window, counted only when the moment started outside our third). Per policy step: overrule.
+    paired: every outcome term is paid minus what the game's AI got on this same moment
+    (snap["engine"], written by manager/hunter_pool_check.py --write). The engine is deterministic
+    from a snapshot, so a moment where the policy changes nothing pays exactly 0 and only the
+    moments it turns (either way) carry a reward. The ending's name stays the real ending."""
     name = "hunter"
     keys = ("won_back", "foul_ours", "our_third", "overrule")
     ENDS = ("won_back", "keeper", "foul_ours", "foul_theirs", "play_stopped", "time", "match_end")
     FOUL_MODES = (3, 6)
 
-    def __init__(self, window_steps: int = 100):
-        self.window_steps, self.horizon = int(window_steps), 0
+    def __init__(self, window_steps: int = 100, paired: bool = False):
+        self.window_steps, self.horizon, self.paired = int(window_steps), 0, bool(paired)
 
     def reset(self, env, snap):
         self.slots = tuple(int(s) for s in snap["slots"])
         self.start_x, self.entered, self.end = None, False, None
+        self.base = snap.get("engine") if self.paired else None
+        assert not self.paired or self.base is not None, \
+            "paired hunter task: the pool has no engine outcomes (manager.hunter_pool_check --write)"
 
     def observe(self, raw):
         team, x = int(raw["ball_owned_team"]), float(raw["ball"][0])
@@ -169,6 +176,8 @@ class HunterTask:
         end = self.end or "match_end"
         r = {"won_back": float(end == "won_back"), "foul_ours": float(end == "foul_ours"),
              "our_third": float(self.entered)}
+        if self.base is not None:
+            r = {k: v - float(self.base[k]) for k, v in r.items()}
         return r, end
 
 

@@ -154,6 +154,13 @@ def test_hunter_task_endings_and_what_they_pay():
     r, name = run([_raw(ball=(0.0, 0.0)), _raw(ball=(-0.4, 0.0)), _raw(team=0, player=2, ball=(-0.4, 0.0))])
     assert name == "won_back" and r == {"won_back": 1.0, "foul_ours": 0.0, "our_third": 1.0}
     assert run([_raw(ball=(-0.5, 0.0))] * 5)[0]["our_third"] == 0.0
+    # paired: minus the engine's outcome on the same moment; the ending keeps its name
+    t = HunterTask(window_steps=5, paired=True)
+    t.reset(None, {"slots": (2, 3, 4), "engine": {"won_back": 1.0, "foul_ours": 0.0, "our_third": 0.0}})
+    for k in range(1, 6):
+        t.observe(_raw())
+        t.window_end(_raw(), k)
+    assert t.outcome() == ({"won_back": -1.0, "foul_ours": 0.0, "our_third": 0.0}, "time")
 
 
 def test_hunter_moments_run_to_a_named_end_and_deferring_costs_nothing():
@@ -184,5 +191,21 @@ def test_hunter_moments_run_to_a_named_end_and_deferring_costs_nothing():
             m = info["moment"]
             assert info["outcome"] in HunterTask.ENDS and steps == m["window_steps"] <= 100
             assert over == 0.0 and r["won_back"][snap["slots"][0]] == float(info["outcome"] == "won_back")
+            snap["engine"] = {k: float(m[k]) for k in ("won_back", "foul_ours", "our_third")}
+    finally:
+        env.close()
+    # paired reward: deferring again on the same moments pays exactly 0 on every term
+    with open(path, "wb") as f:
+        pickle.dump({"meta": meta, "snaps": snaps}, f)
+    env = MomentEnv(seed=1, moment={"pool": path, "task": "hunter", "paired": True})
+    try:
+        for snap in env.snaps:
+            env.snaps = [snap]
+            env.reset()
+            while True:
+                obs, r, term, trunc, info = env.step(_idle(1))
+                if term or trunc:
+                    break
+            assert all(float(np.abs(r[k]).sum()) == 0.0 for k in ("won_back", "foul_ours", "our_third", "overrule"))
     finally:
         env.close()

@@ -543,12 +543,19 @@ def b_hunters() -> Config:
     ball in our third during the window, when the moment started outside it), overrule -0.003 per
     step a hunter doesn't defer (at most -0.3 a window). Their foul, play stopped, time-out: 0.
     Warm start: Midfielder_Policy, as C2 (it tackles in its drills: ball won 24% in 1 v 1).
-    Gate (provisional): won back in >= 82% of greedy evaluation moments; set it from the engine's
-    number on the evaluation pool (manager/hunter_pool_check.py) before a run is read."""
+    Gate (provisional): won back in >= 82% of greedy evaluation moments (the engine on the
+    evaluation pool: 80.4%, manager/hunter_pool_check.py).
+    Run 1 (20261208_230620_s1, unpaired reward, entropy 0.01, 8 games): won back 0.74 over its 12
+    greedy evaluations against the engine's 0.80, flat from update 25; time-outs 0.12 vs 0.08;
+    overruled steps grew through the run. Since then: paired reward (each term minus the engine's
+    on the same moment, so deferring pays exactly 0), entropy 0.001 (0.01 on a 2-way head at
+    P(defer) 0.95 pushes toward overruling), 16 games."""
     cfg = _stage("B_hunters", "11_vs_11_stochastic", HUNTER,
                  [{"name": "won back", "metric": "won_back_rate", "min": 0.82}], 1000,
                  init_from=MIDFIELDER_INIT, reinit=[], eval_every=25, eval_envs=8)
-    cfg.env.moment = {**HUNTER_POOLS, "task": "hunter"}
+    cfg.env.moment = {**HUNTER_POOLS, "task": "hunter", "paired": True}
+    cfg.env.n_envs = 16
+    cfg.ppo.entropy = 0.001
     cfg.model.pass_init_m = 16.0
     cfg.model.defer_head = True
     cfg.model.defer_init = 0.95

@@ -7,6 +7,9 @@ against (and the gate is set from).
 
     PYTHONPATH=upstream:. python -m manager.hunter_pool_check --pool runs/pools/lost_ball_gegen_eval.pkl
 
+--write: store each moment's engine outcome in the pool file (snap["engine"]), for the paired
+hunter reward (HunterTask(paired=True)) and for reading an evaluation as policy minus engine.
+
 --verify N (default 20): on the first N moments, also replay the moment in the same env with no
 policy slots (the AI alone) and compare the ending and its step with the deferring hunters'.
 They must be identical: deferring is the residual default.
@@ -58,6 +61,7 @@ def main():
     ap.add_argument("--verify", type=int, default=20, help="moments to compare defer vs the AI alone")
     ap.add_argument("--pool", default="runs/pools/lost_ball_gegen_eval.pkl")
     ap.add_argument("--limit", type=int, default=0, help="first N moments only, 0 = all")
+    ap.add_argument("--write", action="store_true", help="save each moment's engine outcome into the pool")
     a = ap.parse_args()
     from mappo.presets import HUNTER
     from outfield.env import HEADS
@@ -83,6 +87,8 @@ def main():
                     break
             m = info["moment"]
             ends[info["outcome"]] += 1
+            snap["engine"] = {"won_back": float(m["won_back"]), "foul_ours": float(m["foul_ours"]),
+                              "our_third": float(m["our_third"]), "end": info["outcome"]}
             rets.append(sum(HUNTER[k] * m[k] for k in ("won_back", "foul_ours", "our_third")))
             secs.append(m["window_steps"] / 10.0)
             third.append(m["our_third"])
@@ -91,6 +97,12 @@ def main():
             w[1] += 1
     finally:
         env.close()
+    if a.write:
+        assert not a.limit, "--write needs the whole pool"
+        import pickle
+        with open(a.pool, "wb") as f:
+            pickle.dump({"meta": env.pool["meta"], "snaps": snaps}, f)
+        print(f"Engine outcomes written into {a.pool}.\n")
     n = len(snaps)
     se = lambda p: (p * (1 - p) / n) ** 0.5
     print(f"# Hunters: the engine on `{a.pool}` (always defer), n = {n} moments\n")
