@@ -41,7 +41,8 @@ WINDOW = 1000           # opponent signals over the last 1000 steps
 OBS_NAMES = (["goal_diff", "time_frac"] + [f"style_{c}" for c in CHOICES]
              + ["their_carry_per_spell", "their_passes_per_spell", "their_quick_fwd_share",
                 "their_through_passes", "possession_ours", "possession_theirs",
-                "shots_ours", "shots_theirs"])
+                "shots_ours", "shots_theirs",
+                "their_pass_len_m", "their_crosses"])  # v2 (2026-12-09): long ball / short passer / crosser were invisible
 OBS_SIZE = len(OBS_NAMES)
 TRIGGERS = ("goal_for", "goal_against", "shot_against", "won_their3", "won_our3", "lost_their3",
             "lost_our3", "timeout", "end")
@@ -208,6 +209,47 @@ class ManagerEnv:
             held = max(1, int((mem >= 0).sum()))
             o[9] = (mem == 0).sum() / held
             o[10] = (mem == 1).sum() / held
+            o[13] = their_pass_len(d) / 30.0
+            o[14] = their_cross_attempts(d) / 3.0
         o[11] = self.shots[0] / 10.0
         o[12] = self.shots[1] / 10.0
         return o
+
+
+def their_pass_len(d, side=1):
+    """Mean length (m) of the passes `side` completed in the window: same team, different player, ball in
+    flight between (owned_team -1 frames allowed). Open play only."""
+    from manager.probe_report import frame
+    ball = frame(d["ball"][:, :2], side)
+    ot, op, gm = d["owned_team"], d["owned_player"], d["game_mode"]
+    lens, last = [], None
+    for t in range(len(ot)):
+        if gm[t] != 0:
+            last = None
+            continue
+        if ot[t] == side:
+            if last is not None and op[t] != last[0] and t - last[1] > 1:
+                lens.append(float(np.linalg.norm(ball[t] - ball[last[1]])))
+            last = (op[t], t)
+        elif ot[t] >= 0:
+            last = None
+    return float(np.mean(lens)) if lens else 0.0
+
+
+
+def their_cross_attempts(d, side=1):
+    """Crosses attempted in the window, as manager.cross_measure.crosses_attempted (completed or not):
+    `side` releases the ball wide (|y| > 14 m) in the final third and the next touch is in the box."""
+    from manager.probe_report import frame
+    ball = frame(d["ball"][:, :2], side)
+    ot, gm = d["owned_team"], d["game_mode"]
+    n, t, T = 0, 0, len(ot)
+    while t < T - 1:
+        if ot[t] == side and gm[t] == 0 and abs(ball[t, 1]) > 14 and ball[t, 0] > 73.8 and ot[t + 1] != side:
+            hit = next((u for u in range(t + 1, min(T, t + 41)) if ot[u] >= 0), None)
+            if hit is not None and ball[hit, 0] > 92.3 and abs(ball[hit, 1]) < 20:
+                n += 1
+            t = (hit or t) + 1
+            continue
+        t += 1
+    return n
