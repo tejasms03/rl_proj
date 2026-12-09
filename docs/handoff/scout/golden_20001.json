@@ -1,0 +1,188 @@
+{
+ "code_commit": "aeca112",
+ "engine": "Tejas's Mac: ops/local/engine_habit8 pin, built from the attack-run engine source (crosser v4 + step-out v2), the same source as this branch",
+ "seed": 20001,
+ "losses": 940,
+ "matches": {
+  "gegen2|short_passer|weaker": [
+   0,
+   0,
+   31
+  ],
+  "gegen2|short_passer|equal": [
+   3,
+   0,
+   34
+  ],
+  "gegen2|short_passer|stronger": [
+   0,
+   0,
+   26
+  ],
+  "gegen2|long_baller|weaker": [
+   0,
+   1,
+   23
+  ],
+  "gegen2|long_baller|equal": [
+   1,
+   0,
+   24
+  ],
+  "gegen2|long_baller|stronger": [
+   1,
+   0,
+   26
+  ],
+  "gegen2|dribbler|weaker": [
+   0,
+   0,
+   21
+  ],
+  "gegen2|dribbler|equal": [
+   3,
+   0,
+   33
+  ],
+  "gegen2|dribbler|stronger": [
+   2,
+   0,
+   29
+  ],
+  "gegen2|quick_counter|weaker": [
+   0,
+   1,
+   23
+  ],
+  "gegen2|quick_counter|equal": [
+   2,
+   0,
+   26
+  ],
+  "gegen2|quick_counter|stronger": [
+   2,
+   0,
+   34
+  ],
+  "gegen2|through_ball|weaker": [
+   0,
+   0,
+   21
+  ],
+  "gegen2|through_ball|equal": [
+   2,
+   0,
+   28
+  ],
+  "gegen2|through_ball|stronger": [
+   3,
+   0,
+   26
+  ],
+  "gegen2|crosser|weaker": [
+   1,
+   0,
+   26
+  ],
+  "gegen2|crosser|equal": [
+   3,
+   0,
+   31
+  ],
+  "gegen2|crosser|stronger": [
+   1,
+   0,
+   31
+  ],
+  "lowblock_cp|short_passer|weaker": [
+   0,
+   1,
+   22
+  ],
+  "lowblock_cp|short_passer|equal": [
+   2,
+   0,
+   27
+  ],
+  "lowblock_cp|short_passer|stronger": [
+   4,
+   0,
+   25
+  ],
+  "lowblock_cp|long_baller|weaker": [
+   1,
+   0,
+   20
+  ],
+  "lowblock_cp|long_baller|equal": [
+   1,
+   0,
+   26
+  ],
+  "lowblock_cp|long_baller|stronger": [
+   1,
+   0,
+   30
+  ],
+  "lowblock_cp|dribbler|weaker": [
+   0,
+   0,
+   20
+  ],
+  "lowblock_cp|dribbler|equal": [
+   0,
+   0,
+   34
+  ],
+  "lowblock_cp|dribbler|stronger": [
+   3,
+   0,
+   18
+  ],
+  "lowblock_cp|quick_counter|weaker": [
+   0,
+   1,
+   19
+  ],
+  "lowblock_cp|quick_counter|equal": [
+   0,
+   0,
+   21
+  ],
+  "lowblock_cp|quick_counter|stronger": [
+   4,
+   0,
+   25
+  ],
+  "lowblock_cp|through_ball|weaker": [
+   0,
+   0,
+   19
+  ],
+  "lowblock_cp|through_ball|equal": [
+   1,
+   0,
+   34
+  ],
+  "lowblock_cp|through_ball|stronger": [
+   0,
+   0,
+   25
+  ],
+  "lowblock_cp|crosser|weaker": [
+   2,
+   0,
+   25
+  ],
+  "lowblock_cp|crosser|equal": [
+   0,
+   0,
+   33
+  ],
+  "lowblock_cp|crosser|stronger": [
+   2,
+   0,
+   24
+  ]
+ }
+}
