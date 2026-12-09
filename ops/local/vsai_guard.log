@@ -1,0 +1,5 @@
+12-09 15:31 guard start (waits for the style search)
+12-09 15:31 frozen: pass marks and script unchanged
+12-09 15:31 test: try with --jobs 6 (12/600 done)
+12-09 16:21 test: complete (600/600, exit 0)
+12-09 16:21 verdict: 2 passes written
