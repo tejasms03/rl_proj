@@ -237,7 +237,7 @@ Paired by seed, arm − plain: gegen points +0.66 ± 0.12 🟢, net xG +0.82 ± 
 **P1 and P2 PASS for both.** Control (plain v plain goal difference) −0.06 ± 0.08: OK. (At 32 seeds the
 control read −0.44 ± 0.18 with level xG: finishing luck that evened out; reported here so nobody quotes
 the early number.) gegen2 − gegen on the same seeds (reported, not a pass mark; computed from `matches.jsonl`): points
-+0.12 ± 0.11 ⚪-lean, net xG +0.17 ± 0.08 🟢, xG against −0.17 ± 0.03 🟢 (second balls cut chances against the
++0.12 ± 0.11 ↗🟢?, net xG +0.17 ± 0.08 🟢, xG against −0.17 ± 0.03 🟢 (second balls cut chances against the
 plain AI too).
 
 ### 6.1b Rendering (found 2026-12-09; matters for the demo)

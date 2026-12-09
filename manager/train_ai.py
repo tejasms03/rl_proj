@@ -36,12 +36,26 @@ def main():
     p.add_argument("--seed", type=int, default=0)
     p.add_argument("--resume", default=None)
     p.add_argument("--magnet", action="store_true", help="ball_magnet on (our keeper collects loose balls)")
+    p.add_argument("--marking", action="store_true",
+                   help="add the marking head and per-opponent inputs (manager.marking_env)")
+    p.add_argument("--init-from", default=None,
+                   help="with --marking: start from a 7-style checkpoint (Trainer .pt), widened "
+                        "(manager.marking_env.widen_state_dict); fresh optimizer, update count 0")
     args = p.parse_args()
 
     torch.manual_seed(args.seed)
-    games = [partial(AIManagerEnv, seed=args.seed * 1000 + k + 1, magnet=args.magnet) for k in range(args.envs)]
+    if args.marking:
+        from manager import marking_env as me
+        env_cls, obs_size, heads = me.MarkingManagerEnv, me.OBS_SIZE, me.HEADS
+    else:
+        env_cls, obs_size, heads = AIManagerEnv, OBS_SIZE, {"tactic": N_STYLES}
+    games = [partial(env_cls, seed=args.seed * 1000 + k + 1, magnet=args.magnet) for k in range(args.envs)]
     venv = SubprocVecEnv(games)
-    policy = MLPActorCritic(OBS_SIZE, {"tactic": N_STYLES}, power=False, hidden=(64, 64))
+    policy = MLPActorCritic(obs_size, heads, power=False, hidden=(64, 64))
+    if args.init_from:
+        assert args.marking and not args.resume, "--init-from goes with --marking, not --resume"
+        old = torch.load(args.init_from, map_location="cpu", weights_only=False)["policies"]["manager"]
+        policy.load_state_dict(me.widen_state_dict(old, policy))
     group = Group("manager", policy, slots=[0], power=False)
     runner = Runner(venv, [group], steps=args.rollout, seed=args.seed)
     updates = args.decisions // (args.rollout * args.envs)
