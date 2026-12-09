@@ -10,6 +10,7 @@ Contract: `docs/policies/CONTRACT.md`.
 | A: mid-match handover | Rolando | **PASS** (2026-12-08): inert, clean handback, control fails as it should; contract 4/4 |
 | B: counter-press hunters | Rodrigo | not started |
 | C: `Aggressive_MF` as low block's counter carrier | Rolando | **FAIL** (2026-12-08, frozen, 40 matches): fewer final-third reaches (−0.083 ± 0.023), more balls lost (+0.139 ± 0.020). Low block keeps the AI carrier |
+| C2: residual carrier after deep regains | Rolando | **first run: no gain** (2026-12-09, 300 updates, 480k steps): +0.032 ± 0.033 final-third reaches vs the AI on the 251 held-out moments (paired, SE over 20 matches); lost +0.012 ± 0.028. Not taken to the counted test |
 | D: set pieces, one fixed taker | Rolando | **STOP at D1** (2026-12-08): our free kicks in their half are rare (0.19 per match, 2 within 30 m in 120 matches); a shot from each spot would be worth 0.020 xG per match. D2-D5 not started |
 
 Split (2026-12-08, Rolando's call; differs from the brief's suggestion in §2.0): Rodrigo takes B, the
@@ -133,7 +134,7 @@ kicks have him 1.5-3 m away, median 2.26 m). Numbers below use that rule.
   after having the ball there (likely offside). Not checked against an offside flag (the engine
   doesn't report one).
 
-## C2: residual carrier after deep regains (2026-12-08; built, not trained yet)
+## C2: residual carrier after deep regains (built 2026-12-08; first run 2026-12-09: no gain)
 
 Proposed to Tejas after C: the AI carrier loses the ball within 10 s after 83% of our deep regains.
 Shared machinery (B uses it too):
@@ -170,7 +171,38 @@ reaching the final third.
 | 6. Caps | final_third and lost once a moment; xG bounded by shots in 10 s; overrule ≤ 0.25 | PASS |
 | 7. Potential terms | none | n/a |
 | 8. Discount | terminal reward at the window's end, ≤ 50 steps: 0.99^50 = 0.61, typical 15 steps 0.86 | PASS |
-| 9. Signal share | after the run | — |
+| 9. Signal share | first run, eval pool: overrule 1.69 steps a moment = −0.008, vs outcome terms of 0.3 to 1 per moment (<1%) | PASS |
+
+**First run** (`--preset C2_carrier`, run `c2_first_s1`, seed 1, 300 updates = 480k steps, macOS):
+
+- Gates: greedy final third on the eval pool every 25 updates: 13.5, 19.5, 21.0, 15.5, 10.5, 11.5,
+  12.5, 15.0, 11.0, 15.5, 18.0, 13.5% (200 episodes each, gate 25%): FAIL every time, no trend.
+  The 25% gate was set from the carrier test's 19% AI rate; on this eval pool the AI reaches 12.7%.
+- Training (mean per 25 updates, first → last): overrule share of policy steps 0.07 → 0.39,
+  reach 0.17 → 0.21, lost 0.77 → 0.75, kept 0.06 → 0.04, defer entropy 0.18 → 0.09, window
+  1.4 s → 1.0 s, explained variance 0.2 to 0.4. The policy learned to overrule more, and reach
+  went up by a few points in training, inside what the paired test below cannot tell from zero.
+- **Paired test** (each of the 251 eval moments once with the AI (always defer) and once with the
+  final actor greedy; the engine replays a snapshot exactly, so the pairs share everything up to
+  the first overrule; SE over the 20 match seeds):
+
+| Measure (want) | AI | C2 actor | Difference |
+|---|---|---|---|
+| Final third reached (↑) | 0.127 | 0.159 | +0.032 ± 0.033 |
+| Lost within 10 s (↓) | 0.861 | 0.873 | +0.012 ± 0.028 |
+| xG within 10 s (↑) | 0.001 | 0.009 | +0.008 ± 0.002 (9 moments with a shot vs 1) |
+| Overrule steps a moment | 0 | 1.69 of 9.7 | |
+
+  Discordant pairs: policy better 38 (lost → reach 22, kept → reach 6, lost → kept 10), worse 31
+  (reach → lost 18, reach → kept 2, kept → lost 11). The xG gain is real but small (0.008 a regain
+  × ~12 deep regains a match ≈ 0.1 xG a match) and rests on 9 moments.
+- Reading: the defer head works as built (the policy overrules on ~20-40% of its steps and the rest
+  is the AI), but 480k steps of a 1-s window with a 10-s outcome do not move reach or loss. The
+  window is short because the AI carrier usually releases or loses the ball within ~1.5 s, so the
+  policy has ~10 decisions per moment and most of the outcome is decided after it hands back.
+- Options (not started): (a) longer window: keep the policy on the ball's next owner too, so it
+  plays the whole 10 s; (b) a denser signal: progress (metres gained while ours) in place of the
+  final-third bit; (c) stop C2: no evidence the AI carrier can be beaten cheaply here.
 
 ## Seeds (proposal, brief §2.1)
 
