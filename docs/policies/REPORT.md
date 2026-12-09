@@ -146,7 +146,7 @@ step; seeds 13201-13240, 10 matches per habit; mean ± SE over matches, n 40; ta
 | Won back by a hunter (want ↑) | 0.57 ± 0.01 |
 | Median s to win it back (want ↓) | 1.54 ± 0.08 |
 | Ended by a foul (want ↓) | 0.09 ± 0.01 |
-| Foul of ours (want ↓) | 0.05 ± 0.01 |
+| Foul of ours, by `window_measures` ("next team on the ball"; over-counts, see below) | 0.05 ± 0.01 |
 | Not won in 10 s (want ↓) | 0.08 ± 0.01 |
 | Play stopped | 0.04 ± 0.01 |
 
@@ -156,13 +156,22 @@ quick_counter 0.79 ± 0.01 (n 10 each).
 **How the windows end** (`manager/hunter_failures.py`, the same 40 traces, 1208 windows pooled;
 the trace has no tackle actions, so "close" is a hunter within 2 m of the ball): hunter off the
 carrier 0.408, hunter on a loose ball or cut pass 0.168, another outfield player 0.205, our keeper
-0.011; foul ours 0.050, foul theirs 0.036; time-out bypassed (ball behind all 3 hunters) 0.041,
+0.011; foul ours 0.017, foul theirs 0.070 (taker = nearest player at the whistle); time-out bypassed (ball behind all 3 hunters) 0.041,
 time-out with a hunter close 0.034, time-out with none close 0.002; play stopped, ball ours 0.026,
 theirs 0.018. In the 93 windows not won, the closest a hunter got was 0.7 m (median), the ball
 gained 36.6 m toward our goal (median) and reached our third in 74% (17% of the windows won back).
-Reading: the hunters reach the ball; the room is tackle timing and fouls, about 0.12 of the
-windows (our fouls, bypassed, close and not won). By habit the failures differ: dribbler mostly
-close-not-won (0.058), long_baller and quick_counter mostly our fouls (0.074, 0.068).
+Reading: the hunters reach the ball; the room is tackle timing and fouls, about 0.09 of the
+windows (our fouls, bypassed, close and not won). The dribbler's failures are mostly
+close-not-won (0.058).
+
+**Whose foul** (`manager/hunter_foul_check.py`, the 105 windows ended by a foul): the taker (the
+player nearest the ball on the set piece's last step, 1.0 m median) is the team of the player
+nearest the ball at the whistle in 105 of 105, and "the next team on the ball" in 0.33. Ours is
+the foul in 0.19 of them (20 windows, 0.017 of all windows); in 85 they foul our presser and we
+get the kick, which the pass mark still counts as a window not won. `window_measures`' `foul_ours`
+uses the next-team rule and reads 0.05; the hunter task uses the nearest-at-the-whistle rule
+(engine on the evaluation pool: foul_ours 0.012 ± 0.005, foul_theirs 0.072 ± 0.013, won back
+0.804 ± 0.019, n 419; defer vs the AI alone identical on 20 of 20 moments).
 
 **Hunter task** (`outfield/env/moment.py` `HunterTask`, pool trigger `lost_ball`): ends as
 `CounterPress.end`, except that our keeper on the ball ends the window as "keeper" (no regain
@@ -179,8 +188,8 @@ it), overrule −0.003 per step a hunter doesn't defer (≤ −0.3 a window). Th
 | 1. Endings | won back +1; won back after they reached our third +0.5; time-out, play stopped, their foul, keeper 0 (−0.5 if they reached our third); our foul −1 (−1.5); overrule 0 to −0.3 on top | |
 | 2. Goal dominance | best without a regain 0 vs worst regain 0.5 − 0.3 = 0.2 | PASS, margin 0.2 |
 | 3. No free exit | failed attempt = time-out, 0 or −0.5. Knocking the ball out of play pays the same 0 (the pass mark counts it as not won); their foul 0 and the hunters can't cause it; our foul −1, below. No ending is cheaper than a failed attempt | PASS |
-| 4. Safe vs try | safe = never challenge: no foul, no regain by a hunter, 0 at best (idle hunters lose 0.16 of the regains, Piece A). Trying pays p_win − p_foul; the engine's hunters: 0.57 vs 0.05 | PASS |
-| 5. Risky actions | a challenge that wins +1 or fouls −1: c* = 1 / 2 = 0.5 of challenges that end one way or the other must win; the engine's ratio is 0.57 / 0.62 = 0.92. Watch the time-out share: a foul at −1 could make the policy stand off | PASS, one thing to watch |
+| 4. Safe vs try | safe = never challenge: no foul, no regain by a hunter, 0 at best (idle hunters lose 0.16 of the regains, Piece A). Trying pays p_win − p_foul; the engine's hunters: 0.57 vs 0.02 | PASS |
+| 5. Risky actions | a challenge that wins +1 or fouls −1: c* = 1 / 2 = 0.5 of challenges that end one way or the other must win; the engine's ratio is 0.57 / 0.59 = 0.97. Watch the time-out share: a foul at −1 could make the policy stand off | PASS, one thing to watch |
 | 6. Caps | every outcome term once a moment; overrule ≤ 0.3 per hunter | PASS |
 | 7. Potential terms | none | n/a |
 | 8. Discount | terminal reward at the window's end, ≤ 100 steps: 0.99^100 = 0.37, median 15 steps 0.86. A fast regain is worth more than a slow one, as wanted | PASS |

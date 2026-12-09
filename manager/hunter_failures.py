@@ -41,6 +41,7 @@ def label_windows(d):
     """One (label, info) per window of a match trace; match_end windows are skipped."""
     w = np.asarray(d["windows"]).reshape(-1, 7)
     ot, ball, left = np.asarray(d["owned_team"]), np.asarray(d["ball"]), np.asarray(d["left"])
+    right = np.asarray(d["right"])
     mode, score = np.asarray(d["game_mode"]), np.asarray(d["score"])
     out = []
     for start, end, a, b, c, why, won_by in w:
@@ -68,7 +69,12 @@ def label_windows(d):
                 lab = ("won: hunter, loose ball or pass cut" if free >= LOOSE_STEPS
                        else "won: hunter, off the carrier")
         elif why == "foul":
-            lab = "foul: ours" if _next_team(ot, i1 + 1) == 1 else "foul: theirs"
+            # ours if they take the kick: the taker is the player nearest the ball at the
+            # whistle (manager/hunter_foul_check.py: 105 of 105; "next team on the ball": 0.33)
+            b = ball[i1, :2]
+            d_ours = np.hypot((left[i1, :, 0] - b[0]) * MX, (left[i1, :, 1] - b[1]) * MY).min()
+            d_theirs = np.hypot((right[i1, :, 0] - b[0]) * MX, (right[i1, :, 1] - b[1]) * MY).min()
+            lab = "foul: ours" if d_theirs < d_ours else "foul: theirs"
         elif why == "time":
             if bxy[-1, 0] < left[i1, slots, 0].min():
                 lab = "time: bypassed (ball behind all 3 hunters)"

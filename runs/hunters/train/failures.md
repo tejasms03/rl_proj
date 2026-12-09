@@ -8,8 +8,8 @@
 | won: hunter, loose ball or pass cut | 0.139 | 0.177 | 0.167 | 0.196 | 0.168 |
 | won: other outfield player | 0.201 | 0.216 | 0.221 | 0.186 | 0.205 |
 | won: our keeper | 0.011 | 0.011 | 0.018 | 0.004 | 0.011 |
-| foul: ours | 0.028 | 0.074 | 0.068 | 0.039 | 0.050 |
-| foul: theirs | 0.019 | 0.057 | 0.050 | 0.025 | 0.036 |
+| foul: ours | 0.025 | 0.011 | 0.011 | 0.018 | 0.017 |
+| foul: theirs | 0.022 | 0.120 | 0.107 | 0.046 | 0.070 |
 | time: bypassed (ball behind all 3 hunters) | 0.036 | 0.042 | 0.032 | 0.053 | 0.041 |
 | time: a hunter got close, not won | 0.058 | 0.011 | 0.014 | 0.046 | 0.034 |
 | time: no hunter got close | 0.003 | 0.007 | 0.000 | 0.000 | 0.002 |

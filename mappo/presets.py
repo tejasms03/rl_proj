@@ -531,7 +531,7 @@ HUNTER_POOLS = {"pool": "runs/pools/lost_ball_gegen_train.pkl",      # seeds 135
 def b_hunters() -> Config:
     """B (2026-12-08): residual counter-press hunters for gegenpress, trained on real lost balls.
     Engine baseline (runs/hunters/train, 40 matches, Linux): won back within 10 s 0.79, by a
-    hunter 0.57, foul of ours 0.05, not won in 10 s 0.08; in the windows not won a hunter gets
+    hunter 0.57, foul of ours 0.02, not won in 10 s 0.08; in the windows not won a hunter gets
     within 0.7 m of the ball (median), so the room is tackle timing and fouls, not reach.
     Episodes (outfield/env/moment.py, task "hunter"): one lost ball from the training pool (11 v 11,
     hard AI both sides, our side gegenpress, theirs one habit per match in rotation); our 3
