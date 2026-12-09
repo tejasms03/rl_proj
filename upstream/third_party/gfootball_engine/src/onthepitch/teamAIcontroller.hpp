@@ -125,6 +125,9 @@ class TeamAIController {
     // a listed player sprints to a spot beyond their last outfield defender, in his own lane.
     bool SetCounter(int player, float window_s);
     bool CounterTarget(Player *player, Vector3 &target);
+    Player *FirstPassOutlet(Player *carrier) const;
+    bool PreferFirstPassOutlet(Player *carrier, Player *mate) const;
+    bool OutletHardRule() const;
     void SetPressSlide(bool on) { pressSlide = on; }  // rl_project
     bool PressSlide() { return pressSlide; }  // rl_project: back line holds and shifts while pressing
     // Step out: if their carrier is in front of this player and within range_m, he engages
@@ -190,6 +193,9 @@ class TeamAIController {
     float highLineLength = 0.0f;    // rl_project: 0 = no cap
     bool pressSlide = true;
     std::map<Player *, float> counterWindow;   // rl_project: counter runners, window in s
+    Player *firstPassCarrier = nullptr;
+    Player *firstPassRunner = nullptr;
+    void StartFirstPassOutlet();
     unsigned long counterStart_ms = 0;          // rl_project: when we last won the ball
     bool counterStarted = false;
     int counterLastPoss = -1;                   // rl_project: 0 us, 1 them, -1 unknown    // rl_project: press chaser may commit to a slide   // rl_project: 0 = off; else lateral shift toward the carrier

@@ -1075,6 +1075,13 @@ void ElizaController::GetOnTheBallCommands(
           }
         }
 
+        if (!team->GetController()->OutletHardRule() &&
+            totalRating > passThreshold && mateRating.passRating > passMinimum &&
+            mateRating.passType == e_FunctionType_ShortPass &&
+            team->GetController()->PreferFirstPassOutlet(CastPlayer(), mateRating.player)) {
+          totalRating += 0.15f;
+        }
+
         if (totalRating > bestTotalRating && totalRating > passThreshold &&
             mateRating.passRating > passMinimum) {
           DO_VALIDATION;
@@ -1156,6 +1163,24 @@ void ElizaController::GetOnTheBallCommands(
       if (boxMate) {
         bestMateRating.player = boxMate;
         bestMateRating.passType = e_FunctionType_HighPass;
+      }
+    }
+  }
+
+  // rl_project (2026-12-08, outlet preference 2): hard rule after the filters. Within 2 s of a deep
+  // regain, the regain carrier plays a short pass to the designated outlet if he is ahead, within
+  // 24 m and the short pass is at least 50% safe by the engine's odds. GRF_OUTLET_LOG=1 prints
+  // OUTLET_PICK / OUTLET_SKIP to stderr so a smoke can prove the rule bites.
+  if (team->GetController()->OutletHardRule()) {
+    for (unsigned int i = 0; i < mates.size(); i++) {
+      if (mates[i] == CastPlayer() || !team->GetController()->PreferFirstPassOutlet(CastPlayer(), mates[i])) continue;
+      float odds = _GetPassingOdds(mates[i], e_FunctionType_ShortPass, opponentPlayerImages);
+      static bool outletLog = getenv("GRF_OUTLET_LOG") != 0;
+      if (outletLog) fprintf(stderr, "%s odds=%.2f engine_choice=%s\n", odds >= 0.5f ? "OUTLET_PICK" : "OUTLET_SKIP", odds,
+                             bestMateRating.player == mates[i] ? "outlet" : (bestMateRating.player ? "other" : "none"));
+      if (odds >= 0.5f) {
+        bestMateRating.player = mates[i];
+        bestMateRating.passType = e_FunctionType_ShortPass;
       }
     }
   }

@@ -18,6 +18,8 @@
 #include "teamAIcontroller.hpp"
 
 #include <cmath>
+#include <cstdlib>
+#include <cstring>
 
 #include "AIsupport/AIfunctions.hpp"
 
@@ -146,10 +148,14 @@ void TeamAIController::Process() {
       if (counterLastPoss == 1 && match->IsInPlay() && !match->IsInSetPiece()) {
         counterStart_ms = match->GetActualTime_ms();
         counterStarted = true;
+        StartFirstPassOutlet();
+      } else if (firstPassCarrier && team->GetDesignatedTeamPossessionPlayer() != firstPassCarrier) {
+        firstPassCarrier = nullptr;
       }
       counterLastPoss = 0;
     } else if (them && !us) {
       counterLastPoss = 1;
+      firstPassCarrier = nullptr;
     }
   }
 
@@ -1463,6 +1469,7 @@ bool TeamAIController::SetCounter(int player, float window_s) {
   DO_VALIDATION;
   if (player < 0) {
     counterWindow.clear();
+    firstPassCarrier = nullptr;
     counterStarted = false;
     counterLastPoss = -1;
     return true;
@@ -1485,9 +1492,71 @@ bool TeamAIController::SetCounter(int player, float window_s) {
     if (counterLastPoss == 0 && match->IsInPlay() && !match->IsInSetPiece()) {
       counterStart_ms = match->GetActualTime_ms();
       counterStarted = true;
+      StartFirstPassOutlet();
     }
   }
   return true;
+}
+
+namespace {
+
+enum class OutletMode { Off, Movement, Preference, Preference2 };
+
+OutletMode FirstPassOutletMode() {
+  static const OutletMode mode = [] {
+    const char *value = std::getenv("GRF_LOW_BLOCK_OUTLET");
+    if (value && std::strcmp(value, "movement") == 0) return OutletMode::Movement;
+    if (value && std::strcmp(value, "preference") == 0) return OutletMode::Preference;
+    if (value && std::strcmp(value, "preference2") == 0) return OutletMode::Preference2;
+    return OutletMode::Off;
+  }();
+  return mode;
+}
+
+}  // namespace
+
+void TeamAIController::StartFirstPassOutlet() {
+  firstPassCarrier = nullptr;
+  firstPassRunner = nullptr;
+  if (team->GetID() != 0 || FirstPassOutletMode() == OutletMode::Off) return;  // left team only
+  const float forward = -team->GetDynamicSide();
+  if (match->GetBall()->Predict(0).coords[0] * forward >= 0.0f) return;
+
+  firstPassCarrier = team->GetDesignatedTeamPossessionPlayer();
+  if (!firstPassCarrier) return;
+  float best = 1000000.0f;
+  // Use active-player order as a stable tie breaker.
+  std::vector<Player *> players;
+  team->GetActivePlayers(players);
+  for (Player *candidate : players) {
+    if (candidate == firstPassCarrier || counterWindow.find(candidate) == counterWindow.end()) continue;
+    const float distance = (candidate->GetPosition() - firstPassCarrier->GetPosition()).GetLength();
+    if (distance < best) {
+      best = distance;
+      firstPassRunner = candidate;
+    }
+  }
+}
+
+Player *TeamAIController::FirstPassOutlet(Player *carrier) const {
+  const unsigned long now = match->GetActualTime_ms();
+  if (!firstPassCarrier || carrier != firstPassCarrier ||
+      now < counterStart_ms || now - counterStart_ms >= 2000UL ||
+      !team->HasPossession() || !match->IsInPlay() || match->IsInSetPiece()) return nullptr;
+  return firstPassRunner;
+}
+
+// rl_project (2026-12-08, outlet preference 2): the first version added +0.15 only to a target
+// that had already passed passThreshold/passMinimum, so the outlet was never reached when those
+// floors dropped him (5 of 564 replays changed). Preference2 is a hard rule in elizacontroller.cpp.
+bool TeamAIController::OutletHardRule() const { return FirstPassOutletMode() == OutletMode::Preference2; }
+
+bool TeamAIController::PreferFirstPassOutlet(Player *carrier, Player *mate) const {
+  if (mate != FirstPassOutlet(carrier)) return false;
+  if (FirstPassOutletMode() != OutletMode::Preference && FirstPassOutletMode() != OutletMode::Preference2) return false;
+  const float forward = -team->GetDynamicSide();
+  const Vector3 delta = mate->GetPosition() - carrier->GetPosition();
+  return delta.coords[0] * forward > 0.0f && delta.GetLength() < 24.0f;
 }
 
 bool TeamAIController::CounterTarget(Player *player, Vector3 &target) {
@@ -1496,6 +1565,25 @@ bool TeamAIController::CounterTarget(Player *player, Vector3 &target) {
   if (it == counterWindow.end()) return false;
   if (!match->IsInPlay() || match->IsInSetPiece()) return false;
   if (!team->HasPossession()) return false;
+  Player *carrier = team->GetDesignatedTeamPossessionPlayer();
+  if (player == FirstPassOutlet(carrier)) {
+    const Vector3 from = carrier->GetPosition();
+    const float forward = -team->GetDynamicSide();
+    const float flank = player->GetPosition().coords[1] < from.coords[1] ? -1.0f : 1.0f;
+    const float y = clamp(from.coords[1] + flank * 8.0f, -pitchHalfH + 2.0f, pitchHalfH - 2.0f);
+    std::vector<Player *> opponents;
+    match->GetTeam(1 - team->GetID())->GetActivePlayers(opponents);
+    float lastDefender = -pitchHalfW;
+    for (Player *opponent : opponents) {
+      if (opponent->GetFormationEntry().role != e_PlayerRole_GK) {
+        lastDefender = std::max(lastDefender, opponent->GetPosition().coords[0] * forward);
+      }
+    }
+    const float onside = std::max(0.0f, std::max(lastDefender, match->GetBall()->Predict(0).coords[0] * forward));
+    const float x = std::min(from.coords[0] * forward + 10.0f, onside - 1.0f);
+    target = Vector3(x * forward, y, 0.0f);
+    return true;
+  }
   // rl_project (2026-12-08, counter v3): runs start only once we have held the ball 1 s (a
   // diagnosis of v2 found 6 of 21 trigger moments lost again within 1 s), then last window_s.
   const unsigned long hold_ms = 1000;
