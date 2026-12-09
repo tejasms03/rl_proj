@@ -8,9 +8,15 @@ Contract: `docs/policies/CONTRACT.md`.
 | Piece | Owner | Status |
 |---|---|---|
 | A: mid-match handover | Rolando | not started |
-| B: counter-press hunters | Rolando | not started |
+| B: counter-press hunters | Rodrigo | not started |
 | C: `Aggressive_MF` as low block's counter carrier | Rolando | not started |
-| D: set pieces, one fixed taker | Rodrigo | not started |
+| D: set pieces, one fixed taker | Rolando, after A and C | not started |
+
+Split (2026-12-08, Rolando's call; differs from the brief's suggestion in §2.0): Rodrigo takes B, the
+defending piece, in place of whole-player defender drills (D_box, D3a/D3b), which are paused. Until A
+exists he works on what doesn't need it: harvesting "just lost it" snapshots, the engine baseline and
+how its tackles fail, the hunter reward and its audit, and the residual "overrule" head in `mappo/`.
+Rolando does A first (B needs it), then C, then D; Rodrigo's `assist` stays the warm start for D3.
 
 ## Setup (phase 0, 2026-12-08)
 
