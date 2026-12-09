@@ -1,8 +1,7 @@
 # Manager v1 (style switcher): report
 
 **Verdict: manager v1 collapses to gegen.** Trained 100 updates (3000 matches), its greedy choice is
-gegen at every decision (1881 of 1881 on screen seeds 15800-15899, checkpoint 50; checkpoint 100 the
-same by the probe below), so it plays exactly always_gegen: manager − always_gegen points
+gegen at every decision (1881 of 1881 on screen seeds 15800-15899, at checkpoints 50 and 100), so it plays exactly always_gegen: manager − always_gegen points
 +0.00 ± 0.00 (n = 100 matches). Its style probabilities do not change with score, time, strength
 gap or opponent habit: it learned only the average ranking gegen > lowblock_cp > default. The
 counted test (15900-15999) was not run (plan: skip it when the policy collapses).
@@ -141,8 +140,9 @@ Check, manager − random_choice points with SE over seeds (mean of each seed's 
 | quick_counter | 20 | +0.00 ± 0.00  |
 | through_ball | 20 | +0.00 ± 0.00  |
 
-Checkpoint 100: `runs/manager_v1/eval_v1b_0100/summary.md` (running at the time of writing; the probe
-below shows its greedy choice is also gegen at all 1881 decisions, so it equals always_gegen).
+Checkpoint 100 (`runs/manager_v1/eval_v1b_0100/summary.md`, same seeds, n = 100): greedy = gegen at
+all 1881 decisions; every row identical to the table above, manager − always_gegen +0.00 ± 0.00 on
+every measure.
 
 ## 6. When it switches
 
