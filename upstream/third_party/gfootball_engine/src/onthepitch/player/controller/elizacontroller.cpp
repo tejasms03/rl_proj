@@ -476,6 +476,24 @@ void ElizaController::RequestCommand(PlayerCommandQueue &commandQueue) {
         inputDirection.Normalize(CastPlayer()->GetDirectionVec());
 
       } else if (oppTeamHasPossession &&
+                 team->GetController()->JockeyNow(CastPlayer(), opp)) {
+        DO_VALIDATION;
+        // rl_project (2026-12-09) jockey, the same rule as the human jockey
+        // (humancontroller.cpp): hold 2 m goal-side of the ball, close at a matching pace.
+        const Vector3 ballNow = match->GetBall()->Predict(0).Get2D();
+        const Vector3 ownGoal(team->GetDynamicSide() * pitchHalfW, 0, 0);
+        const Vector3 spot = ballNow + (ownGoal - ballNow).GetNormalized(0) * 2.0f;
+        const Vector3 toSpot = spot - CastPlayer()->GetPosition();
+        const float distance = toSpot.GetLength();
+        if (distance < 0.4f) {
+          inputDirection = (ballNow - CastPlayer()->GetPosition()).GetNormalized(CastPlayer()->GetDirectionVec());
+          inputVelocityFloat = idleVelocity;
+        } else {
+          inputDirection = toSpot.GetNormalized(CastPlayer()->GetDirectionVec());
+          inputVelocityFloat = distance > 6.0f ? sprintVelocity
+                               : distance > 2.0f ? walkVelocity : dribbleVelocity;
+        }
+      } else if (oppTeamHasPossession &&
                  (team->GetController()->PressRank(CastPlayer()) == 0 ||
                   team->GetController()->StepsOut(CastPlayer(), opp))) {
         DO_VALIDATION;
@@ -1181,6 +1199,44 @@ void ElizaController::GetOnTheBallCommands(
       if (odds >= 0.5f) {
         bestMateRating.player = mates[i];
         bestMateRating.passType = e_FunctionType_ShortPass;
+      }
+    }
+  }
+
+  // rl_project (2026-12-09) open goal: shoot first when nobody is between the ball and the goal.
+  if (team->GetController()->OpenGoalShot()) {
+    const float att = -team->GetDynamicSide();
+    const Vector3 me = CastPlayer()->GetPosition();
+    const Vector3 goal(pitchHalfW * att, 0, 0);
+    if ((goal - me).GetLength() < 30.0f && me.coords[0] * att > 0.0f) {
+      // triangle ball -> posts, widened 1 m (posts at y = +-3.66 m)
+      const Vector3 p1(pitchHalfW * att, 4.7f, 0), p2(pitchHalfW * att, -4.7f, 0);
+      auto sideOf = [](const Vector3 &a, const Vector3 &b, const Vector3 &c) {
+        return (a.coords[0] - c.coords[0]) * (b.coords[1] - c.coords[1]) -
+               (b.coords[0] - c.coords[0]) * (a.coords[1] - c.coords[1]);
+      };
+      std::vector<Player *> opps;
+      match->GetTeam(abs(team->GetID() - 1))->GetActivePlayers(opps);
+      bool open = true;
+      for (Player *o : opps) {
+        Vector3 q = o->GetPosition();
+        float d1 = sideOf(q, me, p1), d2 = sideOf(q, p1, p2), d3 = sideOf(q, p2, me);
+        bool neg = d1 < 0 || d2 < 0 || d3 < 0, pos = d1 > 0 || d2 > 0 || d3 > 0;
+        if (!(neg && pos)) { open = false; break; }
+      }
+      if (open) {
+        PlayerCommand command;
+        command.desiredFunctionType = e_FunctionType_Shot;
+        command.useDesiredMovement = false;
+        command.useDesiredLookAt = false;
+        command.desiredVelocityFloat = rawInputVelocityFloat;
+        command.touchInfo.desiredDirection =
+            (Vector3((pitchHalfW + 1.0f) * att, 0, 0) - (me + CastPlayer()->GetMovement() * 0.2f))
+                .GetNormalized(Vector3(att, 0, 0));
+        command.touchInfo.autoDirectionBias = 1.0f;
+        float goalDistN = NormalizedClamp((goal - me).GetLength(), 0.0f, 32.0f);
+        command.touchInfo.desiredPower = 0.6f + goalDistN * 0.4f;
+        commandQueue.push_back(command);
       }
     }
   }

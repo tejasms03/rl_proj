@@ -338,6 +338,11 @@ def main() -> None:
     parser.add_argument("--test", action="store_true", help="check controller buttons")
     parser.add_argument("--ai-style", default=None,
                         help="style the AI team plays (manager/style_registry.py, e.g. gegen2 = manager V2)")
+    parser.add_argument("--ai-jockey", default=None,
+                        help="AI team jockeys instead of diving in: 'keeper', 'defenders' (slots 1-10) or 'all' "
+                             "(needs engine_jockey1)")
+    parser.add_argument("--ai-open-goal", action="store_true",
+                        help="AI team shoots first at an open goal (needs engine_jockey1)")
     parser.add_argument("--difficulty", type=float, default=None,
                         help="AI difficulty for BOTH teams (scales every player's stats; tests use 0.95)")
     args = parser.parse_args()
@@ -387,12 +392,18 @@ def main() -> None:
     env.render()
     env.reset()
 
-    def apply_ai_style():
+    def apply_ai_style():  # also the AI team's jockey / open-goal switches
         # Styles are engine setters, not part of the saved state: set them after the render engine
         # exists, after every reset and after every replay (set_state), or they are silently lost.
         if args.ai_style:
             from manager.style_registry import apply_style
             apply_style(env, args.ai_style, side="right")
+        if args.ai_jockey:
+            slots = {"keeper": [0], "defenders": range(1, 11), "all": range(0, 11)}[args.ai_jockey]
+            for s in slots:
+                env.set_jockey("right", s, True)
+        if args.ai_open_goal:
+            env.set_open_goal_shot("right", True)
     apply_ai_style()
     if args.ai_style:
         print(f"AI team plays style {args.ai_style!r}"

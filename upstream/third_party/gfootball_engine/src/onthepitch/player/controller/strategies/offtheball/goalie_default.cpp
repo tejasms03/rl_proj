@@ -162,11 +162,19 @@ void GoalieDefaultStrategy::RequestInput(ElizaController *controller,
       bool applyRushOut = controller->GetTeam()->GetController()->GetEndApplyKeeperRush_ms() > controller->GetMatch()->GetActualTime_ms();
       if (applyRushOut) awayFromGoalBias = 1.0f;
 
-      float distance = std::max(ballToGoal.GetLength() - 0.5f, 0.0f); // keep distance from target, we don't want to overshoot
+      // rl_project (2026-12-09) jockey: a listed keeper stops 2 m short (upstream 0.5 m).
+      Player *keeper = static_cast<Player*>(controller->GetPlayer());
+      const bool jockey = controller->GetTeam()->GetController()->Jockeys(keeper) &&
+                          controller->GetFadingTeamPossessionAmount() < 1.0f;
+      float distance = std::max(ballToGoal.GetLength() - (jockey ? 2.0f : 0.5f), 0.0f); // keep distance from target, we don't want to overshoot
       awayFromGoalOffset_m = clamp(distance * awayFromGoalBias, awayFromGoalOffset_m, pitchHalfW); // when ball is farther away, goalie stays farther away from goal (to make runs when necessary)
 
       // offset from goal line
       targetPos = ballToGoal.GetVertex(1) + (ballToGoal.GetVertex(0) - ballToGoal.GetVertex(1)).GetNormalized(0) * awayFromGoalOffset_m;
+      if (jockey && awayFromGoalBias > 0.5f) {  // coming out: close at a matching pace
+        float toTarget = (targetPos - keeper->GetPosition()).GetLength();
+        maxVelocity = toTarget > 6.0f ? sprintVelocity : toTarget > 2.0f ? walkVelocity : dribbleVelocity;
+      }
       //SetGreenDebugPilon(targetPos);
 
 /* disabled: just rush to ball even if we probably can't make it there. this stuff doesn't work good enough (yet?)

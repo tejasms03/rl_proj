@@ -579,6 +579,21 @@ class FootballEnvCore(object):
     if not self._env.set_on_ball_style(left_team, int(player), self.ON_BALL_STYLES[style]):
       raise ValueError('Engine rejected on-ball style for player %r' % (player,))
 
+  def set_open_goal_shot(self, left_team, on=True):
+    """rl_project (2026-12-09): this team's AI carrier shoots first (before any pass) when the
+    goal is within 30 m and no opponent, keeper included, is between the ball and the goal mouth.
+    Not part of get_state/set_state."""
+    self._env.set_open_goal_shot(left_team, bool(on))
+
+  def set_jockey(self, left_team, player, on=True):
+    """rl_project (2026-12-09): player `player` (observation order; 0 = keeper) jockeys:
+    outfield, when our closest to their carrier in our half (within 12 m, no team-mate within
+    3 m of the carrier) he holds 2 m goal-side and slows as he closes instead of diving in;
+    keeper, coming out he stops 2 m short (not 0.5 m) and slows. player=-1 clears all.
+    Not part of get_state/set_state."""
+    if not self._env.set_jockey(left_team, int(player), bool(on)):
+      raise ValueError('Engine rejected jockey for player %r' % (player,))
+
   def set_step_out(self, left_team, player, range_m):
     """rl_project (2026-12-08): player `player` (observation order) engages their
     ball carrier straight when the carrier is in front of him and within range_m.

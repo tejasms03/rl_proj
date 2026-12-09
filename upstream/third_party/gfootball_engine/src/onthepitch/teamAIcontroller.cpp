@@ -1772,6 +1772,41 @@ int TeamAIController::PressRank(Player *player) {
   return -1;
 }
 
+bool TeamAIController::SetJockey(int player, bool on) {
+  DO_VALIDATION;
+  if (player < 0) {
+    jockeyOn.clear();
+    return true;
+  }
+  std::vector<Player *> ours;
+  ObservationOrder(team, ours);
+  if (player >= (int)ours.size()) return false;
+  if (on) {
+    jockeyOn[ours[player]] = true;
+  } else {
+    jockeyOn.erase(ours[player]);
+  }
+  return true;
+}
+
+bool TeamAIController::JockeyNow(Player *player, Player *carrier) {
+  if (jockeyOn.empty() || !carrier || !Jockeys(player)) return false;
+  if (!carrier->HasPossession()) return false;
+  // in our half only (our goal is at x = side * pitchHalfW)
+  if (carrier->GetPosition().coords[0] * team->GetDynamicSide() <= 0.0f) return false;
+  float myDist = (carrier->GetPosition() - player->GetPosition()).GetLength();
+  if (myDist > 12.0f) return false;
+  std::vector<Player *> mates;
+  team->GetActivePlayers(mates);
+  for (Player *m : mates) {
+    if (m == player || m->GetFormationEntry().role == e_PlayerRole_GK) continue;
+    float d = (carrier->GetPosition() - m->GetPosition()).GetLength();
+    if (d < myDist) return false;  // someone else is closer: he deals with it
+    if (d < 3.0f) return false;    // support has arrived: engage as normal
+  }
+  return true;
+}
+
 bool TeamAIController::StepsOut(Player *player, Player *carrier) {
   if (stepOutRange.empty() || !carrier) return false;
   auto it = stepOutRange.find(player);
