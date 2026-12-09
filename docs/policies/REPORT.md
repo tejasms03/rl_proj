@@ -9,7 +9,7 @@ Contract: `docs/policies/CONTRACT.md`.
 |---|---|---|
 | A: mid-match handover | Rolando | **PASS** (2026-12-08): inert, clean handback, control fails as it should; contract 4/4 |
 | B: counter-press hunters | Rodrigo | not started |
-| C: `Aggressive_MF` as low block's counter carrier | Rolando | not started |
+| C: `Aggressive_MF` as low block's counter carrier | Rolando | **FAIL** (2026-12-08, frozen, 40 matches): fewer final-third reaches (−0.083 ± 0.023), more balls lost (+0.139 ± 0.020). Low block keeps the AI carrier |
 | D: set pieces, one fixed taker | Rolando, after A and C | not started |
 
 Split (2026-12-08, Rolando's call; differs from the brief's suggestion in §2.0): Rodrigo takes B, the
@@ -67,6 +67,42 @@ pass again and the runner is still inert vs `engine_styles.play` (seed 14010, ge
 Note for B: with the AI hunting, gegenpress v dribbler already wins the ball back within 10 s
 in 0.80 of the counter-press windows (6 matches, `DeferAI` arm). Headroom is ~0.2.
 
+## Piece C: `Aggressive_MF` as low block's counter carrier (2026-12-08, macOS)
+
+Pass mark frozen before the counted run: `runs/carrier_test/PREREGISTERED.md` (+ `frozen.sha256`,
+commit 3843ff3). Harness: `manager/carrier_test.py`. Deep regain = we win the ball in open play in
+our half; each regain replayed twice from the same snapshot: `ai` (the AI keeps the carrier) vs `amf`
+(Aggressive_MF, greedy, ≤ 5 s, then the AI). Harness check: a `DeferAI` carrier reproduces `ai`
+exactly (6/6).
+
+**Counted run, seeds 14200-14239 (40 matches, 436 regains, habits rotated 8 each): FAIL 🔴**
+
+| measure, 10 s after the regain (want) | ai | amf | amf - ai (mean ± SE over matches, n) |
+|---|---|---|---|
+| final third reached (↑) | 0.186 | 0.106 | −0.083 ± 0.023 (40) 🔴 |
+| ball lost (↓) | 0.830 | 0.968 | +0.139 ± 0.020 (40) 🔴 |
+| our xG (↑) | 0.006 | 0.002 | −0.004 ± 0.002 (40) 🔴 |
+| carrier's spell (info) | 1.66 s | 1.33 s | −0.33 ± 0.06 s (40) |
+
+Worse against every habit (final third −0.01 to −0.13, lost +0.08 to +0.20 per regain). The
+screen (14100-14119, 20 matches, `runs/carrier_screen/summary.md`) said the same: −0.107 ± 0.031,
++0.109 ± 0.027.
+
+**Why it breaks (diagnosis, 111 regains, seeds 14100-14109):**
+- **The situation isn't its drill.** 85% of deep regains happen with an opponent within 2 m (median
+  0.9 m); even the AI loses it within 10 s in 90% of those. `ss_4v4_midfield` starts with the ball
+  at its feet and room to run.
+- **It doesn't play its drill behaviour in 11 v 11.** It walks on 61% of steps (sprints 18%), and
+  39% of its moves point backward; in the drill it sprint-dribbled to the final third in 4.4 s.
+- **It can't pass**: its ball head collapsed to "none" in training, so it loses the AI's way out of
+  pressure (a team-mate has the ball next: AI 12%, amf 5%) and is tackled instead (lost 62% vs 44%).
+
+**What it means:** low block keeps the AI carrier; per the plan, no training for C. But the AI itself
+loses the ball within 10 s after 83% of deep regains and reaches the final third after 19%: the
+counter's weak point is the first 1-2 s under pressure, not the run. A residual carrier policy trained
+on exactly these moments (snapshots from `carrier_test.harvest`, `defer` by default) has far more
+room than the hunters (~0.2); proposal for Tejas, not started.
+
 ## Seeds (proposal, brief §2.1)
 
 Rolando 14001–14999, Rodrigo 13001–13999. Never reuse a seed between a screen, training and a counted
@@ -79,8 +115,8 @@ run. Each use is written here before it is run.
 | A: runner inert check | Rolando | 14010 | macOS |
 | A: control check + periodic switching | Rolando | 14020-14025 | macOS |
 | A: slide check; window measures | Rolando | 14030; 14031 | macOS |
-| C: screen | Rolando | 14100-14149 | macOS |
-| C: counted run | Rolando | 14200-14299 | macOS |
+| C: screen (used 14100-14119; diagnosis 14100-14109) | Rolando | 14100-14149 | macOS |
+| C: counted run (used 14200-14239) | Rolando | 14200-14299 | macOS |
 
 ## Tables
 
