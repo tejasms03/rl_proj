@@ -1254,6 +1254,22 @@ void ElizaController::GetOnTheBallCommands(
   AI_GetBestDribbleMovement(match, player, _mentalImage,
                             rawInputDirection, rawInputVelocityFloat,
                             team->GetTeamData()->GetTactics());
+
+  // rl_project (2026-12-08, crosser v4): v3's cross rule needs the carrier wide in the final third,
+  // and he rarely got there (crosses attempted +0.75 +- 0.49, runs/habit_check/cross_attempts.md).
+  // A crosser carrying the ball in the attacking half and not yet wide (|y| < 18 m) steers toward his
+  // near touchline while moving forward. RL_CROSS_V4=0 turns it off. Only on-ball style 6 is affected.
+  if (team->GetController()->GetOnBallStyle(CastPlayer()) == 6 && rawInputVelocityFloat > 0.0f) {
+    static int v4 = getenv("RL_CROSS_V4") ? atoi(getenv("RL_CROSS_V4")) : 1;
+    float att = -team->GetDynamicSide();
+    Vector3 me = CastPlayer()->GetPosition();
+    if (v4 && me.coords[0] * att > 0.0f && std::fabs(me.coords[1]) < 18.0f) {
+      float side = me.coords[1] >= 0.0f ? 1.0f : -1.0f;
+      Vector3 wing(me.coords[0] + att * 6.0f, side * (pitchHalfH - 8.0f), 0.0f);
+      Vector3 dir = (wing - me).GetNormalized(Vector3(att, 0, 0));
+      rawInputDirection = (rawInputDirection * 0.4f + dir * 0.6f).GetNormalized(dir);
+    }
+  }
 }
 
 float HabitWeight(int habit, float dflt) {  // rl_project: RL_HABIT_W<n> overrides, read once

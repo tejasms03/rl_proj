@@ -4,7 +4,7 @@ third (|y| > 14 m, x > 73.8 m in their frame) whose next touch by ANY player, or
 box (x > 92.3 m, |y| < 20 m), within 4 s.
 
     PYTHONPATH=upstream:. python -m manager.cross_measure
-Writes runs/habit_check/cross_attempts.md; exit code 0 if crosser3 moves > 2 SE vs none, else 3.
+Writes runs/habit_check/cross_attempts.md; exit code 0 if crosser4 moves > 2 SE vs none, else 3.
 """
 from __future__ import annotations
 
@@ -41,7 +41,7 @@ def crosses_attempted(d, side=1):
 def main():
     root = Path("runs/habit_check/npz")
     per = {}
-    for arm in ("none", "crosser", "crosser2", "crosser3"):
+    for arm in ("none", "crosser", "crosser2", "crosser3", "crosser4"):
         for f in glob.glob(str(root / f"m_{arm}_*.npz")):
             seed = int(f.rsplit("_", 1)[1].split(".")[0])
             per.setdefault(seed, {})[arm] = crosses_attempted(dict(np.load(f)))
@@ -49,13 +49,13 @@ def main():
     base = [v["none"] for v in per.values() if "none" in v]
     L.append(f"- none: {np.mean(base):.2f} per match (n={len(base)})")
     ok = False
-    for arm in ("crosser", "crosser2", "crosser3"):
+    for arm in ("crosser", "crosser2", "crosser3", "crosser4"):
         if not any(arm in v for v in per.values()):
             continue
         d = np.array([v[arm] - v["none"] for v in per.values() if arm in v and "none" in v], float)
         m, se = d.mean(), d.std(ddof=1) / np.sqrt(len(d))
         flag = m > 2 * se
-        if arm == "crosser3":
+        if arm == "crosser4":
             ok = flag
         L.append(f"- {arm} - none: {m:+.2f} ± {se:.2f} (n={len(d)}) -> {'🟢 signature' if flag else '🔴 no signature'}")
     Path("runs/habit_check/cross_attempts.md").write_text("\n".join(L) + "\n")
