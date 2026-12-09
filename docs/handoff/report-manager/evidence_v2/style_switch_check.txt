@@ -1,0 +1,16 @@
+KICK-OFF gegen: PASS identical
+KICK-OFF lowblock: PASS identical
+SWITCH default -> gegen: PASS identical
+SWITCH default -> lowblock: PASS identical
+SWITCH default -> lowblock_cp: PASS identical
+SWITCH gegen -> default: PASS identical
+SWITCH gegen -> lowblock: PASS identical
+SWITCH gegen -> lowblock_cp: PASS identical
+SWITCH lowblock -> default: PASS identical
+SWITCH lowblock -> gegen: PASS identical
+SWITCH lowblock -> lowblock_cp: PASS identical
+SWITCH lowblock_cp -> default: PASS identical
+SWITCH lowblock_cp -> gegen: PASS identical
+SWITCH lowblock_cp -> lowblock: PASS identical
+CONTROL gegen -> lowblock without clearing: PASS (differs, the check can see leftovers)
+ALL PASS
