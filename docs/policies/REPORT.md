@@ -10,7 +10,7 @@ Contract: `docs/policies/CONTRACT.md`.
 | A: mid-match handover | Rolando | **PASS** (2026-12-08): inert, clean handback, control fails as it should; contract 4/4 |
 | B: counter-press hunters | Rodrigo | not started |
 | C: `Aggressive_MF` as low block's counter carrier | Rolando | **FAIL** (2026-12-08, frozen, 40 matches): fewer final-third reaches (−0.083 ± 0.023), more balls lost (+0.139 ± 0.020). Low block keeps the AI carrier |
-| D: set pieces, one fixed taker | Rolando, after A and C | not started |
+| D: set pieces, one fixed taker | Rolando | D1 done: the engine gets 0.000 xG from our free kicks in their half (stop rule as written says skip D3-D4); a shot from the spot is worth ~0.30 xG per match by the table: decision pending |
 
 Split (2026-12-08, Rolando's call; differs from the brief's suggestion in §2.0): Rodrigo takes B, the
 defending piece, in place of whole-player defender drills (D_box, D3a/D3b), which are paused. Until A
@@ -103,6 +103,32 @@ counter's weak point is the first 1-2 s under pressure, not the run. A residual 
 on exactly these moments (snapshots from `carrier_test.harvest`, `defer` by default) has far more
 room than the hunters (~0.2); proposal for Tejas, not started.
 
+## Piece D1: our set pieces now (2026-12-08, macOS)
+
+`manager/set_piece_measure.py`, seeds 14300-14339, each with our side default, gegen and lowblock
+(120 matches), theirs one habit per seed in rotation; nothing handed over. Full table:
+`runs/set_piece_measure/summary.md`.
+
+| ours, per match (all styles, n 120) | count | our xG within 10 s | their xG within 10 s |
+|---|---|---|---|
+| free kick in their half | 1.56 ± 0.12 | **0.000 ± 0.000** | 0.013 ± 0.006 |
+| free kick in our half | 0.59 ± 0.08 | 0.018 ± 0.008 | 0.004 ± 0.004 |
+| corner | 0.08 ± 0.03 | 0.012 ± 0.006 | 0 |
+| penalty | 0.02 ± 0.01 | 0 | 0.005 ± 0.004 |
+
+By style, free kicks in their half per match: gegen 2.25, default 1.48, lowblock 0.95.
+
+- **Stop rule (plan step 20) as written: our xG from free kicks in their half 0.000 < 0.05 → skip D3-D4.**
+- **But it measures what the engine wastes, not what there is to win.** 187 free kicks in their half,
+  median 31 m from goal, 46% within 30 m; not one shot within 10 s. 164 of 187 followed our own
+  possession (we were fouled). The engine restarts within 0.5 s and plays it back: the ball never
+  gets further forward than the spot, and we have it only 28% of the next 10 s.
+- **What a shot from the spot would be worth, by the project xG table:** 0.297 ± 0.025 xG per match
+  (median 0.165 per free kick; table: 0.27 at 25 m, 0.16 at 30 m straight on). An upper estimate:
+  the table comes from open-play shots, and a dead ball may differ (keeper set, defenders placed).
+  Still large next to the style effects (gegen vs default: xG against −0.38).
+- Corners (0.08 per match) and penalties (0.02) are too rare to be worth a policy (D4, D5).
+
 ## Seeds (proposal, brief §2.1)
 
 Rolando 14001–14999, Rodrigo 13001–13999. Never reuse a seed between a screen, training and a counted
@@ -117,6 +143,7 @@ run. Each use is written here before it is run.
 | A: slide check; window measures | Rolando | 14030; 14031 | macOS |
 | C: screen (used 14100-14119; diagnosis 14100-14109) | Rolando | 14100-14149 | macOS |
 | C: counted run (used 14200-14239) | Rolando | 14200-14299 | macOS |
+| D1: measurement | Rolando | 14300-14339 | macOS |
 
 ## Tables
 
