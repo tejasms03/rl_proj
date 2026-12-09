@@ -5,6 +5,40 @@ no gap. First: `tail -20 ops/local/night_guard.log`, then §6 "Running now", the
 Older lever-by-lever detail (overlap, roles, offset, sweeper, build-up) is in git history of this file
 (commit cd03379 and earlier) and `docs/levers/board.json`.
 
+## 0. HARD RULES: read before anything. Any break = stop and tell Tejas. These override every other file.
+
+Written 2026-12-08 after an agent broke rules 1, 2 and 4 by following an older, conflicting file.
+
+1. **Never write anything under `~/projects/rl_ppo`.** No edits, no new files, no builds, no runs
+   from there, no git commands that change it. Read-only at most.
+2. **Never edit `docs/DECISIONS.md` in any checkout**, whatever another AGENTS.md says. Put decisions
+   in your report to Tejas and in your own hand-off folder; he records what he approves.
+3. **If two instructions conflict, stop and ask Tejas.** Do not pick one. (`rl_project/AGENTS.md`
+   asked for DECISIONS rows; this file forbids them: that is exactly such a conflict.)
+4. **Every match at low priority, checked.** Start jobs with `nice -n 19`. If the output shows
+   `setpriority: Operation not permitted` (or any nice error), stop the job at once and tell Tejas.
+   Total GRF jobs across all sessions ≤ 6: run `pgrep -fl "gfootball|manager\.|mappo\."` first.
+5. **Never kill or stop a job you did not start.** Never stop your own without telling him.
+6. **Nothing you will cite lives only in `/tmp` or a scratch folder.** Engines: pin under
+   `~/projects/rl_marking/ops/local/engine_<name>/` (folder of symlinks + copied library). Data and
+   scripts: under your hand-off folder. Copy before you report.
+7. **Before any screen, prove the change bites.** Smoke 1-2 matches and show, from a log or a count,
+   that the change alters the engine's decision in a real share of cases. A bonus added after the
+   engine's filters (`tacticalImprovementThreshold`, `passThreshold`, `passMinimum` in
+   `elizacontroller.cpp`) never reaches the players those filters drop: this broke crosser v1/v2
+   and an agent's "pass preference" (5 of 564 replays changed). A change that does not bite is not a
+   test of the idea; say so instead of reporting a result.
+8. **Name one primary measure before a screen.** Others are secondary. With many measures, one
+   result past 2 SE can be luck: say how many comparisons were made.
+9. **Commits:** only when Tejas asks; branch `attack-run` (or your own branch); never Co-Authored-By
+   or "Generated with" lines; never on a teammate's branch.
+10. **Pass marks:** written, agreed by Tejas, dated, sha256-frozen and committed before any counted
+    match. Screens use spare seeds, say "screen", and are never counted.
+11. **Report format (strict):** verdict first; plain football words; tables with "(want ↑/↓)" in the
+    header and 🟢/🔴 beyond 2 SE, ↗🟢?/↘🔴? leaning, ⚪ within 0.5 SE; mean ± SE over matches with n;
+    every number names its file; guesses labelled "hypothesis"; never "no effect": say where the
+    move breaks and why. Live "N of M done" counts for every run.
+
 ## 1. Rules from Tejas (hard)
 
 - **Never touch, build in, pip-install into or run from `~/projects/rl_ppo`** (main checkout, another

@@ -1,5 +1,10 @@
 # Agent instructions (Codex and others)
 
+**Before anything: `docs/HANDOVER.md` §0, the 11 hard rules. They override every other file,
+including `~/projects/rl_project/AGENTS.md`. If two instructions conflict, stop and ask Tejas.**
+Never write under `~/projects/rl_ppo`; never edit `docs/DECISIONS.md`; every job `nice -n 19`
+(stop if nice errors); nothing you cite only in `/tmp`; prove a change bites before screening it.
+
 Read, in this order, before doing anything:
 1. `docs/HANDOVER.md`: current state, rules from Tejas, what is running, next steps.
 2. `CLAUDE.md`: shared project standards (difficulty both sides, PYTHONPATH, paired seeds,
