@@ -25,7 +25,8 @@ from manager.v1.train import COMBOS
 
 ARMS = ("manager", "always_default", "always_gegen", "always_lowblock_cp", "random_choice")
 FIXED = {"always_default": "default", "always_gegen": "gegen", "always_lowblock_cp": "lowblock_cp",
-         "random_choice": "random"}
+         "random_choice": "random", "rule_ahead60": "rule_ahead60", "rule_ahead": "rule_ahead"}
+EXTRA = ("rule_ahead60", "rule_ahead")     # not in the default arm list
 
 
 def _job(j):
@@ -131,7 +132,7 @@ def summarise(out: Path) -> str:
     by = {}
     for r in rows:
         by.setdefault((r["seed"], r["theirs"], r["gap"]), {})[r["arm"]] = r
-    arms = [x for x in ARMS + ("control_shuffled",) if any(x in v for v in by.values())]
+    arms = [x for x in ARMS + EXTRA + ("control_shuffled",) if any(x in v for v in by.values())]
     L = [f"# Manager v1 evaluation ({out}; paired by (seed, habit, gap), mean ± SE over matches)", ""]
     L += ["## Per arm (mean ± SE, n = matches)", "",
           "| arm | n | " + " | ".join(f"{k} (want {'↑' if u else '↓'})" for k, u in MEASURES) + " |",
@@ -143,7 +144,7 @@ def summarise(out: Path) -> str:
             m, se, n = ms([val(r, k) for r in rs])
             cells.append(f"{m:.2f} ± {se:.2f}")
         L.append(f"| {arm} | {len(rs)} | " + " | ".join(cells) + " |")
-    for ref in ("manager", "control_shuffled"):
+    for ref in ("manager", "control_shuffled") + EXTRA:
         if ref not in arms:
             continue
         L += ["", f"## {ref} − each arm (paired)", "",
@@ -211,7 +212,7 @@ def main():
     p.add_argument("--out", required=True)
     p.add_argument("--summary-only", action="store_true")
     p.add_argument("--all-combos", action="store_true", help="every seed plays all 15 habit x gap combos")
-    p.add_argument("--arms", nargs="+", default=list(ARMS), choices=list(ARMS))
+    p.add_argument("--arms", nargs="+", default=list(ARMS), choices=list(ARMS) + list(EXTRA))
     a = p.parse_args()
     assert a.jobs <= 6
     lo, hi = a.seeds

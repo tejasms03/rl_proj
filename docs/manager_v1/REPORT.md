@@ -176,11 +176,33 @@ or when weaker, where the screens say it should be.
 - Not the cause: leftover settings (P0 PASS), difficulty (order PASS), triggers (all 9 fire),
   leakage (none: the policy uses no situation at all).
 
+## 7b. Screen: does any switching beat always gegen? (2026-12-09, `runs/manager_v1/screen_rules/summary.md`)
+
+Two hand rules, score and time only: gegen, and low block + counter-press when ahead after 60 min
+(`rule_ahead60`) or whenever ahead (`rule_ahead`). Screen seeds 15800-15899 (one habit × gap per seed),
+paired with always_gegen replayed in the same run. Primary measure named before the run: points.
+
+| rule − always_gegen (n = 100 matches) | points (want ↑) | goals against (want ↓) | net xG (want ↑) |
+|---|---|---|---|
+| rule_ahead60 | +0.04 ± 0.03 ↗🟢? | +0.00 ± 0.02 ⚪ | −0.07 ± 0.04 ↘🔴? |
+| rule_ahead | +0.04 ± 0.05 ↗🟢? | −0.02 ± 0.06 ⚪ | −0.19 ± 0.06 🔴 |
+
+By gap (points, secondary; 6 groups): weaker +0.11 ± 0.08 (rule_ahead60) and +0.17 ± 0.12
+(rule_ahead), n = 35 each; equal +0.00 both; stronger +0.00 and −0.07 ± 0.07.
+
+**Where it breaks:** the rules switch to low block in 52-54 of 100 matches, but the result changes in
+only 2 (rule_ahead60) or 5 (rule_ahead) of them: gegen already holds almost every lead. Low block when
+ahead does not concede less (goals against ±0.02) and scores less (net xG down). So the most a
+score-state switch is worth here is about +0.04 points per match, mostly when weaker. That is about a
+third of the oracle estimate (+0.13) and far below what 3000 training matches can detect from
+full-time points (§7), which fits the collapse to gegen.
+Hypothesis: the habit-based gains in the screens (low block vs long balls / short passing) need the
+manager to read the opponent; the score-state gains, the easiest to read, are close to zero.
+
 ## 8. What is next (proposals, Tejas's call)
 
-1. **A hand rule as an arm** (gegen; lowblock_cp when ahead after 60 min, or when ahead and weaker):
-   does any switching beat always_gegen at all? ~20 min on 15800-15899. If not, v1's style set has
-   nothing for a manager to exploit at this level, whatever the learner.
+1. Done (§7b): score-state switching is worth about +0.04 points per match at most; a retrain can
+   only gain from reading the opponent's habit (oracle ≈ +0.13 at equal strength).
 2. **Denser reward:** per-window xG for − against + goals (as `manager/ai_env.py`), points kept as the
    test measure; retrain (~2 h for 3000 matches).
 3. Longer training alone: unlikely to help if the hypothesis in §7 holds.

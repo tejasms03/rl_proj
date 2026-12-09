@@ -14,6 +14,9 @@ import numpy as np
 from manager.v1.env import CHOICES, OBS_SIZE, ManagerEnv
 
 N = len(CHOICES)
+# Hand-rule arms (screen 2026-12-09): gegen, low block + counter-press when the rule says protect.
+RULES = {"rule_ahead60": lambda gd, step: gd > 0 and step >= 2000,
+         "rule_ahead": lambda gd, step: gd > 0}
 
 
 def forward(weights, x):
@@ -49,6 +52,9 @@ def play_match(job: dict) -> dict:
             ents.append(float(-(p * np.log(p + 1e-12)).sum()))
         elif arm == "random":
             a = int(rng.integers(N))
+        elif arm in RULES:          # hand rules: score and time only (what a coach sees)
+            gf, ga = env.score
+            a = CHOICES.index("lowblock_cp" if RULES[arm](gf - ga, env.steps) else "gegen")
         else:
             a = CHOICES.index(arm)
         s = env.score
