@@ -336,6 +336,18 @@ def main() -> None:
     parser.add_argument("--watch", action="store_true",
                         help="spectator mode: the AI plays both teams, even with a controller connected")
     parser.add_argument("--test", action="store_true", help="check controller buttons")
+    parser.add_argument("--ai-style", default=None,
+                        help="style the AI team plays (manager/style_registry.py, e.g. gegen2 = manager V2)")
+    parser.add_argument("--ai-jockey", default=None,
+                        help="AI team jockeys instead of diving in: 'keeper', 'defenders' (slots 1-10) or 'all' "
+                             "(needs engine_jockey1)")
+    parser.add_argument("--record", action="store_true",
+                        help="save every frame (ball, both teams, owner, game mode, score) to logs/match_<time>.npz "
+                             "and switch on the engine's offside log (OFFSIDE lines on stderr)")
+    parser.add_argument("--ai-open-goal", action="store_true",
+                        help="AI team shoots first at an open goal (needs engine_jockey1)")
+    parser.add_argument("--difficulty", type=float, default=None,
+                        help="AI difficulty for BOTH teams (scales every player's stats; tests use 0.95)")
     args = parser.parse_args()
     if args.test:
         test_controller()
@@ -377,9 +389,30 @@ def main() -> None:
     if not args.upstream:
         values.update(V1, pitch_condition=args.pitch, pass_power_assist=args.power_assist,
                       kick_windup_speed=args.windup)
+    if args.difficulty is not None:
+        values["left_team_difficulty"] = values["right_team_difficulty"] = args.difficulty
+    if args.record:
+        os.environ["GRF_LOG_OFFSIDE"] = "1"   # read by the engine at every offside call
     env = football_env.FootballEnv(gconfig.Config(values))
     env.render()
     env.reset()
+
+    def apply_ai_style():  # also the AI team's jockey / open-goal switches
+        # Styles are engine setters, not part of the saved state: set them after the render engine
+        # exists, after every reset and after every replay (set_state), or they are silently lost.
+        if args.ai_style:
+            from manager.style_registry import apply_style
+            apply_style(env, args.ai_style, side="right")
+        if args.ai_jockey:
+            slots = {"keeper": [0], "defenders": range(1, 11), "all": range(0, 11)}[args.ai_jockey]
+            for s in slots:
+                env.set_jockey("right", s, True)
+        if args.ai_open_goal:
+            env.set_open_goal_shot("right", True)
+    apply_ai_style()
+    if args.ai_style:
+        print(f"AI team plays style {args.ai_style!r}"
+              + (f", difficulty {args.difficulty} both teams" if args.difficulty is not None else ""), flush=True)
     # GRF's real_time mode only adjusts how many frames it draws and never
     # waits, so on a fast Mac the game runs faster than real time. Pace it:
     # each step is physics_steps_per_frame ticks of 10 ms game time.
@@ -392,6 +425,9 @@ def main() -> None:
     pause = Pause(env)
     goal_replay_at = None  # step at which to start a pending goal replay
     score = None
+    rec = {k: [] for k in ("ball", "left", "right", "owned_team", "owned_player", "game_mode", "score")} if args.record else None
+    rec_path = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "logs",
+                            time.strftime("match_%Y%m%d_%H%M%S.npz"))
     next_step = time.perf_counter()
     try:
         while True:
@@ -400,6 +436,13 @@ def main() -> None:
             if replays:
                 replays.before_step()
             observation, _, done, _ = env.step([])
+            if rec is not None:   # one frame per live step (replays step the env inside Replays.play, not here)
+                rec["ball"].append(observation["ball"]); rec["left"].append(observation["left_team"])
+                rec["right"].append(observation["right_team"]); rec["owned_team"].append(observation["ball_owned_team"])
+                rec["owned_player"].append(observation["ball_owned_player"])
+                rec["game_mode"].append(observation["game_mode"]); rec["score"].append(observation["score"])
+                if len(rec["ball"]) % 500 == 0:
+                    np.savez_compressed(rec_path, **{k: np.asarray(v) for k, v in rec.items()})
             if kick_log.file:
                 kick_log.after_step(observation)
             if replays:
@@ -410,13 +453,16 @@ def main() -> None:
                 score = new_score
                 if goal_replay_at is not None and replays.t >= goal_replay_at:
                     replays.play(end_t=goal_replay_at - 50, label="GOAL REPLAY")
+                    apply_ai_style()
                     goal_replay_at = None
                     next_step = time.perf_counter()
                 elif replays.share_pressed():
                     replays.play()
+                    apply_ai_style()
                     next_step = time.perf_counter()
             if done:
                 env.reset()
+                apply_ai_style()
                 score, goal_replay_at = None, None
             next_step += step_seconds
             delay = next_step - time.perf_counter()
@@ -427,6 +473,9 @@ def main() -> None:
     except KeyboardInterrupt:
         pass
     finally:
+        if rec is not None and rec["ball"]:
+            np.savez_compressed(rec_path, **{k: np.asarray(v) for k, v in rec.items()})
+            print(f"recorded {len(rec['ball'])} frames to {rec_path}", flush=True)
         env.close()
 
 

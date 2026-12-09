@@ -284,6 +284,14 @@ class FootballEnv(gym.Env):
     """rl_project (2026-12-08): FootballEnvCore.set_on_ball_style, side 'left' or 'right'."""
     self._env.set_on_ball_style(side == 'left', player, style)
 
+  def set_open_goal_shot(self, side, on=True):
+    """rl_project (2026-12-09): FootballEnvCore.set_open_goal_shot, side 'left' or 'right'."""
+    self._env.set_open_goal_shot(side == 'left', on)
+
+  def set_jockey(self, side, player, on=True):
+    """rl_project (2026-12-09): FootballEnvCore.set_jockey, side 'left' or 'right'."""
+    self._env.set_jockey(side == 'left', player, on)
+
   def set_step_out(self, side, player, range_m):
     """rl_project (2026-12-08): FootballEnvCore.set_step_out, side 'left' or 'right'."""
     self._env.set_step_out(side == 'left', player, range_m)

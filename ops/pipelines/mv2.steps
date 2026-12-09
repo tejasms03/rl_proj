@@ -1,0 +1,4 @@
+train v2a (updates) | /Users/tejas_sriganesh/projects/rl_mv2/runs/manager_v2/v2a/log.jsonl | 100
+eval checkpoint 100 (4 arms x 100) | /Users/tejas_sriganesh/projects/rl_mv2/runs/manager_v2/eval_v2a_0100/matches.jsonl | 400
+hand-rule go/no-go (720 pairs) | /Users/tejas_sriganesh/projects/rl_mv2/runs/manager_v2/hand_check/matches.jsonl | 1440
+pushed | log:pushed | 1

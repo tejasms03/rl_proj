@@ -1,0 +1,95 @@
+"""One place that defines each playstyle as engine setter calls (2026-12-08). Owned by Tejas's side;
+the manager imports it and never edits it. Interface (pinned, see docs/handoff/manager-v1/brief.md §2):
+
+    from manager.style_registry import STYLES, apply_style, clear_style
+    apply_style(core, "gegen")   # core = OutfieldEnv(...)._env.unwrapped, after reset()
+    clear_style(core)            # every setter back to the engine default (no style)
+
+apply_style always clears first, so switching mid-match leaves nothing of the previous style behind
+(checked by manager/style_switch_check.py). Setters are not part of get_state/set_state: after a
+set_state, call apply_style again.
+Each style reproduces the setters used by the frozen tests and screens:
+  gegen       = manager/gegenpress_test.py / low_block_test._run (UP + high line + press + cover + no slide)
+  lowblock    = manager/low_block_test.py (DEEP + marking 2->9 + counter runs + 15 m offsets on 8-10)
+  lowblock_cp = manager/lb_counterpress_screen.py (lowblock + 4 s counter-press, push 0)
+  gegen2      = gegen + second balls (slot 6 10 m deeper, 5 and 7 5 m deeper without the ball);
+                runs/second_ball_screen: xG against -0.15 +- 0.04 (n=240), points never 🔴 (2026-12-09)
+  gegen2_keep = gegen2 + every outfield player on-ball "short_passer" (keep the ball; for when ahead)
+  gegen2_chase= gegen2 + on-ball "through_ball" on 1-10 + full-backs 10 m higher in attack (for when behind)
+  gegen2_last = gegen2 + "last man": the other centre-back (slot 4) 10 m deeper without the ball, to stay goal-side
+                for second balls after a block (Tejas's rebound goals, 2026-12-09). Play-test only, untested.
+  lb_trap     = lowblock + the front three press only in their third (set_press(3, 75, 0)); screen
+                runs/v2prep_screen part C decides whether it replaces lowblock_cp in manager v2
+"""
+from __future__ import annotations
+
+UP = {"position_defense_ownhalf_factor": 0.30, "position_offense_ownhalf_factor": 0.35}
+DEEP = {"position_defense_ownhalf_factor": 0.95, "position_defense_depth_factor": 0.45}
+STYLES = ("default", "gegen", "lowblock", "lowblock_cp", "gegen2", "lb_trap", "gegen2_keep", "gegen2_chase", "gegen2_last")
+
+
+def clear_style(core, side: str = "left") -> None:
+    core.set_team_tactics(side, {})
+    core.set_high_line(side, 0.0)
+    core.set_press(side, 0)
+    core.set_press_cover(side, 0.0)
+    core.set_press_slide(side, True)
+    core.set_press_window(side, 0.0)
+    core.clear_marking(side)
+    core.set_counter(side, -1, 0.0)
+    core.set_step_out(side, -1, 0.0)
+    core.set_runner(side, -1)
+    for s in range(1, 11):
+        core.set_position_offset(side, s, (0.0, 0.0), (0.0, 0.0))
+        core.set_on_ball_style(side, s, "none")   # 2026-12-09: styles may now set our on-ball styles
+    core.set_mindset(side, -1, 0.0)
+
+
+def _lowblock(core, side):
+    core.set_team_tactics(side, DEEP)
+    core.set_marking(side, 2, 9)
+    for s in (8, 9, 10):
+        core.set_counter(side, s, 4.0)
+        core.set_position_offset(side, s, defend=(15.0, 0.0))
+
+
+def apply_style(core, name: str, side: str = "left", clear: bool = True) -> None:
+    if name not in STYLES:
+        raise ValueError(f"unknown style {name!r}; known: {STYLES}")
+    if clear:
+        clear_style(core, side)
+    if name == "gegen":
+        core.set_team_tactics(side, UP)
+        core.set_high_line(side, 65.0, 0.25, 22.0)
+        core.set_press(side, 3, 50.0, 10.0)
+        core.set_press_cover(side, 0.3)
+        core.set_press_slide(side, False)
+    elif name == "gegen2":
+        apply_style(core, "gegen", side)
+        core.set_position_offset(side, 6, defend=(-10.0, 0.0))
+        for s in (5, 7):
+            core.set_position_offset(side, s, defend=(-5.0, 0.0))
+    elif name == "gegen2_last":
+        apply_style(core, "gegen2", side)
+        core.set_position_offset(side, 4, defend=(-10.0, 0.0))
+    elif name in ("gegen2_keep", "gegen2_chase"):
+        apply_style(core, "gegen2", side)
+        for s in range(1, 11):
+            core.set_on_ball_style(side, s, "short_passer" if name == "gegen2_keep" else "through_ball")
+        if name == "gegen2_chase":
+            for s in (1, 4):
+                core.set_position_offset(side, s, attack=(10.0, 0.0), defend=(0.0, 0.0))
+    elif name == "lb_trap":
+        _lowblock(core, side)
+        core.set_press(side, 3, 75.0, 0.0)
+        core.set_press_window(side, 0.0)
+        core.set_press_cover(side, 0.3)
+        core.set_press_slide(side, False)
+    elif name == "lowblock":
+        _lowblock(core, side)
+    elif name == "lowblock_cp":
+        _lowblock(core, side)
+        core.set_press(side, 3, 50.0, 0.0)
+        core.set_press_window(side, 4.0)
+        core.set_press_cover(side, 0.3)
+        core.set_press_slide(side, False)

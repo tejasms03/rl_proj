@@ -198,6 +198,17 @@ class GameEnv_Python : public GameEnv {
         ->SetCounter(player, window_s);
   }
 
+  void set_open_goal_shot_python(bool left_team, bool on) {
+    ContextHolder c(this);
+    GetGameTask()->GetMatch()->GetTeam(left_team ? 0 : 1)->GetController()->SetOpenGoalShot(on);
+  }
+
+  bool set_jockey_python(bool left_team, int player, bool on) {
+    ContextHolder c(this);
+    return GetGameTask()->GetMatch()->GetTeam(left_team ? 0 : 1)->GetController()
+        ->SetJockey(player, on);
+  }
+
   bool set_step_out_python(bool left_team, int player, float range_m) {
     ContextHolder c(this);
     return GetGameTask()->GetMatch()->GetTeam(left_team ? 0 : 1)->GetController()
@@ -308,6 +319,8 @@ BOOST_PYTHON_MODULE(_gameplayfootball) {
       .def("set_press", &GameEnv_Python::set_press_python)
       .def("set_on_ball_style", &GameEnv_Python::set_on_ball_style_python)
       .def("set_step_out", &GameEnv_Python::set_step_out_python)
+      .def("set_jockey", &GameEnv_Python::set_jockey_python)
+      .def("set_open_goal_shot", &GameEnv_Python::set_open_goal_shot_python)
       .def("set_press_cover", &GameEnv_Python::set_press_cover_python)
       .def("set_high_line", &GameEnv_Python::set_high_line_python)
       .def("set_press_window", &GameEnv_Python::set_press_window_python)

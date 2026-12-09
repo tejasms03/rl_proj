@@ -476,6 +476,24 @@ void ElizaController::RequestCommand(PlayerCommandQueue &commandQueue) {
         inputDirection.Normalize(CastPlayer()->GetDirectionVec());
 
       } else if (oppTeamHasPossession &&
+                 team->GetController()->JockeyNow(CastPlayer(), opp)) {
+        DO_VALIDATION;
+        // rl_project (2026-12-09) jockey, the same rule as the human jockey
+        // (humancontroller.cpp): hold 2 m goal-side of the ball, close at a matching pace.
+        const Vector3 ballNow = match->GetBall()->Predict(0).Get2D();
+        const Vector3 ownGoal(team->GetDynamicSide() * pitchHalfW, 0, 0);
+        const Vector3 spot = ballNow + (ownGoal - ballNow).GetNormalized(0) * 2.0f;
+        const Vector3 toSpot = spot - CastPlayer()->GetPosition();
+        const float distance = toSpot.GetLength();
+        if (distance < 0.4f) {
+          inputDirection = (ballNow - CastPlayer()->GetPosition()).GetNormalized(CastPlayer()->GetDirectionVec());
+          inputVelocityFloat = idleVelocity;
+        } else {
+          inputDirection = toSpot.GetNormalized(CastPlayer()->GetDirectionVec());
+          inputVelocityFloat = distance > 6.0f ? sprintVelocity
+                               : distance > 2.0f ? walkVelocity : dribbleVelocity;
+        }
+      } else if (oppTeamHasPossession &&
                  (team->GetController()->PressRank(CastPlayer()) == 0 ||
                   team->GetController()->StepsOut(CastPlayer(), opp))) {
         DO_VALIDATION;
@@ -1075,6 +1093,13 @@ void ElizaController::GetOnTheBallCommands(
           }
         }
 
+        if (!team->GetController()->OutletHardRule() &&
+            totalRating > passThreshold && mateRating.passRating > passMinimum &&
+            mateRating.passType == e_FunctionType_ShortPass &&
+            team->GetController()->PreferFirstPassOutlet(CastPlayer(), mateRating.player)) {
+          totalRating += 0.15f;
+        }
+
         if (totalRating > bestTotalRating && totalRating > passThreshold &&
             mateRating.passRating > passMinimum) {
           DO_VALIDATION;
@@ -1160,6 +1185,62 @@ void ElizaController::GetOnTheBallCommands(
     }
   }
 
+  // rl_project (2026-12-08, outlet preference 2): hard rule after the filters. Within 2 s of a deep
+  // regain, the regain carrier plays a short pass to the designated outlet if he is ahead, within
+  // 24 m and the short pass is at least 50% safe by the engine's odds. GRF_OUTLET_LOG=1 prints
+  // OUTLET_PICK / OUTLET_SKIP to stderr so a smoke can prove the rule bites.
+  if (team->GetController()->OutletHardRule()) {
+    for (unsigned int i = 0; i < mates.size(); i++) {
+      if (mates[i] == CastPlayer() || !team->GetController()->PreferFirstPassOutlet(CastPlayer(), mates[i])) continue;
+      float odds = _GetPassingOdds(mates[i], e_FunctionType_ShortPass, opponentPlayerImages);
+      static bool outletLog = getenv("GRF_OUTLET_LOG") != 0;
+      if (outletLog) fprintf(stderr, "%s odds=%.2f engine_choice=%s\n", odds >= 0.5f ? "OUTLET_PICK" : "OUTLET_SKIP", odds,
+                             bestMateRating.player == mates[i] ? "outlet" : (bestMateRating.player ? "other" : "none"));
+      if (odds >= 0.5f) {
+        bestMateRating.player = mates[i];
+        bestMateRating.passType = e_FunctionType_ShortPass;
+      }
+    }
+  }
+
+  // rl_project (2026-12-09) open goal: shoot first when nobody is between the ball and the goal.
+  if (team->GetController()->OpenGoalShot()) {
+    const float att = -team->GetDynamicSide();
+    const Vector3 me = CastPlayer()->GetPosition();
+    const Vector3 goal(pitchHalfW * att, 0, 0);
+    if ((goal - me).GetLength() < 30.0f && me.coords[0] * att > 0.0f) {
+      // triangle ball -> posts, widened 1 m (posts at y = +-3.66 m)
+      const Vector3 p1(pitchHalfW * att, 4.7f, 0), p2(pitchHalfW * att, -4.7f, 0);
+      auto sideOf = [](const Vector3 &a, const Vector3 &b, const Vector3 &c) {
+        return (a.coords[0] - c.coords[0]) * (b.coords[1] - c.coords[1]) -
+               (b.coords[0] - c.coords[0]) * (a.coords[1] - c.coords[1]);
+      };
+      std::vector<Player *> opps;
+      match->GetTeam(abs(team->GetID() - 1))->GetActivePlayers(opps);
+      bool open = true;
+      for (Player *o : opps) {
+        Vector3 q = o->GetPosition();
+        float d1 = sideOf(q, me, p1), d2 = sideOf(q, p1, p2), d3 = sideOf(q, p2, me);
+        bool neg = d1 < 0 || d2 < 0 || d3 < 0, pos = d1 > 0 || d2 > 0 || d3 > 0;
+        if (!(neg && pos)) { open = false; break; }
+      }
+      if (open) {
+        PlayerCommand command;
+        command.desiredFunctionType = e_FunctionType_Shot;
+        command.useDesiredMovement = false;
+        command.useDesiredLookAt = false;
+        command.desiredVelocityFloat = rawInputVelocityFloat;
+        command.touchInfo.desiredDirection =
+            (Vector3((pitchHalfW + 1.0f) * att, 0, 0) - (me + CastPlayer()->GetMovement() * 0.2f))
+                .GetNormalized(Vector3(att, 0, 0));
+        command.touchInfo.autoDirectionBias = 1.0f;
+        float goalDistN = NormalizedClamp((goal - me).GetLength(), 0.0f, 32.0f);
+        command.touchInfo.desiredPower = 0.6f + goalDistN * 0.4f;
+        commandQueue.push_back(command);
+      }
+    }
+  }
+
   if (bestMateRating.player != 0) {
     DO_VALIDATION;
     _AddPass(commandQueue, bestMateRating.player, bestMateRating.passType);
@@ -1229,6 +1310,22 @@ void ElizaController::GetOnTheBallCommands(
   AI_GetBestDribbleMovement(match, player, _mentalImage,
                             rawInputDirection, rawInputVelocityFloat,
                             team->GetTeamData()->GetTactics());
+
+  // rl_project (2026-12-08, crosser v4): v3's cross rule needs the carrier wide in the final third,
+  // and he rarely got there (crosses attempted +0.75 +- 0.49, runs/habit_check/cross_attempts.md).
+  // A crosser carrying the ball in the attacking half and not yet wide (|y| < 18 m) steers toward his
+  // near touchline while moving forward. RL_CROSS_V4=0 turns it off. Only on-ball style 6 is affected.
+  if (team->GetController()->GetOnBallStyle(CastPlayer()) == 6 && rawInputVelocityFloat > 0.0f) {
+    static int v4 = getenv("RL_CROSS_V4") ? atoi(getenv("RL_CROSS_V4")) : 1;
+    float att = -team->GetDynamicSide();
+    Vector3 me = CastPlayer()->GetPosition();
+    if (v4 && me.coords[0] * att > 0.0f && std::fabs(me.coords[1]) < 18.0f) {
+      float side = me.coords[1] >= 0.0f ? 1.0f : -1.0f;
+      Vector3 wing(me.coords[0] + att * 6.0f, side * (pitchHalfH - 8.0f), 0.0f);
+      Vector3 dir = (wing - me).GetNormalized(Vector3(att, 0, 0));
+      rawInputDirection = (rawInputDirection * 0.4f + dir * 0.6f).GetNormalized(dir);
+    }
+  }
 }
 
 float HabitWeight(int habit, float dflt) {  // rl_project: RL_HABIT_W<n> overrides, read once

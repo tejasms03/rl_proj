@@ -125,11 +125,27 @@ class TeamAIController {
     // a listed player sprints to a spot beyond their last outfield defender, in his own lane.
     bool SetCounter(int player, float window_s);
     bool CounterTarget(Player *player, Vector3 &target);
+    Player *FirstPassOutlet(Player *carrier) const;
+    bool PreferFirstPassOutlet(Player *carrier, Player *mate) const;
+    bool OutletHardRule() const;
     void SetPressSlide(bool on) { pressSlide = on; }  // rl_project
     bool PressSlide() { return pressSlide; }  // rl_project: back line holds and shifts while pressing
     // Step out: if their carrier is in front of this player and within range_m, he engages
     // him straight. range_m <= 0 removes it; player -1 clears all.
     bool SetStepOut(int player, float range_m);
+    // rl_project (2026-12-09): jockey. A listed outfield player who is our closest to their
+    // carrier (in our half, within 12 m, no team-mate within 3 m of the carrier) holds a spot
+    // 2 m goal-side of the ball and slows as he closes, instead of diving in. A listed keeper
+    // stops 2 m short of the ball when he comes out (not 0.5 m) and slows the same way.
+    // on=false removes; player -1 clears all.
+    bool SetJockey(int player, bool on);
+    bool Jockeys(Player *player) const { return jockeyOn.count(player) > 0; }
+    bool JockeyNow(Player *player, Player *carrier);
+    // rl_project (2026-12-09): open goal. With it on, our AI carrier shoots first (before any
+    // pass) when the goal is within 30 m and no opponent, keeper included, is between the ball
+    // and the goal mouth. Upstream queues the pass first and only weighs a shot near the spot.
+    void SetOpenGoalShot(bool on) { openGoalShot = on; }
+    bool OpenGoalShot() const { return openGoalShot; }
     bool PressActive();
     // rl_project (2026-12-08): on-ball role. 1 stopper: in our half with an opponent within
     // 6 m he clears long first. 2 ball-player: never clears; prefers the short pass when its
@@ -190,6 +206,9 @@ class TeamAIController {
     float highLineLength = 0.0f;    // rl_project: 0 = no cap
     bool pressSlide = true;
     std::map<Player *, float> counterWindow;   // rl_project: counter runners, window in s
+    Player *firstPassCarrier = nullptr;
+    Player *firstPassRunner = nullptr;
+    void StartFirstPassOutlet();
     unsigned long counterStart_ms = 0;          // rl_project: when we last won the ball
     bool counterStarted = false;
     int counterLastPoss = -1;                   // rl_project: 0 us, 1 them, -1 unknown    // rl_project: press chaser may commit to a slide   // rl_project: 0 = off; else lateral shift toward the carrier
@@ -198,6 +217,8 @@ class TeamAIController {
     bool positionRoles = false;       // rl_project
     bool mindSetPositioning = false;  // rl_project
     std::map<Player *, float> stepOutRange;  // rl_project
+    std::map<Player *, bool> jockeyOn;       // rl_project (2026-12-09)
+    bool openGoalShot = false;               // rl_project (2026-12-09)
     std::map<Player *, int> onBallStyle;  // rl_project
     int habitLastPoss = -1;               // rl_project: habit regain clock, 0 us, 1 them
     bool habitRegainSeen = false;
