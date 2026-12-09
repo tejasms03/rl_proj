@@ -978,7 +978,29 @@ void ElizaController::GetOnTheBallCommands(
       mateRating.player = mates[i];
       mateRating.tacticalRating = mateTacticalRating;
 
-      if (mateTacticalRating > tacticalRating + tacticalImprovementThreshold) {
+      // rl_project (2026-12-08, habits v2): the crosser's box target and the through ball's runner
+      // are considered even when the engine's tactical filter would drop them (v1 screen: the
+      // habit bonus never applied because these mates were filtered out first).
+      bool habitPick = false;
+      {
+        int hbf = team->GetController()->GetOnBallStyle(CastPlayer());
+        float attf = -team->GetDynamicSide();
+        Vector3 mef = CastPlayer()->GetPosition(), tof = mates[i]->GetPosition();
+        if (hbf == 6) {
+          habitPick = std::fabs(mef.coords[1]) > 14.0f && mef.coords[0] * attf > pitchHalfW - 35.0f &&
+                      tof.coords[0] * attf > pitchHalfW - 16.5f && std::fabs(tof.coords[1]) < 20.0f;
+        } else if (hbf == 8) {
+          float linef = -pitchHalfW;
+          std::vector<Player *> oppf;
+          match->GetTeam(abs(team->GetID() - 1))->GetActivePlayers(oppf);
+          for (Player *o : oppf)
+            if (o->GetFormationEntry().role != e_PlayerRole_GK)
+              linef = std::max(linef, o->GetPosition().coords[0] * attf);
+          habitPick = (tof + mates[i]->GetMovement() * 1.0f).coords[0] * attf > linef &&
+                      mates[i]->GetMovement().coords[0] * attf > 2.0f;
+        }
+      }
+      if (habitPick || mateTacticalRating > tacticalRating + tacticalImprovementThreshold) {
         DO_VALIDATION;
 
         float tacticalDiffRating = mateRating.tacticalRating - tacticalRating;
@@ -1032,7 +1054,7 @@ void ElizaController::GetOnTheBallCommands(
             bool wide = std::fabs(me.coords[1]) > 14.0f && me.coords[0] * att > pitchHalfW - 35.0f;
             bool box = to.coords[0] * att > pitchHalfW - 16.5f && std::fabs(to.coords[1]) < 20.0f;
             if (wide && box) {
-              totalRating += HabitWeight(6, 0.4f);
+              totalRating += HabitWeight(6, 0.6f);
               mateRating.passType = e_FunctionType_HighPass;
             }
           } else if (hb == 7) {  // quick counter: forward targets for 5 s after winning the ball
@@ -1047,7 +1069,7 @@ void ElizaController::GetOnTheBallCommands(
                 line = std::max(line, o->GetPosition().coords[0] * att);
             float ahead = (to + mates[i]->GetMovement() * 1.0f).coords[0] * att;
             if (ahead > line && (mates[i]->GetMovement().coords[0] * att) > 2.0f) {
-              totalRating += HabitWeight(8, 0.4f);
+              totalRating += HabitWeight(8, 0.6f);
               mateRating.passType = e_FunctionType_LongPass;
             }
           }

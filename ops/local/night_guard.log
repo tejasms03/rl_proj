@@ -1,0 +1,12 @@
+12-08 20:15 guard start
+12-08 20:25 style1: complete (144/144)
+12-08 20:26 inert L1 vs habit4: INERT: identical
+12-08 20:26 habit5: try with --jobs 6 (264/312 done)
+12-08 20:29 habit5: complete (312/312, exit 0)
+Traceback (most recent call last):
+  File "<stdin>", line 7, in <module>
+  File "<stdin>", line 7, in <listcomp>
+KeyError: 'crosses'
+12-08 20:29 habits v2 with a signature (> 2 SE): none
+12-08 20:29 no v2 habit shows its signature: style screen 2 not run (nothing to test against)
+12-08 20:29 finish: commit and push
