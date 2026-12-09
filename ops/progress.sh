@@ -9,6 +9,46 @@ bar() {  # bar DONE TOTAL
   local f=$((d * w / t)); printf "[%s%s] %3d%%  %d of %d" "$(printf '%*s' $f '' | tr ' ' '#')" "$(printf '%*s' $((w - f)) '' | tr ' ' '.')" $((d * 100 / t)) $d $t
 }
 has() { grep -q "$1" $L 2>/dev/null; }
+# Contingency layers used, as "CONT <row>.<layer>" (rows = docs/levers/CONTINGENCY_2026-12-08.md).
+cont() {
+  local out
+  out=$(awk '
+    /incomplete \(/        { split($0,a," incomplete"); last=$0; sub(/.*last error: /,"",last);
+                              print "CONT 1.x  " $3 " crashed or stopped early (" (last==""?"no error text":last) ")"; next }
+    /STALLED/               { print "CONT 2.x  " $3 " no new match for 25 min -> killed, retrying"; next }
+    /try with --jobs 3/     { print "CONT 1-2.2  " $3 " retry with 3 jobs"; next }
+    /try with --jobs 1/     { print "CONT 1-2.3  " $3 " retry with 1 job"; next }
+    /SKIPPED after 3 tries/ { print "CONT 1-2.3  " $3 " SKIPPED after 3 tries (other steps go on)"; next }
+    /waiting: .* other/     { print "CONT 4.1  other jobs using the cores -> waiting up to 30 min"; next }
+    /still busy/            { print "CONT 4.2  cores still busy -> going on at low priority"; next }
+    /build: L2 rebuild/     { print "CONT 5.2  engine build failed -> rebuilding on 1 core"; next }
+    /build: L2 ok/          { print "CONT 5.2  rebuild worked"; next }
+    /build: L3/             { print "CONT 5.3  rebuild failed -> habit fix SKIPPED"; next }
+    /inert L1 vs habit4/ && !/identical/ { print "CONT 6.1  fix changed ordinary matches vs habit4 build"; next }
+    /inert L2/              { print "CONT 6.2  regenerated the reference: " ($0 ~ /identical/ ? "now identical, OK" : "still different"); next }
+    /inert L3/              { print "CONT 6.3  compared with style1 build: " ($0 ~ /identical/ ? "identical, OK" : "still different"); next }
+    /NOT INERT/             { print "CONT 6.3  NOT INERT -> habit fix SKIPPED"; next }
+    /style screen 2 not run/{ print "CONT 7.2  no fixed habit shows its habit -> step 5 not run"; next }
+    /disk low.*L1/          { print "CONT 8.1  disk low -> deleted smoke folders"; next }
+    /disk low.*L2/          { print "CONT 8.2  disk low -> deleted old screen match files"; next }
+    /disk FULL/             { print "CONT 8.3  disk full -> committed what exists and STOPPED"; next }
+    /commit: nothing/       { print "CONT 9.2  commit: nothing to commit or failed"; next }
+    /push failed \(try 1\)/ { print "CONT 10.1  push failed -> retry in 60 s"; next }
+    /push failed \(try 2\)/ { print "CONT 10.2  push failed again -> pull --rebase, then push"; next }
+    /push failed \(try 3\)/ { print "CONT 10.3  push failed 3 times"; next }
+    /push FAILED/           { print "CONT 10.3  results committed locally -> PUSH BY HAND"; next }
+  ' $L 2>/dev/null)
+  if ! pgrep -f night_guard.sh >/dev/null && ! has "guard end"; then
+    out="$out
+CONT 11.1  guard stopped before the end -> finished matches are kept; restart BY HAND (contingency doc row 3)"
+  fi
+  if [ -n "$out" ]; then
+    echo "CONTINGENCY LAYERS USED (row.layer, see docs/levers/CONTINGENCY_2026-12-08.md):"
+    echo "$out" | sed '/^$/d' | tail -12; echo
+  else
+    echo "contingency layers used: none (everything on plan)"; echo
+  fi
+}
 show() {
   clear 2>/dev/null
   echo "NIGHT RUN PROGRESS   $(date '+%H:%M:%S')"
@@ -29,7 +69,7 @@ show() {
   printf "6. save and push results                 "
   if has "pushed"; then echo "done: $(grep pushed $L | tail -1 | cut -c20-)"; elif has "push FAILED"; then echo "FAILED: push by hand"; else echo "waiting"; fi
   echo
-  [ -n "$(grep -E 'SKIPPED|STALLED|FAILED' $L 2>/dev/null)" ] && { echo "PROBLEMS (handled automatically unless it says by hand):"; grep -E 'SKIPPED|STALLED|FAILED' $L | tail -5; echo; }
+  cont
   echo "last log lines:"; tail -4 $L 2>/dev/null
   [ -f runs/style_habit_screen/summary.md ] && { echo; echo "results so far: runs/style_habit_screen/summary.md (written when a step ends)"; }
 }
