@@ -38,6 +38,11 @@ Rules from the duty lab (docs/CONTEXT.md §7):
   presses a kick; the move head then only aims the kick (GRF passes go roughly where the
   direction points). His move choice on those standing steps is not executed (left out of the
   loss), so a warm-started policy's dribbling is kept for when the drill is switched off.
+- Moment policies (docs/policies/CONTRACT.md): `ai_slots` can change inside a game
+  (`OutfieldEnv.set_policy_slots`), and `actions["defer"]` (optional bool[11]) hands a
+  player to the game's AI for that step only. Either way a kick wind-up already under way
+  is finished first (at most WINDUP_S), then the AI takes him; held buttons are released
+  one per step before builtin_ai (`_hand_to_ai`), as for any AI slot.
 - Keeper rush tells the game's *AI* keeper to come out: outfield players only.
 - The keeper (slot 0) may only walk or sprint, pass (short, high, long), and
   choose no defensive action: see `masks`.
@@ -202,6 +207,7 @@ class Adapter:
         self.touched = False
         self.their_touch = False   # they had the ball before we did: no fetching (their kick-off)
         self.kicks: dict[int, Kick] = {}
+        self.deferred = np.zeros(N, bool)   # handed to the AI this step by actions["defer"]
 
     def reset(self):
         self.kicks = {}
@@ -209,6 +215,7 @@ class Adapter:
         self.their_touch = False
         self.last_owner = -1
         self.executed = {head: np.zeros(N, bool) for head in (*HEADS, "power")}
+        self.deferred = np.zeros(N, bool)
 
     def commands(self, raw_list, actions: dict[str, np.ndarray], mask: dict[str, np.ndarray],
                  present: np.ndarray, step: int):
@@ -234,11 +241,18 @@ class Adapter:
         pressed: list[str | None] = [None] * N
         events: list[dict] = []
         self.executed = {head: np.zeros(N, bool) for head in (*HEADS, "power")}
+        defer = actions.get("defer")
+        self.deferred = np.zeros(N, bool)
         for i in range(n):
             if not present[i]:
                 continue
             held = {name for name, on in zip(STICKY, raw_list[i]["sticky_actions"]) if on}
-            if i in self.ai_slots:
+            # The game's AI plays him this step: an AI slot, or the policy deferred this step
+            # (actions["defer"], moment policies). A kick he is winding up is finished first
+            # (at most WINDUP_S), so a pass or shot the policy chose is never silently dropped.
+            ai_now = i in self.ai_slots or (defer is not None and bool(defer[i]))
+            self.deferred[i] = ai_now and i not in self.ai_slots
+            if ai_now and i not in self.kicks:
                 out[i], overridden[i] = _hand_to_ai(held), True
                 continue
             if i == fetcher:
@@ -267,6 +281,9 @@ class Adapter:
                 event = ("left_foot" if rel >= KICK_STRIKE_REL_MS else "missed") if left_foot else "expired"
                 events.append(dict(slot=i, button=kick.button, power=kick.power, step=step, event=event,
                                    rel_speed=rel, press_speed=kick.press_speed))
+            if ai_now:                  # the kick is over: now the AI takes him
+                out[i], overridden[i] = _hand_to_ai(held), True
+                continue
             if self.ai_on_ball and owner == (0, i):
                 out[i], overridden[i] = _hand_to_ai(held), True
                 continue

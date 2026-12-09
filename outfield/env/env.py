@@ -150,7 +150,55 @@ class OutfieldEnv:
         self.formation = us  # hold-zone / shape anchors: where everyone starts
         self.manager_part = np.zeros((N, ins.MANAGER_SIZE), np.float32)
         self.plan_name = None
-        return self._observe(pressed=[None] * N, instructions=None)
+        self._last_obs = self._observe(pressed=[None] * N, instructions=None)
+        return self._last_obs
+
+    # --- moment policies (docs/policies/CONTRACT.md) ---------------------------------------
+
+    @property
+    def policy_slots(self) -> tuple[int, ...]:
+        """Outfield slots (1-10) that take actions from the caller (not left to the game's AI)."""
+        return tuple(i for i in range(1, N) if i not in self.ai_slots)
+
+    def set_policy_slots(self, slots) -> dict[str, np.ndarray]:
+        """From the next step, exactly these outfield slots (1-10) take actions from the caller;
+        every other outfield slot is played by the game's AI (as `ai_slots`). `()` hands all
+        back. Callable any number of times inside a game; the keeper is unchanged. A player
+        handed back while winding up a kick finishes it first (at most 1 s, actions.Adapter).
+        Returns the masks for the next step (also in `self.masks`): the observation returned
+        by the last step still has the old ones."""
+        slots = {int(s) for s in slots}
+        assert all(1 <= s < N for s in slots), f"policy slots: outfield slots 1-10, got {sorted(slots)}"
+        self.ai_slots = tuple(i for i in range(1, N) if i not in slots)
+        self.adapter.ai_slots = set(self.ai_slots) | (set() if self.keeper_agent else {0})
+        self.masks = act.masks(self.raw_list[0], self.possession.team, self.present,
+                               self.keeper_agent, self.ai_slots)
+        return {k: v.copy() for k, v in self.masks.items()}
+
+    _WRAPPER_STATE = ("adapter", "possession", "memory", "reward_terms", "duties", "encoder",
+                      "sampler", "raw_list", "steps", "score", "touched", "masks", "formation",
+                      "manager_part", "plan_name", "ai_slots", "_last_obs")
+
+    def get_state(self) -> dict:
+        """A snapshot of the game: the engine's state plus this wrapper's own (kick wind-ups,
+        possession memory, step counter, ...). Picklable; `set_state` on any OutfieldEnv made
+        with the same scenario and config replays from here exactly. Engine levers set
+        through `self._env.unwrapped` (set_press, set_on_ball_style, ...) are re-applied by
+        the caller after `set_state`, as manager/situation_replay.py does."""
+        import copy
+        return {"engine": self._env.unwrapped.get_state({}),
+                "wrapper": copy.deepcopy({k: getattr(self, k) for k in self._WRAPPER_STATE})}
+
+    def set_state(self, state: dict) -> dict:
+        """Continue from a `get_state` snapshot. Returns the observation at that moment."""
+        import copy
+        if self._env is None:
+            self._make(self.seed)
+            self._env.reset()
+        self._env.unwrapped.set_state(state["engine"])
+        for k, v in copy.deepcopy(state["wrapper"]).items():
+            setattr(self, k, v)
+        return copy.deepcopy(self._last_obs)
 
     def close(self):
         if self._env is not None:
@@ -173,6 +221,7 @@ class OutfieldEnv:
         had_it = self.possession.last  # the last team on the ball before this step
         self.possession(raw)
         obs = self._observe(pressed, instructions)
+        self._last_obs = obs
 
         score = tuple(raw["score"])
         delta = (score[0] - self.score[0]) - (score[1] - self.score[1])
@@ -224,7 +273,8 @@ class OutfieldEnv:
                                        duty_active=duty_active, duty_target=duty_target,
                                        third=third)}
         executed = {head: v & self.present for head, v in self.adapter.executed.items()}
-        info = {"overridden": overridden, "executed": executed, "duty_ok": duty_ok,
+        info = {"overridden": overridden, "executed": executed, "deferred": self.adapter.deferred.copy(),
+                "duty_ok": duty_ok,
                 "duty_strict": duty_strict,
                 "duty_active": duty_active, "duty_target": duty_target, "kicks": kicks,
                 "outcome": outcome, "ball_stats": self._ball_stats(raw),
