@@ -20,15 +20,20 @@ def zones(d):
         if prev: r[f"shot{z(prev[-1][1])}"]+=1
         else: r["shot_other"]+=1
     return r
-rows={}
-for gap,f0 in SRC.items():
-    for f in glob.glob(f"{f0}/m_*.npz"):
-        m=re.match(r"m_(\w+?)-(\w+)_(\d+)\.npz",Path(f).name)
-        if m.group(2) in HABITS and m.group(1) in("gegen","lowblock","default"): rows[(gap,m.group(1),m.group(2),int(m.group(3)))]=zones(dict(np.load(f)))
-K=[("reg0","regains in our third"),("reg1","regains in the middle third"),("reg2","regains in their third"),("shot0","shots within 15 s of an own-third regain"),("shot1","shots within 15 s of a middle-third regain"),("shot2","shots within 15 s of a final-third regain"),("shot_other","shots from longer possessions / set pieces"),("shots","shots, all"),("poss","possession share")]
-for gap in SRC:
-    ks=[k for k in rows if k[0]==gap and k[1]=="lowblock" and (gap,"gegen",k[2],k[3]) in rows]
-    print(f"\n## {gap}, n={len(ks)} pairs, per match: gegen | low block | low block − gegen")
-    for key,lab in K:
-        a=np.array([rows[(gap,"gegen",k[2],k[3])][key] for k in ks]); b=np.array([rows[k][key] for k in ks]); d=b-a
-        print(f"{lab:45s} {a.mean():6.2f} | {b.mean():6.2f} | {d.mean():+.2f} ± {d.std(ddof=1)/np.sqrt(len(d)):.2f}")
+def main():
+    rows={}
+    for gap,f0 in SRC.items():
+        for f in glob.glob(f"{f0}/m_*.npz"):
+            m=re.match(r"m_(\w+?)-(\w+)_(\d+)\.npz",Path(f).name)
+            if m.group(2) in HABITS and m.group(1) in("gegen","lowblock","default"): rows[(gap,m.group(1),m.group(2),int(m.group(3)))]=zones(dict(np.load(f)))
+    K=[("reg0","regains in our third"),("reg1","regains in the middle third"),("reg2","regains in their third"),("shot0","shots within 15 s of an own-third regain"),("shot1","shots within 15 s of a middle-third regain"),("shot2","shots within 15 s of a final-third regain"),("shot_other","shots from longer possessions / set pieces"),("shots","shots, all"),("poss","possession share")]
+    for gap in SRC:
+        ks=[k for k in rows if k[0]==gap and k[1]=="lowblock" and (gap,"gegen",k[2],k[3]) in rows]
+        print(f"\n## {gap}, n={len(ks)} pairs, per match: gegen | low block | low block − gegen")
+        for key,lab in K:
+            a=np.array([rows[(gap,"gegen",k[2],k[3])][key] for k in ks]); b=np.array([rows[k][key] for k in ks]); d=b-a
+            print(f"{lab:45s} {a.mean():6.2f} | {b.mean():6.2f} | {d.mean():+.2f} ± {d.std(ddof=1)/np.sqrt(len(d)):.2f}")
+
+
+if __name__ == "__main__":
+    main()
