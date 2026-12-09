@@ -50,6 +50,20 @@ player handed back mid-kick finishes the kick first (≤ 1 s).
 | Whole match switching 3 random slots every 2 s (seed 14020) | finished, 75 windows 🟢 |
 | Control: hunters idle (`FollowAI`) vs deferring (`DeferAI`), seeds 14020-14025, gegen v dribbler | hunters' speed in windows (want ↓ when idle) 6.0 → 1.0 m/s, −4.97 ± 0.19 (n 6) 🟢; won back within 10 s 0.80 → 0.63, −0.16 ± 0.06 (n 6) 🟢 |
 
+After merging `attack-run` 3b9669f (through-ball habit v2, crosser v3; engine rebuilt): all suites
+pass again and the runner is still inert vs `engine_styles.play` (seed 14010, gegen v through_ball,
+25 counter-press windows, identical).
+
+**For B (Tejas's reply, 2026-12-08):**
+- Runner windows now record who won it back (`won_by`) and end on a free kick or penalty as
+  `foul` (a failed window). `policy_runner.window_measures(d)`: windows, won back, won back by a
+  hunter, median time to win it back, foul share (`foul_ours`: they take the kick). On seed 14031,
+  gegen v quick counter: AI hunters (`DeferAI`) won back 0.79 (= `press_measures`), by a hunter
+  0.63, median 0.9 s, fouls 0.08; idle hunters (`FollowAI`) 0.50, 0.12, 2.2 s, 0.27. All fouls ours.
+- **A policy can slide under gegenpress:** `set_press_slide("left", False)` turns off only the
+  engine's own slides. Hunters sent `defend = sliding` executed a slide on 1167 hunter-steps with
+  it False vs 1276 with it True (seed 14030, gegen v dribbler, 22 / 21 windows).
+
 Note for B: with the AI hunting, gegenpress v dribbler already wins the ball back within 10 s
 in 0.80 of the counter-press windows (6 matches, `DeferAI` arm). Headroom is ~0.2.
 
@@ -64,6 +78,9 @@ run. Each use is written here before it is run.
 | A: probes (snapshot replay) | Rolando | 14001-14002 | macOS |
 | A: runner inert check | Rolando | 14010 | macOS |
 | A: control check + periodic switching | Rolando | 14020-14025 | macOS |
+| A: slide check; window measures | Rolando | 14030; 14031 | macOS |
+| C: screen | Rolando | 14100-14149 | macOS |
+| C: counted run | Rolando | 14200-14299 | macOS |
 
 ## Tables
 

@@ -28,8 +28,9 @@ import numpy as np
 UP = {"position_defense_ownhalf_factor": 0.30, "position_offense_ownhalf_factor": 0.35}
 DEEP = {"position_defense_ownhalf_factor": 0.95, "position_defense_depth_factor": 0.45}
 TACTICS = {"default": {}, "gegen": UP, "lowblock": DEEP}
-WINDOW_COLUMNS = ("start", "end", "slot_a", "slot_b", "slot_c", "reason")
-END_REASONS = ("open", "won_back", "play_stopped", "time", "match_end")
+WINDOW_COLUMNS = ("start", "end", "slot_a", "slot_b", "slot_c", "reason", "won_by")
+END_REASONS = ("open", "won_back", "play_stopped", "time", "match_end", "foul")
+FOUL_MODES = (3, 6)   # the engine's e_GameMode: free kick, penalty
 MX = 54.4    # raw x unit -> m (manager/probe_report.py `frame`)
 
 
@@ -125,6 +126,10 @@ class CounterPress:
         team, mode = int(raw["ball_owned_team"]), int(raw["game_mode"])
         if team != -1:
             self.last_team = team
+        if mode in FOUL_MODES:
+            # A free kick or penalty during the window: a failed window (Tejas, 2026-12-08), never
+            # a regain. window_measures splits out ours (they take it) as foul_ours.
+            return END_REASONS.index("foul")
         if team == 0:
             return END_REASONS.index("won_back")
         if mode != 0:
@@ -190,12 +195,13 @@ def run_match(policy, trigger, seed: int, ours_setup: str = "default", theirs_se
         step = len(rec["ball"])
         if term or trunc:
             if slots:
-                windows.append([opened, step, *_pad(slots), END_REASONS.index("match_end")])
+                windows.append([opened, step, *_pad(slots), END_REASONS.index("match_end"), -1])
             break
         if slots:
             why = trigger.end(obs, raw, step - opened)
             if why:
-                windows.append([opened, step, *_pad(slots), why])
+                won_by = int(raw["ball_owned_player"]) if why == END_REASONS.index("won_back") else -1
+                windows.append([opened, step, *_pad(slots), why, won_by])
                 slots = ()
                 obs["masks"] = env.set_policy_slots(())
         else:
@@ -214,6 +220,31 @@ def run_match(policy, trigger, seed: int, ours_setup: str = "default", theirs_se
     s = arr["score"][-1]
     return {"name": name, "seed": seed, "goals_for": int(s[0]), "goals_against": int(s[1]),
             "windows": len(windows), "policy_steps": int(arr["policy_slots"].any(1).sum())}
+
+
+def window_measures(d) -> dict:
+    """Per match, from a run_match trace's `windows` (counter-press windows): how many, the share
+    won back (in the window, before a foul or a stoppage), the share won back by one of the
+    window's slots (the hunters), the median time to win it back (s), and the share ended by a
+    foul. Tejas's secondary measures for B (2026-12-08)."""
+    w = np.asarray(d["windows"]).reshape(-1, len(WINDOW_COLUMNS))
+    w = w[w[:, 5] != END_REASONS.index("match_end")]
+    n = len(w)
+    won = w[:, 5] == END_REASONS.index("won_back")
+    by_hunter = won & np.array([r[6] in r[2:5] for r in w], bool) if n else won
+    t = (w[won, 1] - w[won, 0]) / 10.0
+    foul = w[:, 5] == END_REASONS.index("foul")
+    ot = np.asarray(d["owned_team"])
+    ours = np.zeros(n, bool)      # a foul of ours: they are the next team on the ball (the taker)
+    for k in np.flatnonzero(foul):
+        nxt = ot[w[k, 1]:][ot[w[k, 1]:] != -1]
+        ours[k] = len(nxt) > 0 and nxt[0] == 1
+    nan = float("nan")
+    return {"windows": n, "won_back": float(won.mean()) if n else nan,
+            "won_by_hunter": float(by_hunter.mean()) if n else nan,
+            "median_s_to_win": float(np.median(t)) if len(t) else nan,
+            "foul": float(foul.mean()) if n else nan,
+            "foul_ours": float(ours.mean()) if n else nan}
 
 
 def _pad(slots, n=3):

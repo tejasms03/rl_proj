@@ -190,3 +190,18 @@ def test_switching_every_2_s_runs_without_stalling():
         assert env.steps >= 600 or term or trunc
     finally:
         env.close()
+
+
+def test_window_measures_on_a_made_up_trace():
+    from manager.policy_runner import END_REASONS, window_measures
+    R = END_REASONS.index
+    ot = np.full(400, -1)
+    ot[150:] = 1                                   # after the foul window they take the free kick
+    w = np.array([[10, 15, 5, 6, 7, R("won_back"), 6],       # a hunter, 0.5 s
+                  [30, 50, 5, 6, 7, R("won_back"), 2],       # someone else, 2 s
+                  [60, 160, 5, 6, 7, R("time"), -1],
+                  [140, 145, 2, 3, 4, R("foul"), -1],        # ours: they are next on the ball
+                  [390, 399, 5, 6, 7, R("match_end"), -1]])  # left out
+    m = window_measures({"windows": w, "owned_team": ot})
+    assert m["windows"] == 4 and m["won_back"] == 0.5 and m["won_by_hunter"] == 0.25
+    assert m["median_s_to_win"] == 1.25 and m["foul"] == 0.25 and m["foul_ours"] == 0.25
