@@ -492,7 +492,38 @@ def midfielder_pass() -> Config:
     return cfg
 
 
-PRESETS = {"mock": mock, "D1a_shoot": d1a_shoot, "D1b_shoot": d1b_shoot, "D2_pass": d2_pass,
+CARRIER = {"final_third": 1.0, "lost": -0.3, "xg": 1.0, "overrule": -0.005}
+CARRIER_POOLS = {"pool": "runs/pools/deep_regain_lowblock_train.pkl",      # seeds 14500-14599
+                 "eval_pool": "runs/pools/deep_regain_lowblock_eval.pkl"}  # seeds 14600-14619
+
+
+def c2_carrier() -> Config:
+    """C2 (2026-12-08): a residual carrier for low block's counter, trained on real deep regains.
+    Piece C showed the AI carrier loses the ball within 10 s after 83% of our deep regains and
+    reaches the final third after 19% (runs/carrier_test, docs/policies/REPORT.md).
+    Episodes (outfield/env/moment.py, task "carrier"): one deep regain from the training pool
+    (11 v 11, hard AI both sides, our side low block, theirs one habit per match in rotation);
+    the carrier is ours until he loses it, a team-mate has it, it is loose > 5 m from him, play
+    stops or 5 s; then the AI plays on to 10 s from the regain and the outcome is paid.
+    Defer head: 1 = the AI's own action this step (the residual default), starts at 0.95.
+    Rewards (weights; audit in docs/policies/REPORT.md, C2): final_third +1 (one of ours on the
+    ball in their final third within 10 s), lost -0.3 (theirs on it within 10 s), xg +1 x our
+    shots' xG within 10 s, overrule -0.005 per step he doesn't defer (at most -0.25 a window).
+    Warm start: Midfielder_Policy (passes and dribbles; Aggressive_MF's ball head collapsed).
+    Gate: final third in >= 25% of greedy evaluation moments (the AI carrier: 19%)."""
+    cfg = _stage("C2_carrier", "11_vs_11_stochastic", CARRIER,
+                 [{"name": "final third", "metric": "final_third_rate", "min": 0.25}], 1000,
+                 init_from=MIDFIELDER_INIT, reinit=[], eval_every=25, eval_envs=8)
+    cfg.env.moment = {**CARRIER_POOLS, "task": "carrier"}
+    cfg.model.pass_init_m = 16.0
+    cfg.model.defer_head = True
+    cfg.model.defer_init = 0.95
+    cfg.ppo.gamma = 0.99
+    cfg.ppo.lr_decay = False
+    return cfg
+
+
+PRESETS = {"mock": mock, "C2_carrier": c2_carrier, "D1a_shoot": d1a_shoot, "D1b_shoot": d1b_shoot, "D2_pass": d2_pass,
            "D3a_defend": d3a_defend, "D3b_defend": d3b_defend, "D4a_match": d4a_match, "A_1v0": stage_a_1v0,
            "B_4v4": stage_b_4v4,
            "Midfielder_Policy": midfielder_policy,

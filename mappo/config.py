@@ -33,6 +33,9 @@ class EnvCfg:
     sampler: bool = False             # the wrapper's random-duty sampler
     difficulty: float = 0.05          # opponent level for ss_* scenes (config key ss_difficulty)
     config: dict = field(default_factory=dict)   # extra OutfieldEnv engine / scene options
+    moment: dict = field(default_factory=dict)   # moment-policy episodes (outfield/env/moment.py):
+                                      # {"pool": training snapshot pool, "eval_pool": held-out pool,
+                                      #  "task": "carrier", ...task options}; empty = ordinary drills
     mock: bool = False                # mock_env.MockVecEnv instead of real games
     mock_agents: int = 3
 
@@ -51,6 +54,9 @@ class ModelCfg:
                                       # shots pull a shared power to ~1 and short passes overshoot
     pass_init_m: float | None = None  # power_per_kick: metres the pass types start at (None: 9.4 m,
                                       # POWER_INIT_SHORT); the academy pass is ~25 m (checkpoint log)
+    defer_head: bool = False          # moment policies: a 2-way head per player, 1 = the game's AI plays
+                                      # him this step (the residual default; docs/policies/CONTRACT.md)
+    defer_init: float = 0.9           # a fresh defer head's P(defer)
 
 
 @dataclass

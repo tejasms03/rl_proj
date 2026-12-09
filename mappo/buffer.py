@@ -18,8 +18,6 @@ from __future__ import annotations
 
 import numpy as np
 
-from mappo.distributions import HEADS
-
 N = 11
 
 
@@ -30,16 +28,18 @@ class Buffer:
         self.actor = np.zeros((T, E, N, row), f32)
         self.state = np.zeros((T, E, state), f32)
         self.masks = {h: np.zeros((T, E, N, n), bool) for h, n in mask_sizes.items()}
-        self.actions = {h: np.zeros((T, E, N), np.int64) for h in HEADS}
+        self.heads = tuple(mask_sizes)                   # categorical heads (+ "defer" with the defer head)
+        self.head_names = self.heads + ("power",)        # columns of logp / executed; power last
+        self.actions = {h: np.zeros((T, E, N), np.int64) for h in self.heads}
         self.actions["power"] = np.zeros((T, E, N), f32)
-        self.logp = np.zeros((T, E, N, 5), f32)          # per head, unweighted
+        self.logp = np.zeros((T, E, N, len(self.head_names)), f32)   # per head, unweighted
         self.values = np.zeros((T, E, N), f32)           # denormalised
         self.rewards = np.zeros((T, E, N), f32)
         self.present = np.zeros((T, E, N), bool)
         self.trained = np.zeros((T, E, N), bool)         # slots this run trains (outfield by default)
         self.overridden = np.zeros((T, E, N), bool)
         self.alive = np.zeros((T, E, N), bool)
-        self.executed = np.ones((T, E, N, 5), bool)
+        self.executed = np.ones((T, E, N, len(self.head_names)), bool)
         self.terminated = np.zeros((T, E), bool)
         self.truncated = np.zeros((T, E), bool)
         self.boot = np.zeros((T, E, N), f32)             # V(final_obs) for truncated steps

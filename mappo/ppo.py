@@ -18,7 +18,7 @@ from torch import nn
 
 from mappo.distributions import HEADS, ActionDist, head_weights, joint
 
-HEAD_NAMES = HEADS + ("power",)
+HEAD_NAMES = HEADS + ("power",)   # without the defer head; buf.head_names is what a run uses
 
 
 def to_t(x, device, dtype=None):
@@ -59,8 +59,8 @@ class PPO:
             "actor": to_t(buf.actor[t, e, i], d),
             "state": to_t(buf.state[t, e], d),
             "slot": to_t(i, d),
-            "masks": {h: to_t(buf.masks[h][t, e, i], d) for h in HEADS},
-            "actions": {h: to_t(buf.actions[h][t, e, i], d) for h in HEAD_NAMES},
+            "masks": {h: to_t(buf.masks[h][t, e, i], d) for h in buf.heads},
+            "actions": {h: to_t(buf.actions[h][t, e, i], d) for h in buf.head_names},
             "logp_old": to_t(buf.logp[t, e, i], d),
             "executed": to_t(buf.executed[t, e, i], d) if self.cfg.use_executed else None,
             "alive": to_t(buf.alive[t, e, i], d),
@@ -87,7 +87,8 @@ class PPO:
         n = len(A)
         stats = {k: [] for k in ("actor_loss", "critic_loss", "approx_kl", "clip_frac",
                                  "grad_actor", "grad_critic")}
-        ent = {h: [] for h in HEAD_NAMES}
+        names = buf.head_names
+        ent = {h: [] for h in names}
         ent_kicks: list[float] = []   # ball head where a kick is allowed (entropy_ball's term)
         first = None
         for epoch in range(cfg.epochs):
@@ -100,7 +101,7 @@ class PPO:
                 am = actor_mask[ci]
                 logits, alpha, beta = self.actor(b["actor"])
                 dist = ActionDist(logits, b["masks"], alpha, beta)
-                w = head_weights(b["actions"]["ball"], b["executed"])
+                w = head_weights(b["actions"]["ball"], b["executed"], len(names))
                 logp_new = dist.head_log_probs(b["actions"])
                 logratio = joint(logp_new - b["logp_old"], w)
                 ratio = torch.exp(logratio)
@@ -111,8 +112,8 @@ class PPO:
                 m = am.float()
                 denom = m.sum().clamp(min=1.0)
                 pg = -(torch.min(s1, s2) * m).sum() / denom
-                ent_cat = (H[..., :4].sum(-1) * m).sum() / denom
-                ent_pow = (H[..., 4] * m).sum() / denom
+                ent_cat = (H[..., :-1].sum(-1) * m).sum() / denom
+                ent_pow = (H[..., -1] * m).sum() / denom
                 actor_loss = pg - cfg.entropy * ent_cat - cfg.power_entropy * ent_pow
                 # Ball-head bonus where a kick is allowed. Summed over those rows but divided by
                 # all rows (like pg): dividing by the kick rows alone made 0.05 act like ~0.24
@@ -148,7 +149,7 @@ class PPO:
                     if first is None:
                         first = {"first_ratio_dev": float((ratio[am] - 1).abs().max()) if lr_m.numel() else 0.0,
                                  "first_kl": kl}
-                    for k_, h in enumerate(HEAD_NAMES):
+                    for k_, h in enumerate(names):
                         ent[h].append(float((H_raw[..., k_] * m).sum() / denom))
                     if kick_ok.any():
                         ent_kicks.append(float(ent_kick))
@@ -170,5 +171,5 @@ class PPO:
         out["value_norm_mean"], out["value_norm_std"] = float(mean), float(var.sqrt())
         out["actor_rows"], out["critic_rows"] = int(in_actor.sum()), int(n)
         out["executed_share"] = {h: float(buf.executed[..., k][actor_rows].mean()) if actor_rows.any() else float("nan")
-                                 for k, h in enumerate(HEAD_NAMES)}
+                                 for k, h in enumerate(names)}
         return out

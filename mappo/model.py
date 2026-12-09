@@ -159,6 +159,13 @@ class Actor(nn.Module):
         self.trunk = mlp([width, cfg.trunk, cfg.trunk])
         self.heads = nn.ModuleDict({h: init_layer(nn.Linear(cfg.trunk, n), 0.01)
                                     for h, n in (("move", 17), ("speed", 3), ("ball", 8), ("defend", 5))})
+        if getattr(cfg, "defer_head", False):
+            # Moment policies: 1 = the game's AI plays this player this step (residual default).
+            # Starts at P(defer) = defer_init, so a fresh head mostly follows the AI.
+            self.heads["defer"] = init_layer(nn.Linear(cfg.trunk, 2), 0.01)
+            p = float(getattr(cfg, "defer_init", 0.9))
+            with torch.no_grad():
+                self.heads["defer"].bias[1] = math.log(p / (1.0 - p))
         self.per_kick = bool(getattr(cfg, "power_per_kick", False))
         self.pass_init_m = getattr(cfg, "pass_init_m", None)
         self.power = init_layer(nn.Linear(cfg.trunk, 2 * len(KICK_NAMES) if self.per_kick else 2), 0.01)
@@ -228,10 +235,16 @@ def load_actor_state(actor: "Actor", state: dict) -> list[str]:
     """Load an actor state dict. A shared-power checkpoint (power layer [2, trunk]) into a
     per-kick actor: its pair goes to the shot types (shot, curl_shot, chip); pass types keep
     their fresh init. Returns what was mapped (empty for a plain load)."""
+    log = []
+    if "heads.defer.weight" in actor.state_dict() and "heads.defer.weight" not in state:
+        # A checkpoint without the defer head (every drill so far) into a moment-policy actor: the
+        # head keeps its fresh init (mostly defer).
+        state = {**state, **{k: v for k, v in actor.state_dict().items() if k.startswith("heads.defer.")}}
+        log.append("defer head: not in the checkpoint, fresh init")
     w = state.get("power.weight")
     if not (actor.per_kick and w is not None and w.shape[0] == 2):
         actor.load_state_dict(state)
-        return []
+        return log
     rest = {k: v for k, v in state.items() if not k.startswith("power.")}
     missing, unexpected = actor.load_state_dict(rest, strict=False)
     assert set(missing) == {"power.weight", "power.bias"} and not unexpected, (missing, unexpected)
@@ -239,8 +252,8 @@ def load_actor_state(actor: "Actor", state: dict) -> list[str]:
         for k in SHOT_KICKS:
             actor.power.weight[2 * k:2 * k + 2] = w
             actor.power.bias[2 * k:2 * k + 2] = state["power.bias"]
-    return [f"power: shared pair -> {', '.join(KICK_NAMES[k] for k in SHOT_KICKS)}; "
-            f"{', '.join(KICK_NAMES[k] for k in PASS_KICKS)} keep the fresh init"]
+    return log + [f"power: shared pair -> {', '.join(KICK_NAMES[k] for k in SHOT_KICKS)}; "
+                  f"{', '.join(KICK_NAMES[k] for k in PASS_KICKS)} keep the fresh init"]
 
 
 class Critic(nn.Module):
