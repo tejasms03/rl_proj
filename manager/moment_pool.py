@@ -33,7 +33,7 @@ import numpy as np
 HABITS = ("short_passer", "long_baller", "dribbler", "quick_counter", "through_ball")
 GAP_STEPS = 50
 HORIZON = 100
-TRIGGERS = ("deep_regain", "lost_ball")
+TRIGGERS = ("deep_regain", "lost_ball", "set_piece")
 
 
 def _trigger(name):
@@ -45,6 +45,10 @@ def _trigger(name):
         from manager.policy_runner import CounterPress
         t = CounterPress()
         return lambda obs, raw: t.start(obs, raw)
+    if name == "set_piece":
+        from manager.set_piece_moments import SetPieceTrigger
+        t = SetPieceTrigger()
+        return lambda obs, raw: t.start(raw)
     raise ValueError(f"trigger: one of {TRIGGERS}")
 
 
@@ -83,7 +87,7 @@ def harvest(job) -> list[dict]:
 def main():
     p = argparse.ArgumentParser()
     p.add_argument("trigger", choices=TRIGGERS)
-    p.add_argument("--ours", required=True, choices=("default", "gegen", "lowblock"))
+    p.add_argument("--ours", required=True, choices=("default", "gegen", "lowblock", "gegen2"))
     p.add_argument("--seeds", type=int, nargs="+", required=True)
     p.add_argument("--jobs", type=int, default=6)
     p.add_argument("--max-snaps", type=int, default=0, help="per match, 0 = all")

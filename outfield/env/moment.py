@@ -120,7 +120,9 @@ class CarrierTask:
         return r, name
 
 
-TASKS = {"carrier": CarrierTask}
+from manager.set_piece_moments import SetPieceTask  # noqa: E402  (set-pieces branch, 2026-12-09)
+
+TASKS = {"carrier": CarrierTask, "set_piece": SetPieceTask}
 
 
 class MomentEnv(OutfieldEnv):
@@ -168,7 +170,8 @@ class MomentEnv(OutfieldEnv):
         self._count += 1
         obs = self.set_state(snapshot_state(self.snap))
         self._levers(self.snap["theirs"])
-        obs["masks"] = self.set_policy_slots(self.snap["slots"])
+        n = getattr(self.task, "n_slots", None)   # set_piece: kicker only (1) or kicker + mates
+        obs["masks"] = self.set_policy_slots(self.snap["slots"][:n] if n else self.snap["slots"])
         self.task.reset(self, self.snap)
         self.k = 0
         return self._with_defer(obs)

@@ -27,7 +27,7 @@ import numpy as np
 
 UP = {"position_defense_ownhalf_factor": 0.30, "position_offense_ownhalf_factor": 0.35}
 DEEP = {"position_defense_ownhalf_factor": 0.95, "position_defense_depth_factor": 0.45}
-TACTICS = {"default": {}, "gegen": UP, "lowblock": DEEP}
+TACTICS = {"default": {}, "gegen": UP, "lowblock": DEEP, "gegen2": UP}
 WINDOW_COLUMNS = ("start", "end", "slot_a", "slot_b", "slot_c", "reason", "won_by")
 END_REASONS = ("open", "won_back", "play_stopped", "time", "match_end", "foul")
 FOUL_MODES = (3, 6)   # the engine's e_GameMode: free kick, penalty
@@ -36,11 +36,15 @@ MX = 54.4    # raw x unit -> m (manager/probe_report.py `frame`)
 
 def setup_ours(u, ours: str) -> None:
     """Engine levers for our side, as the frozen tests set them after reset."""
-    if ours == "gegen":
+    if ours in ("gegen", "gegen2"):
         u.set_high_line("left", 65.0, 0.25, 22.0)
         u.set_press("left", 3, 50.0, 10.0)
         u.set_press_cover("left", 0.3)
         u.set_press_slide("left", False)
+        if ours == "gegen2":   # V2 = manager/style_registry.py "gegen2" (second balls), 2026-12-09
+            u.set_position_offset("left", 6, defend=(-10.0, 0.0))
+            for s in (5, 7):
+                u.set_position_offset("left", s, defend=(-5.0, 0.0))
     elif ours == "lowblock":
         u.set_marking("left", 2, 9)
         for s in (8, 9, 10):
