@@ -341,6 +341,9 @@ def main() -> None:
     parser.add_argument("--ai-jockey", default=None,
                         help="AI team jockeys instead of diving in: 'keeper', 'defenders' (slots 1-10) or 'all' "
                              "(needs engine_jockey1)")
+    parser.add_argument("--record", action="store_true",
+                        help="save every frame (ball, both teams, owner, game mode, score) to logs/match_<time>.npz "
+                             "and switch on the engine's offside log (OFFSIDE lines on stderr)")
     parser.add_argument("--ai-open-goal", action="store_true",
                         help="AI team shoots first at an open goal (needs engine_jockey1)")
     parser.add_argument("--difficulty", type=float, default=None,
@@ -388,6 +391,8 @@ def main() -> None:
                       kick_windup_speed=args.windup)
     if args.difficulty is not None:
         values["left_team_difficulty"] = values["right_team_difficulty"] = args.difficulty
+    if args.record:
+        os.environ["GRF_LOG_OFFSIDE"] = "1"   # read by the engine at every offside call
     env = football_env.FootballEnv(gconfig.Config(values))
     env.render()
     env.reset()
@@ -420,6 +425,9 @@ def main() -> None:
     pause = Pause(env)
     goal_replay_at = None  # step at which to start a pending goal replay
     score = None
+    rec = {k: [] for k in ("ball", "left", "right", "owned_team", "owned_player", "game_mode", "score")} if args.record else None
+    rec_path = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "logs",
+                            time.strftime("match_%Y%m%d_%H%M%S.npz"))
     next_step = time.perf_counter()
     try:
         while True:
@@ -428,6 +436,13 @@ def main() -> None:
             if replays:
                 replays.before_step()
             observation, _, done, _ = env.step([])
+            if rec is not None:   # one frame per live step (replays step the env inside Replays.play, not here)
+                rec["ball"].append(observation["ball"]); rec["left"].append(observation["left_team"])
+                rec["right"].append(observation["right_team"]); rec["owned_team"].append(observation["ball_owned_team"])
+                rec["owned_player"].append(observation["ball_owned_player"])
+                rec["game_mode"].append(observation["game_mode"]); rec["score"].append(observation["score"])
+                if len(rec["ball"]) % 500 == 0:
+                    np.savez_compressed(rec_path, **{k: np.asarray(v) for k, v in rec.items()})
             if kick_log.file:
                 kick_log.after_step(observation)
             if replays:
@@ -458,6 +473,9 @@ def main() -> None:
     except KeyboardInterrupt:
         pass
     finally:
+        if rec is not None and rec["ball"]:
+            np.savez_compressed(rec_path, **{k: np.asarray(v) for k, v in rec.items()})
+            print(f"recorded {len(rec['ball'])} frames to {rec_path}", flush=True)
         env.close()
 
 
