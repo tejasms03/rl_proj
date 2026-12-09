@@ -1225,6 +1225,32 @@ void ElizaController::GetOnTheBallCommands(
         if (!(neg && pos)) { open = false; break; }
       }
       if (open) {
+        // rl_project (2026-12-09, open goal v2): carry the ball in first when nobody can get to the
+        // run before the carrier does. Spot: 9 m out, central (|y| <= 3 m). Safe = every opponent
+        // is 6+ m away now and, at four points along the run, farther from that point than the
+        // carrier is plus 3 m (a diving / sliding / catching opponent gets 6 m of credit: he has
+        // to get up first). Otherwise, or once at the spot, shoot as v1 did.
+        const Vector3 spot((pitchHalfW - 9.0f) * att, clamp(me.coords[1], -3.0f, 3.0f), 0);
+        const float myDist = (spot - me).GetLength();
+        bool carry = myDist > 2.0f && me.coords[0] * att < spot.coords[0] * att;
+        for (Player *o : opps) {
+          if (!carry) break;
+          const Vector3 q = o->GetPosition();
+          const e_FunctionType ft = o->GetCurrentFunctionType();
+          const float down = (ft == e_FunctionType_Sliding || ft == e_FunctionType_Interfere ||
+                              ft == e_FunctionType_Catch || ft == e_FunctionType_Deflect) ? 6.0f : 0.0f;
+          if ((q - me).GetLength() + down < 6.0f) carry = false;
+          for (int s = 1; s <= 4 && carry; s++) {
+            const float f = s / 4.0f;
+            const Vector3 c = me + (spot - me) * f;
+            if ((q - c).GetLength() + down < myDist * f + 3.0f) carry = false;
+          }
+        }
+        if (carry) {
+          rawInputDirection = (spot - me).GetNormalized(Vector3(att, 0, 0));
+          rawInputVelocityFloat = sprintVelocity;
+          return;
+        }
         PlayerCommand command;
         command.desiredFunctionType = e_FunctionType_Shot;
         command.useDesiredMovement = false;
