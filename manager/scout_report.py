@@ -11,8 +11,9 @@ Sections (fixed order; manager/scout_check.py checks them):
                    possession s per match, loss rate (losses per minute of their possession there), our shots
                    from losses there per match
   4. Weak spots    per habit x style: top 3 cells by our shots from losses per match (where to win it)
-  5. Safe routes   per habit x style: top 3 cells by passes into our third per match (where they hurt us)
-                   and the 3 cells with the lowest loss rate among cells with > 30 s possession per match
+  5. Safe routes   per habit x style: top 3 cells by entries into our third per match (where they hurt us)
+                   and the 3 cells with the lowest loss rate among cells with > 5 s possession per match
+  ("s" = seconds of play: 10 engine steps = 1 s; a match = 300 s of play)
   6. Stability     odd vs even seeds: same top weak-spot cell? (per habit x style)
   7. Control       habit labels shuffled across matches (fixed rng 0): spread of balls lost per match
                    across habits, real vs shuffled
@@ -67,24 +68,24 @@ def main(root=ROOT):
         for st in OUR_STYLES:
             g = G[(h, st)]
             out += [f"### {h} vs our {st} ({len(g)} matches)", "",
-                    "| cell (their view) | losses / match | their possession s / match | losses per min of their possession | our shots from losses there / match | their passes into our third from here / match |",
+                    "| cell (their view) | losses / match | their possession s / match | losses per min of their possession | our shots from losses there / match | their entries into our third from here / match |",
                     "|---|---|---|---|---|---|"]
             shots_c, into_c, rate_c, poss_c = {}, {}, {}, {}
             for c in CELLS:
                 lc = [m["losses_by_cell"][c] for m in g]
                 pc = [m["poss_s_by_cell"][c] for m in g]
                 sc = [sum(r["our_shot_15s"] for r in m["L"] if r["cell"] == c) for m in g]
-                ic = [m["passes_into_our_third_by_cell"][c] for m in g]
+                ic = [m["entries_into_our_third_by_cell"][c] for m in g]
                 rate = sum(lc) / max(1e-9, sum(pc) / 60)
                 shots_c[c], into_c[c], rate_c[c], poss_c[c] = np.mean(sc), np.mean(ic), rate, np.mean(pc)
                 out.append(f"| {c} | {ms(lc)} | {ms(pc)} | {rate:.2f} | {ms(sc)} | {ms(ic)} |")
             out.append("")
             weak[(h, st)] = sorted(CELLS, key=lambda c: -shots_c[c])[:3]
             safe[(h, st)] = (sorted(CELLS, key=lambda c: -into_c[c])[:3],
-                             sorted([c for c in CELLS if poss_c[c] > 30], key=lambda c: rate_c[c])[:3])
+                             sorted([c for c in CELLS if poss_c[c] > 5], key=lambda c: rate_c[c])[:3])
     out += [SECTIONS[3], "", "| their habit | our style | 1st | 2nd | 3rd |", "|---|---|---|---|---|"]
     out += [f"| {h} | {st} | " + " | ".join(weak[(h, st)]) + " |" for h in HABITS for st in OUR_STYLES]
-    out += ["", SECTIONS[4], "", "| their habit | our style | most passes into our third from | lowest loss rate (> 30 s / match there) |", "|---|---|---|---|"]
+    out += ["", SECTIONS[4], "", "| their habit | our style | most entries into our third from | lowest loss rate (> 5 s / match there) |", "|---|---|---|---|"]
     out += [f"| {h} | {st} | {', '.join(safe[(h, st)][0])} | {', '.join(safe[(h, st)][1])} |" for h in HABITS for st in OUR_STYLES]
     out += ["", SECTIONS[5], "", "| their habit | our style | top weak spot, odd seeds | even seeds | same? |", "|---|---|---|---|---|"]
     for h in HABITS:

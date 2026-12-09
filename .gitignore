@@ -19,3 +19,6 @@ out/
 upstream/gfootball.egg-info/
 logs/
 .DS_Store
+
+# engine pins, logs (scout hand-off, 2026-12-09)
+ops/local/

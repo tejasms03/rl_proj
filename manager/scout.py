@@ -8,6 +8,10 @@ Writes (appends; a restart skips jobs already in matches.jsonl):
   runs/scout/losses.jsonl   one row per ball they lose  (schema: LOSS_KEYS)
 No match traces are saved (about 1 MB a match).
 Coordinates: metres in THEIR attacking frame (x = 0 at their own goal line, 105 at ours; y from -34 to 34).
+Time: "s" = seconds of play, 10 engine steps = 1 s (players sprint at most about 0.9 m per step). A match is 3000
+steps = 300 s of play; the match clock shows 90 min, so "minute" = step / 3000 * 90.
+Entries into our third: within one of their possession spells (loose-ball gaps included), the first step they
+own the ball at x >= 70 m after owning it at x < 70 m, credited to the cell where they last owned it before.
 """
 from __future__ import annotations
 
@@ -27,7 +31,7 @@ XB = ("their third", "middle", "our third")      # x: 0-35, 35-70, 70-105 m
 YB = ("left", "centre", "right")                 # y: > 14, -14..14, < -14 m (their view)
 CELLS = [f"{x} {y}" for x in XB for y in YB]
 MATCH_KEYS = ("seed", "style", "habit", "gap", "goals_for", "goals_against", "losses", "their_poss_s",
-              "poss_s_by_cell", "losses_by_cell", "passes_into_our_third_by_cell", "seconds")
+              "poss_s_by_cell", "losses_by_cell", "entries_into_our_third_by_cell", "seconds")
 LOSS_KEYS = ("seed", "style", "habit", "gap", "step", "minute", "x_m", "y_m", "cell", "how", "pass_len_m",
              "press_m", "ours_within_5m", "spell_s", "our_shot_15s")
 
@@ -46,21 +50,19 @@ def analyse(d, shots, side=1):
     our_shots = [int(s[0]) for s in shots if int(s[1]) == 1 - side]
     poss = {c: 0 for c in CELLS}
     into = {c: 0 for c in CELLS}
-    rows, last, last_t, spell_t, prev_touch = [], None, None, None, None
+    rows, last, last_t, spell_t, prev_xy = [], None, None, None, None
     for t in range(len(ot)):
         if gm[t] != 0:
-            last, spell_t, prev_touch = None, None, None
+            last, spell_t, prev_xy = None, None, None
             continue
         bx, by = ball[t]
         if ot[t] == side:
             poss[cell(bx, by)] += 1
             if spell_t is None:
                 spell_t = t
-            if prev_touch is not None and int(op[t]) != prev_touch[0] and t - prev_touch[1] < 40:
-                x1, y1 = ball[prev_touch[1]]
-                if x1 < 70 <= bx:
-                    into[cell(x1, y1)] += 1
-            last, last_t, prev_touch = int(op[t]), t, (int(op[t]), t)
+            if prev_xy is not None and prev_xy[0] < 70 <= bx:
+                into[cell(*prev_xy)] += 1
+            last, last_t, prev_xy = int(op[t]), t, (bx, by)
         elif ot[t] == 1 - side:
             if last is not None:
                 x, y = ball[last_t]
@@ -72,11 +74,11 @@ def analyse(d, shots, side=1):
                              "pass_len_m": round(travel, 1) if passed else None, "press_m": round(float(dists.min()), 1),
                              "ours_within_5m": int((dists < 5).sum()), "spell_s": round((last_t - spell_t) / 10, 1),
                              "our_shot_15s": any(t <= s <= t + 150 for s in our_shots)})
-            last, spell_t, prev_touch = None, None, None
+            last, spell_t, prev_xy = None, None, None
     by_cell = {c: sum(r["cell"] == c for r in rows) for c in CELLS}
     return rows, {"losses": len(rows), "their_poss_s": round(sum(poss.values()) / 10, 1),
                   "poss_s_by_cell": {c: round(v / 10, 1) for c, v in poss.items()},
-                  "losses_by_cell": by_cell, "passes_into_our_third_by_cell": into}
+                  "losses_by_cell": by_cell, "entries_into_our_third_by_cell": into}
 
 
 def play(job):

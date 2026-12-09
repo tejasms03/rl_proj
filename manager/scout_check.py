@@ -40,8 +40,10 @@ def main():
           all(r["losses"] == n_by.get(key(r), 0) == sum(r["losses_by_cell"].values()) for r in M))
     check("cells are the 9 fixed cells", all(r["cell"] in CELLS for r in L) and all(set(r["losses_by_cell"]) == set(CELLS) for r in M))
     check("how is 'pass cut out' or 'dispossessed'", all(r["how"] in ("pass cut out", "dispossessed") for r in L))
-    check("coordinates in the pitch (x 0-105 m, |y| <= 35 m)", all(-1 <= r["x_m"] <= 106 and abs(r["y_m"]) <= 35 for r in L))
+    # the engine stops play a moment after the ball crosses a line: up to a few metres outside is real (seed 20001: 2 of 940)
+    check("coordinates within the pitch + 5 m (x -5 to 110 m, |y| <= 39 m)", all(-5 <= r["x_m"] <= 110 and abs(r["y_m"]) <= 39 for r in L))
     check("minutes in 0-91", all(0 <= r["minute"] <= 91 for r in L))
+    check("entries into our third are counted (not all zero)", sum(sum(r["entries_into_our_third_by_cell"].values()) for r in M) > 0)
     per_seed = Counter(r["seed"] for r in M)
     full = [s for s, n in per_seed.items() if n == 36]
     check("every seed except the newest has all 36 matches", all(n == 36 for s, n in per_seed.items() if s != max(per_seed)),
