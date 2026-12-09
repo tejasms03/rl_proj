@@ -190,6 +190,8 @@ run. Each use is written here before it is run.
 | C2: training pool | Rolando | 14500-14599 | macOS |
 | C2: evaluation pool (during training) | Rolando | 14600-14619 | macOS |
 | C2: counted test (reserved) | Rolando | 14700-14799 | macOS |
+| B: engine baseline screen (`manager/hunter_baseline.py`) | Rodrigo | 13101-13108 | Linux (WSL) |
+| B: training snapshots + engine baseline on them | Rodrigo | 13201-13240 | Linux (WSL) |
 
 ## Tables
 
