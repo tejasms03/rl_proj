@@ -16,6 +16,8 @@ Each style reproduces the setters used by the frozen tests and screens:
                 runs/second_ball_screen: xG against -0.15 +- 0.04 (n=240), points never 🔴 (2026-12-09)
   gegen2_keep = gegen2 + every outfield player on-ball "short_passer" (keep the ball; for when ahead)
   gegen2_chase= gegen2 + on-ball "through_ball" on 1-10 + full-backs 10 m higher in attack (for when behind)
+  gegen2_last = gegen2 + "last man": the other centre-back (slot 4) 10 m deeper without the ball, to stay goal-side
+                for second balls after a block (Tejas's rebound goals, 2026-12-09). Play-test only, untested.
   lb_trap     = lowblock + the front three press only in their third (set_press(3, 75, 0)); screen
                 runs/v2prep_screen part C decides whether it replaces lowblock_cp in manager v2
 """
@@ -23,7 +25,7 @@ from __future__ import annotations
 
 UP = {"position_defense_ownhalf_factor": 0.30, "position_offense_ownhalf_factor": 0.35}
 DEEP = {"position_defense_ownhalf_factor": 0.95, "position_defense_depth_factor": 0.45}
-STYLES = ("default", "gegen", "lowblock", "lowblock_cp", "gegen2", "lb_trap", "gegen2_keep", "gegen2_chase")
+STYLES = ("default", "gegen", "lowblock", "lowblock_cp", "gegen2", "lb_trap", "gegen2_keep", "gegen2_chase", "gegen2_last")
 
 
 def clear_style(core, side: str = "left") -> None:
@@ -67,6 +69,9 @@ def apply_style(core, name: str, side: str = "left", clear: bool = True) -> None
         core.set_position_offset(side, 6, defend=(-10.0, 0.0))
         for s in (5, 7):
             core.set_position_offset(side, s, defend=(-5.0, 0.0))
+    elif name == "gegen2_last":
+        apply_style(core, "gegen2", side)
+        core.set_position_offset(side, 4, defend=(-10.0, 0.0))
     elif name in ("gegen2_keep", "gegen2_chase"):
         apply_style(core, "gegen2", side)
         for s in range(1, 11):
