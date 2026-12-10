@@ -26,7 +26,7 @@ MX, MY = 54.4, 81.0
 FPS = 10
 OUT = Path("runs/human_bot")
 TACTICS = ("default", "gegen", "lowblock", "lowblock_cp", "gegen2", "lb_trap", "gegen2_keep", "gegen2_chase", "gegen2_last")
-HELD = ("sprint", "team_pressure", "sliding", "pressure")
+HELD = ("sprint", "team_pressure", "sliding", "pressure", "dribble")   # dribble = L2 = jockey when defending
 
 
 def _names():
@@ -46,7 +46,7 @@ def measure(d, k=1):
         names = _names()
         on = {h: False for h in HELD}
         held = {h: 0 for h in HELD}
-        presses = {"sliding": 0, "switch": 0, "team_pressure": 0}
+        presses = {"sliding": 0, "switch": 0, "team_pressure": 0, "pressure": 0}
         tot = 0
         prev = ""
         for t in range(T0):
@@ -66,11 +66,12 @@ def measure(d, k=1):
                 tot += 1
                 for h in HELD:
                     held[h] += on[h]
-        for h in ("sprint", "team_pressure"):
+        for h in ("sprint", "team_pressure", "pressure", "dribble"):
             m[f"held_{h}"] = held[h] / max(1, tot)
         scale_full = 3000.0 * k / T0
         m["slides_per_match"] = presses["sliding"] * scale_full
         m["switches_per_match"] = presses["switch"] * scale_full
+        m["rushes_per_match"] = presses["pressure"] * scale_full
     s = {key: np.asarray(d[key])[::k] for key in ("ball", "left", "right", "owned_team", "owned_player", "game_mode", "score")}
     if "active" in d and d["active"] is not None:
         s["active"] = np.asarray(d["active"])[::k]

@@ -35,6 +35,11 @@ SWITCH_COOLDOWN = 10
 HOLD_MIN, HOLD_MAX = 3, 14   # steps on the ball before looking for a pass
 STAND_OFF_M = 6.5    # goal-side distance kept from the carrier before closing in
 JOCKEY_M = 3.0       # within this of the carrier, sprint is let go
+P_RUSH = 0.03       # per step, carrier 3-8 m away: hold circle (pressure) to close him down
+RUSH_STOP_M = 2.2   # ... until this close (or RUSH_MAX_STEPS), then let go and jockey
+RUSH_MAX_STEPS = 3
+JOCKEY_STEPS = 12   # a jockey spell after a rush lasts this long (1.2 s)
+JOCKEY_HOLD_M = 7.0 # hold L2 (jockey) while the carrier is within this
 FINAL_THIRD_X = 0.35 # beyond this (observation x) he carries at goal instead of passing, unless pressed
 
 
@@ -78,6 +83,10 @@ class HumanBot:
         self.sliding = False
         self.switch_cd = 0
         self.setpiece_wait = 0
+        self.rush = 0              # steps of circle held so far (0 = not rushing)
+        self.just_rushed = False
+        self.jockey = False
+        self.jockey_left = 0
 
     # --- helpers -----------------------------------------------------------------------------
     @staticmethod
@@ -92,6 +101,12 @@ class HumanBot:
         return (A[action] if isinstance(action, str) else action, power, dx, dy)
 
     def _toggles_off(self):
+        if self.rush:
+            self.rush = 0
+            return "release_pressure"
+        if self.jockey:
+            self.jockey = False
+            return "release_dribble"
         if self.team_press:
             self.team_press = 0
             return "release_team_pressure"
@@ -136,7 +151,7 @@ class HumanBot:
         want_sprint = True
         if o["ball_owned_team"] == 1:
             c = o["right_team"][o["ball_owned_player"]]
-            want_sprint = np.linalg.norm(_m(c) - _m(me)) > JOCKEY_M
+            want_sprint = np.linalg.norm(_m(c) - _m(me)) > JOCKEY_M and not self.jockey
         if want_sprint != self.sprint:
             self.sprint = want_sprint
             return self._out("sprint" if want_sprint else "release_sprint")
@@ -235,6 +250,31 @@ class HumanBot:
         if self.sliding:
             self.sliding = False
             return self._out("release_sliding")
+        theirs = o["ball_owned_team"] == 1
+        # rush (circle) to close him down, then let go and jockey (L2)
+        if self.rush:
+            self.rush += 1
+            if not theirs or dist <= RUSH_STOP_M or self.rush > RUSH_MAX_STEPS:
+                self.rush = 0
+                self.just_rushed = theirs
+                return self._out("release_pressure")
+            dx, dy = self._dir(me, carrier)
+            return self._out("idle", dx, dy)
+        if self.jockey:
+            self.jockey_left -= 1
+            if not theirs or dist > JOCKEY_HOLD_M + 1.0 or self.jockey_left <= 0:
+                self.jockey = False
+                return self._out("release_dribble")
+        if theirs and not self.jockey and self.just_rushed and dist <= JOCKEY_HOLD_M:
+            self.just_rushed = False      # right after a rush: jockey for a short spell
+            self.jockey = True
+            self.jockey_left = JOCKEY_STEPS
+            dx, dy = self._dir(me, carrier)
+            return self._out("dribble", dx, dy)
+        if theirs and not self.jockey and 3.0 < dist < 8.0 and self.rng.random() < P_RUSH:
+            self.rush = 1
+            dx, dy = self._dir(me, carrier)
+            return self._out("pressure", dx, dy)
         if self.team_press:
             self.team_press -= 1
             if self.team_press == 0:
@@ -247,6 +287,10 @@ class HumanBot:
             self.sliding = True
             dx, dy = self._dir(me, carrier)
             return self._out("sliding", dx, dy)
+        if self.jockey:   # jockeying: hold the stand-off, goal-side
+            tgt = (carrier[0] - STAND_OFF_M / MX, carrier[1])
+            dx, dy = self._dir(me, tgt)
+            return self._out("idle", dx, dy)
         if o["ball_owned_team"] == 1 and dist > STAND_OFF_M + 1.0:   # get goal-side of the carrier first
             tgt = (carrier[0] - STAND_OFF_M / MX, carrier[1] * 0.9)
         else:
