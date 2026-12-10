@@ -24,3 +24,13 @@ B. Barca = gegenpress V2 (demo) vs the bot, demo settings incl. RL_AI_FINISH=2 i
 ## Meaning
 - PASS and GUARD: the demo command gets RL_SHOT_NOISE=2 with engine_noise.
 - PASS fails: the demo stays; the wide-shot row says whether the aim error was a cause of misses at all.
+
+## Result (2026-12-10, n = 80 paired, seeds 19901-19980)
+| Per match | Off | On | On − off | Mark |
+|---|---|---|---|---|
+| Barca goals (want ↑) | 3.15 ± 0.18 (base) | 3.19 ± 0.18 | +0.04 ± 0.19 | ⚪ |
+| Bot goals (want ↓) | 0.24 ± 0.05 (base) | 0.30 ± 0.06 | +0.06 ± 0.07 | ↘🔴? |
+| Barca shots (want ↑) | 7.28 ± 0.22 (base) | 7.61 ± 0.26 | +0.34 ± 0.23 | ↗🟢? |
+| Barca wide shots (want ↓) | 2.10 ± 0.16 (base) | 1.99 ± 0.18 | -0.11 ± 0.17 | ↗🟢? |
+
+Wide share 29% -> 26%. PASS: FAILS. GUARD: HOLDS. The aim error is not what sends Barca's shots wide; the demo stays.
