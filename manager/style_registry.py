@@ -18,6 +18,9 @@ Each style reproduces the setters used by the frozen tests and screens:
   gegen2_chase= gegen2 + on-ball "through_ball" on 1-10 + full-backs 10 m higher in attack (for when behind)
   gegen2_last = gegen2 + "last man": the other centre-back (slot 4) 10 m deeper without the ball, to stay goal-side
                 for second balls after a block (Tejas's rebound goals, 2026-12-09). Play-test only, untested.
+  gegen2_rest = gegen2_last + rest defence (Tejas, 2026-12-10): the last man (slot 4) also 20 m deeper while
+                we have the ball. His logs: with Barca on the ball the deepest outfielder stood 61-63 m from our goal,
+                so a ball won by Madrid left 40+ m of space behind; his goals were long carries into it. Play-test only.
   gegen2_wing = gegen2 + wing play: wingers (8, 10) and full-backs (1, 4) on-ball "crosser" (wide in the final
                 third -> high ball to the box) + full-backs 10 m higher in attack (overlap). Defence = gegen2.
                 Screen: docs/gegen2_wing/PREREGISTERED.md (2026-12-09).
@@ -44,7 +47,7 @@ from __future__ import annotations
 
 UP = {"position_defense_ownhalf_factor": 0.30, "position_offense_ownhalf_factor": 0.35}
 DEEP = {"position_defense_ownhalf_factor": 0.95, "position_defense_depth_factor": 0.45}
-STYLES = ("default", "gegen", "lowblock", "lowblock_cp", "gegen2", "lb_trap", "gegen2_keep", "gegen2_chase", "gegen2_last", "gegen2_wing", "wing", "wing_cover", "wing_cp", "bait", "r1_compact", "r1_press_high")
+STYLES = ("default", "gegen", "lowblock", "lowblock_cp", "gegen2", "lb_trap", "gegen2_keep", "gegen2_chase", "gegen2_last", "gegen2_rest", "gegen2_wing", "wing", "wing_cover", "wing_cp", "bait", "r1_compact", "r1_press_high")
 
 
 def clear_style(core, side: str = "left") -> None:
@@ -91,6 +94,9 @@ def apply_style(core, name: str, side: str = "left", clear: bool = True) -> None
     elif name == "gegen2_last":
         apply_style(core, "gegen2", side)
         core.set_position_offset(side, 4, defend=(-10.0, 0.0))
+    elif name == "gegen2_rest":     # gegen2_last + the last man also stays back while we have the ball
+        apply_style(core, "gegen2_last", side)
+        core.set_position_offset(side, 4, attack=(-20.0, 0.0), defend=(-10.0, 0.0))
     elif name == "r1_compact":      # round 1's best shape (manager/style_counter.py): team dials only
         core.set_team_tactics(side, {"position_defense_ownhalf_factor": 0.85, "position_offense_ownhalf_factor": 0.85})
     elif name == "r1_press_high":   # round 1's pressing option: team dial only
