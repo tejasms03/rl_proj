@@ -242,6 +242,36 @@ void Humanoid::Process() {
       mayReQueue = true;
   }
 
+  // rl_project (2026-12-09): a controlled player's released pass / shot cuts into what he is doing with
+  // the ball now (stride, ball control or trap after its touch), every tick, instead of waiting for that
+  // animation to end (scripted taps: 130-290+ ms of waiting). Only a kick may be chosen by this cut-in;
+  // if none fits this tick he keeps his animation and it tries again next tick. RL_KICK_NOW=0: upstream.
+  bool kickCut = false;
+  {
+    static const int kickNow = getenv("RL_KICK_NOW") ? atoi(getenv("RL_KICK_NOW")) : 1;
+    if (kickNow && !mayReQueue && interruptAnim == e_InterruptAnim_None && match->IsInPlay() && !match->IsInSetPiece() &&
+        CastPlayer()->ExternalControllerActive() && CastPlayer()->ExternalController()->KickPending() &&
+        !CastPlayer()->ExternalController()->KickHeld() && CastPlayer()->HasPossession() && !TouchPending() &&
+        (currentAnim.functionType == e_FunctionType_Movement || currentAnim.functionType == e_FunctionType_BallControl ||
+         currentAnim.functionType == e_FunctionType_Trap) &&
+        currentAnim.anim->GetVariableCache().incoming_special_state().empty() &&
+        currentAnim.anim->GetVariableCache().outgoing_special_state().empty()) {
+      mayReQueue = true;
+      kickCut = true;
+    }
+  }
+
+  {  // rl_project (2026-12-09): kick timing diagnostics, GRF_LOG_KICK=1
+    static const int logKick = getenv("GRF_LOG_KICK") ? 1 : 0;
+    if (logKick && CastPlayer()->ExternalControllerActive() && CastPlayer()->ExternalController()->KickPending())
+      fprintf(stderr, "KICK_TICK t=%lu held=%d fn=%d frame=%d/%d requeue=%d interrupt=%d poss=%d touchpending=%d special=%d\n",
+              (unsigned long)match->GetActualTime_ms(), CastPlayer()->ExternalController()->KickHeld() ? 1 : 0,
+              (int)currentAnim.functionType, currentAnim.frameNum, currentAnim.anim->GetFrameCount(), mayReQueue ? 1 : 0,
+              (int)interruptAnim, CastPlayer()->HasPossession() ? 1 : 0, TouchPending() ? 1 : 0,
+              (currentAnim.anim->GetVariableCache().incoming_special_state().empty() &&
+               currentAnim.anim->GetVariableCache().outgoing_special_state().empty()) ? 0 : 1);
+  }
+
   // okay, see if we need to requeue
 
   if (mayReQueue) {
@@ -300,6 +330,10 @@ void Humanoid::Process() {
       DO_VALIDATION;
 
       const PlayerCommand &command = commandQueue[i];
+      if (kickCut && command.desiredFunctionType != e_FunctionType_ShortPass &&  // rl_project: see kickCut
+          command.desiredFunctionType != e_FunctionType_LongPass &&
+          command.desiredFunctionType != e_FunctionType_HighPass && command.desiredFunctionType != e_FunctionType_Shot)
+        continue;
 
       if (command.desiredFunctionType == e_FunctionType_ShortPass ||
           command.desiredFunctionType == e_FunctionType_LongPass ||
@@ -309,6 +343,14 @@ void Humanoid::Process() {
         preferPassAndShot = true;
       }
       found = SelectAnim(command, interruptAnim, preferPassAndShot);
+      if (found && CastPlayer()->ExternalControllerActive() &&
+          (command.desiredFunctionType == e_FunctionType_ShortPass || command.desiredFunctionType == e_FunctionType_LongPass ||
+           command.desiredFunctionType == e_FunctionType_HighPass || command.desiredFunctionType == e_FunctionType_Shot)) {
+        static const int logKick = getenv("GRF_LOG_KICK") ? 1 : 0;
+        if (logKick) fprintf(stderr, "KICK_ANIM t=%lu fn=%d from_fn=%d from_frame=%d/%d interrupt=%d\n",
+                             (unsigned long)match->GetActualTime_ms(), (int)command.desiredFunctionType,
+                             (int)currentAnim.functionType, currentAnim.frameNum, currentAnim.anim->GetFrameCount(), (int)interruptAnim);
+      }
       if (command.desiredFunctionType == e_FunctionType_Sliding) {
         static const int logSlide = getenv("GRF_LOG_SLIDE") ? 1 : 0;  // rl_project: slide timing diagnostics
         if (logSlide)

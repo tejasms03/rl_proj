@@ -61,6 +61,9 @@ class HumanController : public PlayerController {
     AIControlledKeyboard *GetHIDevice() { return hid; }
     // rl_project (2026-12-09): an accepted slide press is waiting to start (see the slide latch).
     bool SlideRequested() const { return actionMode == 1 && actionButton == e_ButtonFunction_Sliding; }
+    // rl_project (2026-12-09): a pass / shot button is pressed or buffered (diagnostics, kick timing).
+    bool KickPending() const { return actionMode == 2; }
+    bool KickHeld() const { return actionMode == 2 && hid->GetButton(actionButton); }
 
     int GetActionMode() { DO_VALIDATION; return actionMode; }
 
