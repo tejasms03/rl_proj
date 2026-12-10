@@ -73,6 +73,7 @@ class Player(gamepad.Player):
     self._flicked = False  # right stick is out (one switch per flick)
     self._last_owner = -1  # last team seen on the ball (0 us, 1 them)
     self._since_ours = CONTEST_MEMORY_STEPS + 1  # steps since we last had it
+    self._kick_player = None  # player you had when the held kick button went down
 
   def _button(self, name):
     """Held now, or pressed at any moment since the last step (quick taps)."""
@@ -136,7 +137,17 @@ class Player(gamepad.Player):
     bx, by = observation['ball'][0], observation['ball'][1]
     self._box_slide = (not on_ball and bx * _METRES[0] < -(_METRES[0] - 16.5) and
                        abs(by * _METRES[1]) < 20.16)
-    action = self._button_action(self.state != DEFEND, on_ball)
+    # rl_project (2026-12-09): a held kick button acts only for the player you had when you pressed it.
+    # A held X is re-sent every step, which the engine reads as a fresh press, so each teammate who
+    # received the ball (and became yours) passed it on at once: "instant tiki-taka" (scripted hold of X,
+    # 6 s: up to 6 kicks by 3 players). Holding still charges power; the receiver needs a new press.
+    kick_held = any(self._button(name) for name in {k[0] for k in KICKS})
+    if not kick_held:
+      self._kick_player = None
+    elif self._kick_player is None:
+      self._kick_player = observation['active']
+    kicks_ok = self._kick_player is None or self._kick_player == observation['active']
+    action = self._button_action(self.state != DEFEND, on_ball, kicks_ok)
     x, y = self._axis('left_x'), self._axis('left_y')
     x += float(bool(self._button('right'))) - float(bool(self._button('left')))
     y += float(bool(self._button('down'))) - float(bool(self._button('up')))
@@ -160,9 +171,9 @@ class Player(gamepad.Player):
       self._flicked = False
     return (action, -1.0, dx, dy, sx, sy)
 
-  def _button_action(self, with_ball, on_ball):
+  def _button_action(self, with_ball, on_ball, kicks_ok=True):
     # 1. Kicks (with the ball): keep pressing while held to charge power.
-    if with_ball:
+    if with_ball and kicks_ok:
       for name, modifier, action in KICKS:
         if name == 'square' and getattr(self, '_box_slide', False):
           continue
