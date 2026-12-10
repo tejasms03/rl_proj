@@ -439,9 +439,13 @@ def main() -> None:
     parser.add_argument("--record", action="store_true", help=argparse.SUPPRESS)  # old flag, now the default
     parser.add_argument("--ai-open-goal", action="store_true",
                         help="AI team shoots first at an open goal (needs engine_jockey1)")
+    parser.add_argument("--ai-offside-aware", action="store_true",
+                        help="AI team's passer skips offside mates, runners hold 1.5 m onside (needs engine_jockey5)")
     parser.add_argument("--difficulty", type=float, default=None,
                         help="AI difficulty for BOTH teams (scales every player's stats; tests use 0.95)")
     args = parser.parse_args()
+    if args.ai_offside_aware:   # read once by the engine at its first use: set before the env exists
+        os.environ["RL_OFFSIDE_AWARE"] = "2"
     if args.madrid:
         from gfootball.env.scenario_builder import CLASICO_SQUADS
         args.home, args.home_short, args.home_kit = "Real Madrid", "RMA", "madrid_home"

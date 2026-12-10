@@ -33,6 +33,16 @@ float HabitWeight(int habit, float dflt);  // rl_project: on-ball habit weights 
 #include "strategies/strategy.hpp"
 #include "../playerofficial.hpp"
 
+// rl_project (2026-12-09): offside-aware attacking, per team. RL_OFFSIDE_AWARE bitmask: 1 = left team,
+// 2 = right team, 0 (default) = upstream. Barca's 30 offsides in Tejas's 7 recorded matches: in 18 our
+// line was stepping up, 23 of 30 runners were not running in behind (< 2 m/s toward goal), and the passer
+// picked them anyway. With it on: (1) the passer skips a mate standing beyond the line, (2) a runner
+// holds 1.5 m onside instead of 0.08 m.
+static bool OffsideAware(Team *team) {
+  static const int mask = getenv("RL_OFFSIDE_AWARE") ? atoi(getenv("RL_OFFSIDE_AWARE")) : 0;
+  return (mask >> team->GetID()) & 1;
+}
+
 ElizaController::ElizaController(Match *match, bool lazyPlayer)
     : PlayerController(match), lazyPlayer(lazyPlayer) {
   DO_VALIDATION;
@@ -885,7 +895,7 @@ Vector3 ElizaController::GetSupportPosition_ForceField(
 
   Vector3 forceFieldPosition = currentPos + AI_GetForceFieldMovement(forceField, currentPos, 7);//8);
 
-  float margin = 0.08f;
+  float margin = OffsideAware(team) ? 1.5f : 0.08f;  // rl_project: see OffsideAware
   if (forceNoOffside)
     if (forceFieldPosition.coords[0] * -team->GetDynamicSide() >
         (offsideX * -team->GetDynamicSide()) - margin)
@@ -982,6 +992,12 @@ void ElizaController::GetOnTheBallCommands(
 
     if (mates[i] != CastPlayer()) {
       DO_VALIDATION;
+
+      if (OffsideAware(team)) {  // rl_project: never pick a mate standing in an offside position
+        float att = -team->GetDynamicSide();
+        float lineX = AI_GetOffsideLine(match, _mentalImage, abs(team->GetID() - 1), 0) * att;
+        if (mates[i]->GetPosition().coords[0] * att > lineX - 0.3f) continue;
+      }
 
       const TacticalPlayerSituation &mateSit = mates[i]->GetTacticalSituation();
 
