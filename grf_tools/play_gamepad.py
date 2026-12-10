@@ -445,6 +445,8 @@ def main() -> None:
                         help="AI team's passer skips offside mates, runners hold 1.5 m onside (needs engine_jockey5)")
     parser.add_argument("--difficulty", type=float, default=None,
                         help="AI difficulty for BOTH teams (scales every player's stats; tests use 0.95)")
+    parser.add_argument("--big", action="store_true",
+                        help="plain window as wide as the main display (16:9), no full-screen mode")
     parser.add_argument("--fullscreen", action="store_true",
                         help="borderless full screen at the main display's size (needs engine_fs or later)")
     parser.add_argument("--my-difficulty", type=float, default=None,
@@ -509,6 +511,11 @@ def main() -> None:
         values["left_team_difficulty"] = values["right_team_difficulty"] = args.difficulty
     if args.my_difficulty is not None:
         values["left_team_difficulty"] = args.my_difficulty
+    if args.big and not args.fullscreen:
+        pygame.display.init()
+        w, h = pygame.display.get_desktop_sizes()[0]
+        bw = min(int(w), int((int(h) - 60) / 0.5625))   # leave room for the menu bar and title bar
+        values["render_resolution_x"], values["render_resolution_y"] = bw, int(0.5625 * bw)
     if args.fullscreen:   # read by the engine when it opens its window: set before the env exists
         pygame.display.init()
         w, h = pygame.display.get_desktop_sizes()[0]
