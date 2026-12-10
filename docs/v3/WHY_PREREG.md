@@ -20,3 +20,9 @@ paired over 40 seeds: > +2 SE compact better; < −2 SE gegenpress V2 better; ot
 2. Against the bot, compact allows more shots from range (20 m+) than gegenpress V2.
 3. The bot loses the ball after carrying more often than the engine AI does (share of its losses),
    and gegenpress V2 wins more balls back 50 m+ from our goal than compact against the bot.
+
+**Addendum 1 (before the counted run).** A one-match check (seed 19401, gegenpress V2 vs the engine AI)
+reproduced the action-space score exactly, but classed almost every ball loss as a short touch: the engine
+reports nobody on the ball between a dribbler's touches. Classification changed before any counted
+match: pass / loose ball = the ball moved > 5 m after their last touch; carry = lost within 5 m after
+the same player had it ≥ 1 s (gaps of ≤ 0.4 s allowed); otherwise short touch.

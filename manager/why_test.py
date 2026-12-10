@@ -59,13 +59,23 @@ def extras(d):
         if mem[t] == 1 and mem[t - 1] == 0:          # we win it from the opponent
             k = t - 1
             while k > 0 and ot[k] < 0:
-                k -= 1
-            loose = (t - 1 - k) >= 3                   # ball in flight / loose for >= 0.3 s: a pass or a clearance
-            p = op[k]; h = 0
-            while k - h >= 0 and ot[k - h] == 0 and op[k - h] == p:
-                h += 1
-            how = "pass_or_loose" if loose else ("carry" if h >= 10 else "short_touch")
-            losses.append({"how": how, "m_from_our_goal": round(float((1.0 - b[t][0]) * MX), 1)})
+                k -= 1                                 # k = their last touch
+            travel = float(np.hypot((b[t][0] - b[k][0]) * MX, (b[t][1] - b[k][1]) * MY))
+            p = op[k]; h, gap = k, 0                   # how long p had it, across gaps of <= 4 steps
+            while h > 0 and gap <= 4:
+                h -= 1
+                if ot[h] == 0 and op[h] == p:
+                    gap = 0
+                elif ot[h] < 0:
+                    gap += 1
+                else:
+                    break
+            held = (k - h - gap) / FPS
+            if travel > 5.0:
+                how = "pass_or_loose"                  # the ball went > 5 m after their last touch
+            else:
+                how = "carry" if held >= 1.0 else "short_touch"
+            losses.append({"how": how, "held_s": round(held, 1), "m_from_our_goal": round(float((1.0 - b[t][0]) * MX), 1)})
     return {"shots_against": shots, "losses": losses, "steps": T}
 
 
