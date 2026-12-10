@@ -25,6 +25,7 @@
 #include "../../team.hpp"
 #include "../../match.hpp"
 #include "../controller/elizacontroller.hpp"  // rl_project: shadow AI
+#include "../controller/humancontroller.hpp"  // rl_project: slide request
 
 #include "../../../main.hpp"
 
@@ -228,6 +229,19 @@ void Humanoid::Process() {
     }
   }
 
+  // rl_project (2026-12-09): a controlled player's accepted slide press cuts into his running stride
+  // now, instead of waiting for the stride to end or for the next requeue slot (every 20-80 ms and only
+  // within 16 m of the ball). RL_SLIDE_NOW=0 restores upstream.
+  {
+    static const int slideNow = getenv("RL_SLIDE_NOW") ? atoi(getenv("RL_SLIDE_NOW")) : 1;
+    if (slideNow && !mayReQueue && interruptAnim == e_InterruptAnim_None &&
+        currentAnim.functionType == e_FunctionType_Movement && match->IsInPlay() && !match->IsInSetPiece() &&
+        CastPlayer()->ExternalControllerActive() && CastPlayer()->ExternalController()->SlideRequested() &&
+        currentAnim.anim->GetVariableCache().incoming_special_state().empty() &&
+        currentAnim.anim->GetVariableCache().outgoing_special_state().empty())
+      mayReQueue = true;
+  }
+
   // okay, see if we need to requeue
 
   if (mayReQueue) {
@@ -295,6 +309,12 @@ void Humanoid::Process() {
         preferPassAndShot = true;
       }
       found = SelectAnim(command, interruptAnim, preferPassAndShot);
+      if (command.desiredFunctionType == e_FunctionType_Sliding) {
+        static const int logSlide = getenv("GRF_LOG_SLIDE") ? 1 : 0;  // rl_project: slide timing diagnostics
+        if (logSlide)
+          fprintf(stderr, "SLIDE_TRY t=%lu found=%d ext=%d\n", (unsigned long)match->GetActualTime_ms(),
+                  found ? 1 : 0, CastPlayer()->ExternalControllerActive() ? 1 : 0);
+      }
       if (found) {
         if (requested) RecordCommand(command);  // rl_project
         break;

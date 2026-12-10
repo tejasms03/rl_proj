@@ -59,6 +59,8 @@ class HumanController : public PlayerController {
     virtual int GetReactionTime_ms();
 
     AIControlledKeyboard *GetHIDevice() { return hid; }
+    // rl_project (2026-12-09): an accepted slide press is waiting to start (see the slide latch).
+    bool SlideRequested() const { return actionMode == 1 && actionButton == e_ButtonFunction_Sliding; }
 
     int GetActionMode() { DO_VALIDATION; return actionMode; }
 
