@@ -24,3 +24,10 @@ bigger action space alone changes the winner.
 
 `gegen2_last − r1_press_high` and `r1_compact − r1_press_high` are reported, not scored.
 Goals are the screen's numbers (scaled to 3000 steps), as in every human_bot_screen table.
+
+## Result (2026-12-10, 40 of 40 seeds)
+
+Pressing (`gegen2_last`) − `r1_compact` goal difference **−0.48 ± 0.18 (n = 40): FAIL, compact ahead
+by more than 2 SE.** Points −0.45 ± 0.19. Compact concedes 0.12 ± 0.05 per match, pressing
+0.43 ± 0.10; goals scored are level (1.34 vs 1.17). Against the engine AI the lever-built press is
+no better than round 1's press dial (−0.00 ± 0.24). Table: `runs/action_space/summary.md`.
