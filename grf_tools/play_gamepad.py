@@ -314,18 +314,23 @@ class MatchRecorder:
     """Every live frame of every match to logs/match_<start time>.npz (one file per match, saved every
     500 frames and at the end): ball, left, right, owned_team, owned_player, game_mode, score, active
     (your player), action (your button, full action set index; -1 spectating), plus offsides
-    [t_ms, team, metres past the line] from the engine's log (team 0 = you) and meta (the command)."""
+    [t_ms, team, metres past the line, recording frame] from the engine's log (team 0 = you) and meta."""
     KEYS = ("ball", "left", "right", "owned_team", "owned_player", "game_mode", "score", "active", "action")
 
     def __init__(self, env, logs_dir, argv):
         import json, re, threading
         self.dir, self.meta, self.re = logs_dir, json.dumps({"argv": argv, "pythonpath": os.environ.get("PYTHONPATH", "")}), re
-        self.offsides, self.last_action = {}, -1
+        self.offsides, self.last_action, self.last_active = {}, -1, -1
         player = env._players[0] if env._players else None
         if player:   # wrap before KickLog / Replays wrap it, so a replay's restore keeps this
             take = player.take_action
             def recording(observations):
                 a = take(observations)
+                try:   # the player we control (the env's own observation has no "active")
+                    ob = observations[0] if isinstance(observations, (list, tuple)) else observations
+                    self.last_active = int(ob["active"])
+                except Exception:
+                    self.last_active = -1
                 try:   # recording must never stop the game
                     x = a[0] if isinstance(a, (tuple, list)) and len(a) else a
                     self.last_action = actions_index(x)
@@ -353,7 +358,9 @@ class MatchRecorder:
             for line in lines:
                 m = self.re.search(rb"OFFSIDE t=(\d+) team=(\d) .*ahead of line by ([\d.]+)", line)
                 if m:   # keyed by match time: a replay re-plays the same call, counted once
-                    self.offsides[int(m.group(1))] = (int(m.group(2)), float(m.group(3)))
+                    t = int(m.group(1))   # + the recording frame it arrived on (engine ms != frames)
+                    if t not in self.offsides:
+                        self.offsides[t] = (int(m.group(2)), float(m.group(3)), len(self.rec["ball"]))
 
     def new_match(self):
         self.rec = {k: [] for k in self.KEYS}
@@ -363,7 +370,7 @@ class MatchRecorder:
     def frame(self, o):
         for k, v in (("ball", o["ball"]), ("left", o["left_team"]), ("right", o["right_team"]),
                      ("owned_team", o["ball_owned_team"]), ("owned_player", o["ball_owned_player"]),
-                     ("game_mode", o["game_mode"]), ("score", o["score"]), ("active", o.get("active", -1)),
+                     ("game_mode", o["game_mode"]), ("score", o["score"]), ("active", self.last_active),
                      ("action", self.last_action)):
             self.rec[k].append(v)
         if len(self.rec["ball"]) % 500 == 0:
@@ -372,7 +379,7 @@ class MatchRecorder:
     def save(self):
         if not self.rec["ball"]:
             return
-        offs = np.array([[t, *v] for t, v in sorted(self.offsides.items())], float).reshape(-1, 3)
+        offs = np.array([[t, *v] for t, v in sorted(self.offsides.items())], float).reshape(-1, 4)
         np.savez_compressed(self.path, offsides=offs, meta=np.array(self.meta),
                             **{k: np.asarray(v) for k, v in self.rec.items()})
 
