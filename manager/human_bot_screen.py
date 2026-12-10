@@ -102,8 +102,11 @@ def measure(d, k=1):
     # shots: a kick toward goal from within 35 m by a player of that team (10 steps / s sampling)
     b = s["ball"]
     sp = np.r_[0, np.hypot(np.diff(b[:, 0]) * MX, np.diff(b[:, 1]) * MY) * FPS]
+    from manager.oracle_env import XG_TABLE
+    from value.xg import MX as XMX, MY as XMY, Table
+    xgt = Table.load(XG_TABLE)
     for team, T_, gx, key in ((0, s["left"], 1.0, "us"), (1, s["right"], -1.0, "them")):
-        dists = []
+        dists, xg = [], 0.0
         t = 1
         while t < T - 1:
             dist = float(np.hypot((gx - b[t][0]) * MX, b[t][1] * MY))
@@ -111,10 +114,12 @@ def measure(d, k=1):
             near = np.hypot((T_[t - 1][:, 0] - b[t - 1][0]) * MX, (T_[t - 1][:, 1] - b[t - 1][1]) * MY).min()
             if dist < 35 and sp[t] > 12 and sp[t - 1] < 8 and vx * gx > 8 and near < 2.0:
                 dists.append(dist)
+                xg += float(xgt(gx * b[t][0] * XMX, gx * b[t][1] * XMY))   # project xG table (value/xg.py), shooter attacks +x
                 t += 12
             else:
                 t += 1
         m[f"shots_{key}"] = len(dists) * scale
+        m[f"xg_{key}"] = xg * scale   # added 2026-12-09: xG of the detected shots
         if key == "us":
             m["long_shot_share"] = float(np.mean(np.array(dists) > 20)) if dists else np.nan
     if "active" in s:   # our controlled player's distance to their carrier, while they have it
@@ -206,6 +211,7 @@ def main():
     ap.add_argument("--seeds", type=int, nargs="*", default=[])
     ap.add_argument("--jobs", type=int, default=6)
     ap.add_argument("--tactics", nargs="*", default=list(TACTICS))
+    ap.add_argument("--opps", nargs="*", default=["bot", "default"])
     ap.add_argument("--out", default=None, help="output file name (default <mode>.jsonl)")
     ap.add_argument("--knobs", default="{}", help="JSON overrides of manager.human_bot knobs (fit only)")
     args = ap.parse_args()
@@ -219,7 +225,7 @@ def main():
     if args.mode in ("fit", "validate"):
         jobs = [(s, "gegen2_last", opp, knobs) for s in args.seeds for opp in ("bot", "default")]
     else:
-        jobs = [(s, t, opp, None) for t in args.tactics for s in args.seeds for opp in ("bot", "default")]
+        jobs = [(s, t, opp, None) for t in args.tactics for s in args.seeds for opp in args.opps]
     out = OUT / (args.out or f"{args.mode}.jsonl")
     done_keys = set()
     if out.exists() and args.mode == "tactics":

@@ -16,3 +16,11 @@ Known limits, not marks: fewer goals scored (fit 0.19 vs his 0.80) and more conc
 
 Tactics: unchanged from PREREGISTERED.md section 2 (seeds 19201-19240, 9 tactics x {bot v2, default AI},
 same question and rule), now with bot v2.
+
+## Addendum (2026-12-09, after 536 of 720 tactics matches and the 80 wing matches, before any xG is computed)
+Tejas: goal difference is noisy; chances (xG) say more. From now the screen also records xG of the detected shots
+(project xG table value/xg.py, `xg_us` / `xg_them`). Tactics already run against the bot are re-run with xG on the
+same seeds (deterministic by seed; goals must match the first run, a check) into runs/human_bot/tactics_xg.jsonl.
+Read-out, against the bot: net xG for Barca (xG for − xG against) of each tactic minus gegen2_last, paired;
+better/worse beyond 2 SE. Goal difference stays the registered primary measure; xG is reported next to it
+and where they disagree, both are shown.
