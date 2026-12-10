@@ -206,6 +206,7 @@ def main():
     ap.add_argument("--seeds", type=int, nargs="*", default=[])
     ap.add_argument("--jobs", type=int, default=6)
     ap.add_argument("--tactics", nargs="*", default=list(TACTICS))
+    ap.add_argument("--out", default=None, help="output file name (default <mode>.jsonl)")
     ap.add_argument("--knobs", default="{}", help="JSON overrides of manager.human_bot knobs (fit only)")
     args = ap.parse_args()
     OUT.mkdir(parents=True, exist_ok=True)
@@ -219,7 +220,7 @@ def main():
         jobs = [(s, "gegen2_last", opp, knobs) for s in args.seeds for opp in ("bot", "default")]
     else:
         jobs = [(s, t, opp, None) for t in args.tactics for s in args.seeds for opp in ("bot", "default")]
-    out = OUT / f"{args.mode}.jsonl"
+    out = OUT / (args.out or f"{args.mode}.jsonl")
     done_keys = set()
     if out.exists() and args.mode == "tactics":
         for line in open(out):
