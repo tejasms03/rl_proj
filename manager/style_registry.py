@@ -21,6 +21,9 @@ Each style reproduces the setters used by the frozen tests and screens:
   gegen2_wing = gegen2 + wing play: wingers (8, 10) and full-backs (1, 4) on-ball "crosser" (wide in the final
                 third -> high ball to the box) + full-backs 10 m higher in attack (overlap). Defence = gegen2.
                 Screen: docs/gegen2_wing/PREREGISTERED.md (2026-12-09).
+  wing        = wing play as a style of its own (no press, the engine's own mid block): team width in
+                attack 1.0 (engine default 0.9) + wingers and full-backs on-ball "crosser" + full-backs 10 m higher in attack.
+                Screen: docs/gegen2_wing/PREREGISTERED.md addendum (2026-12-09).
   lb_trap     = lowblock + the front three press only in their third (set_press(3, 75, 0)); screen
                 runs/v2prep_screen part C decides whether it replaces lowblock_cp in manager v2
 """
@@ -28,7 +31,7 @@ from __future__ import annotations
 
 UP = {"position_defense_ownhalf_factor": 0.30, "position_offense_ownhalf_factor": 0.35}
 DEEP = {"position_defense_ownhalf_factor": 0.95, "position_defense_depth_factor": 0.45}
-STYLES = ("default", "gegen", "lowblock", "lowblock_cp", "gegen2", "lb_trap", "gegen2_keep", "gegen2_chase", "gegen2_last", "gegen2_wing")
+STYLES = ("default", "gegen", "lowblock", "lowblock_cp", "gegen2", "lb_trap", "gegen2_keep", "gegen2_chase", "gegen2_last", "gegen2_wing", "wing")
 
 
 def clear_style(core, side: str = "left") -> None:
@@ -75,9 +78,12 @@ def apply_style(core, name: str, side: str = "left", clear: bool = True) -> None
     elif name == "gegen2_last":
         apply_style(core, "gegen2", side)
         core.set_position_offset(side, 4, defend=(-10.0, 0.0))
-    elif name == "gegen2_wing":
+    elif name in ("gegen2_wing", "wing"):
         from manager.slots import WINGERS, FULLBACKS
-        apply_style(core, "gegen2", side)
+        if name == "gegen2_wing":
+            apply_style(core, "gegen2", side)
+        else:
+            core.set_team_tactics(side, {"position_offense_width_factor": 1.0})
         for s in WINGERS + FULLBACKS:
             core.set_on_ball_style(side, s, "crosser")
         for s in FULLBACKS:

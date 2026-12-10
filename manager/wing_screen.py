@@ -23,7 +23,7 @@ SEEDS = list(range(11201, 11225))
 SEEDS2 = list(range(11225, 11249))
 GAPS = ("equal", "weaker")
 HABITS = V.HABITS
-ARMS = ("gegen2_wing", "gegen2")
+ARMS = ("gegen2_wing", "gegen2")   # (arm, base); --arm wing --base default for the standalone style
 
 
 def _setup(core, arm):
@@ -59,9 +59,9 @@ MEAS = (("points", lambda p: pts(p["gd"]), 1), ("net xG", lambda p: p["xg_for"] 
 
 
 def stats(R, part, habits, gap, seeds, f):
-    v = np.array([f(R[(part, "gegen2_wing", h, gap, s)]) - f(R[(part, "gegen2", h, gap, s)])
+    v = np.array([f(R[(part, ARMS[0], h, gap, s)]) - f(R[(part, ARMS[1], h, gap, s)])
                   for h in habits for s in seeds
-                  if (part, "gegen2_wing", h, gap, s) in R and (part, "gegen2", h, gap, s) in R], float)
+                  if (part, ARMS[0], h, gap, s) in R and (part, ARMS[1], h, gap, s) in R], float)
     if len(v) < 2:
         return None
     return v.mean(), v.std(ddof=1) / np.sqrt(len(v)), len(v)
@@ -88,7 +88,7 @@ def greens(R):
 
 def summary():
     R = rows()
-    L = ["# gegen2_wing − gegen2 (SCREEN; marks in docs/gegen2_wing/PREREGISTERED.md)", "",
+    L = [f"# {ARMS[0]} − {ARMS[1]} (SCREEN; marks in docs/gegen2_wing/PREREGISTERED.md)", "",
          "Paired by seed, mean ± SE over matches (n). Ours = left, their habit on all outfield players.", "",
          "| their habit | gap | " + " | ".join(f"{n} (want {'↑' if w > 0 else '↓'})" for n, _, w in MEAS) + " |",
          "|---|---|" + "---|" * len(MEAS)]
@@ -108,10 +108,13 @@ def summary():
 
 def main():
     ap = argparse.ArgumentParser(); ap.add_argument("--jobs", type=int, default=6)
+    ap.add_argument("--arm", default="gegen2_wing"); ap.add_argument("--base", default="gegen2")
     ap.add_argument("--confirm", action="store_true"); ap.add_argument("--summary", action="store_true")
     a = ap.parse_args()
+    global ARMS
+    ARMS = (a.arm, a.base)
     if a.summary:
-        txt = summary(); (ROOT / "summary.md").write_text(txt + "\n"); print(txt); return
+        txt = summary(); (ROOT / f"summary_{a.arm}-{a.base}.md").write_text(txt + "\n"); print(txt); return
     R = rows()
     if a.confirm:
         cells = sorted({(h, g) for h, g, _ in greens(R)})

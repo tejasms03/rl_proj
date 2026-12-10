@@ -16,3 +16,15 @@ Seeds 11201-11224; 6 habits x gap {equal, weaker}; their habit on all outfield p
 Seeds 19201-19240, paired with the gegen2_last rows of runs/human_bot/tactics.jsonl (same seeds, same bot).
 Barca goal difference, gegen2_wing minus gegen2_last: better against a human-like opponent if > 2 SE;
 worse if < -2 SE; otherwise no difference shown. Win and loss rates reported, not marks.
+
+## Addendum (2026-12-09, before any `wing` match): wing play as a style of its own
+Tejas: wing play is a style, not a gegen2 add-on. `wing` = engine's own defence (no press) + attacking width
+1.0 (engine default 0.9) + wingers and full-backs "crosser" + full-backs 10 m higher in attack.
+Same seeds, habits, gaps and engine as section 1.
+- Signature: crosses for 🟢 vs default pooled, both gaps; else not read.
+- wing − default, by the add-on rule of section 1 (default is its base; confirmation on 11225-11248).
+- wing − gegen2 head-to-head (gegen2 rows of section 1, same seeds): reported, and wing "beats gegen2"
+  in a cell only if points > 2 SE there and again on the fresh seeds.
+- Against human bot v2: wing − gegen2_last, same rule as section 2.
+Note (gegen2_wing, first 9 pairs, short passer equal, seen before writing this): points -1.33 ± 0.53,
+crosses not up. Section 1 is unchanged and runs to the end.
