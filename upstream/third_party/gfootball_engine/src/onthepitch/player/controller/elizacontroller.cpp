@@ -44,12 +44,11 @@ static bool OffsideAware(Team *team) {
 }
 
 // rl_project (2026-12-09) finishing, team bitmask RL_AI_FINISH (off by default; 2 = right team).
-// Measured on the shot log: under 16 m, 18 shots, 0 goals, 16 aimed outside the post (human games);
-// in the drill the run-direction pull moved missed aims 1.94 m. With it on: (1) inside the box the pull
-// toward the running direction is 0.1 instead of 0.3, (2) the post target is 3.2 m instead of 3.5 m
-// (post at 3.66; aim noise up to 0.36), (3) an open-goal shot is never backed by a pass (if the shot
-// cannot start this tick the carrier keeps the ball), (4) penalties aim within +-3.0 m instead of +-5 m
-// (27% of planned penalties were outside the posts).
+// v3 (v1 failed the drill: aiming nearer the centre gave the keeper more saves, docs/ai_finish/RESULT_v1.md;
+// the run-direction changes were dropped: in Tejas's games shots running across goal scored most, 42%).
+// With it on: (a) an open-goal shot is never backed by a pass (if the shot cannot start this tick the
+// carrier keeps the ball), (b) penalties aim within +-3.0 m instead of +-5 m (27% of planned penalties
+// were outside the posts). Nothing else changes.
 static bool AiFinish(Team *team) {
   static const int mask = getenv("RL_AI_FINISH") ? atoi(getenv("RL_AI_FINISH")) : 0;
   return (mask >> team->GetID()) & 1;
@@ -1232,7 +1231,7 @@ void ElizaController::GetOnTheBallCommands(
     }
   }
 
-  bool openShotQueued = false;  // rl_project finishing (3)
+  bool openShotQueued = false;  // rl_project finishing (a)
   // rl_project (2026-12-09) open goal: shoot first when nobody is between the ball and the goal.
   if (team->GetController()->OpenGoalShot()) {
     const float att = -team->GetDynamicSide();
@@ -1337,12 +1336,12 @@ void ElizaController::GetOnTheBallCommands(
     if (odds1 > odds) {
       DO_VALIDATION;
       odds = odds1;
-      y = AiFinish(team) ? -3.2f : -3.5f;
+      y = -3.5f;
     }
     if (odds3 > odds) {
       DO_VALIDATION;
       odds = odds3;
-      y = AiFinish(team) ? 3.2f : 3.5f;
+      y = 3.5f;
     }
 
     odds = std::pow(odds, 0.5f);
@@ -1365,10 +1364,7 @@ void ElizaController::GetOnTheBallCommands(
            (CastPlayer()->GetPosition() + CastPlayer()->GetMovement() * 0.2f))
               .GetNormalized(Vector3(-team->GetDynamicSide(), 0, 0));
       const Vector3 aimDir = command.touchInfo.desiredDirection;
-      // rl_project finishing (1): inside the box (16.5 m from the line) the run-direction pull is 0.1, not 0.3.
-      const float pull = (AiFinish(team) &&
-                          pitchHalfW - CastPlayer()->GetPosition().coords[0] * -team->GetDynamicSide() < 16.5f) ? 0.1f : 0.3f;
-      command.touchInfo.desiredDirection = (command.touchInfo.desiredDirection * (1.0f - pull) + -CastPlayer()->GetDirectionVec() * (CastPlayer()->GetFloatVelocity() / sprintVelocity) * pull).GetNormalized();
+      command.touchInfo.desiredDirection = (command.touchInfo.desiredDirection * 0.7f + -CastPlayer()->GetDirectionVec() * (CastPlayer()->GetFloatVelocity() / sprintVelocity) * 0.3f).GetNormalized();
       command.touchInfo.autoDirectionBias = 1.0f;
       command.touchInfo.desiredPower = boostrandom(
           0.7f * (0.6f + goalDist * 0.4f), 1.0f * (0.6f + goalDist * 0.4f));
