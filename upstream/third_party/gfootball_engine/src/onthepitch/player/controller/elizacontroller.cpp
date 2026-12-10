@@ -49,6 +49,12 @@ static bool ShotPull(Team *team) {
   return (mask >> team->GetID()) & 1;
 }
 
+// rl_project (2026-12-10): no shot while running away from goal, team bitmask RL_SHOT_TURN.
+static bool ShotTurn(Team *team) {
+  static const int mask = getenv("RL_SHOT_TURN") ? atoi(getenv("RL_SHOT_TURN")) : 0;
+  return (mask >> team->GetID()) & 1;
+}
+
 // rl_project (2026-12-10): no aim error for attackers' shots, team bitmask RL_SHOT_NOISE.
 static bool ShotNoiseOff(Team *team) {
   static const int mask = getenv("RL_SHOT_NOISE") ? atoi(getenv("RL_SHOT_NOISE")) : 0;
@@ -1366,7 +1372,15 @@ void ElizaController::GetOnTheBallCommands(
 
     odds = std::pow(odds, 0.5f);
 
-    if (odds + boostrandom(0.0f, 0.5f) > 0.5f) {
+    // rl_project (2026-12-10) RL_SHOT_TURN: no shot while running away from goal (> 90 deg, > 1 m/s); he keeps the
+    // ball and the roll comes again once he faces goal. The random number is drawn first either way.
+    bool runningAway = false;
+    if (ShotTurn(team)) {
+      const Vector3 mv = CastPlayer()->GetMovement();
+      const Vector3 tg = Vector3((pitchHalfW + 1.0f) * -team->GetDynamicSide(), 0, 0) - CastPlayer()->GetPosition();
+      runningAway = mv.GetLength() > 1.0f && mv.coords[0] * tg.coords[0] + mv.coords[1] * tg.coords[1] < 0.0f;
+    }
+    if (odds + boostrandom(0.0f, 0.5f) > 0.5f && !runningAway) {
       DO_VALIDATION;
       PlayerCommand command;
       command.desiredFunctionType = e_FunctionType_Shot;

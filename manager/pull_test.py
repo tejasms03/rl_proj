@@ -64,7 +64,7 @@ def summary():
     pairs = [(by[(s, "off")], by[(s, "on")]) for s in SEEDS if (s, "off") in by and (s, "on") in by]
     n = len(pairs)
     print(f"# {OUT.parent.name} test: switch on minus off, Barca = gegenpress V2 (demo) vs the bot, n = {n} paired matches"
-          + ("" if n == 40 else f"  (PARTIAL: {n} of 40)"))
+          + ("" if n == len(SEEDS) else f"  (PARTIAL: {n} of {len(SEEDS)})"))
     print("| Per match | Off | On | On − off | Mark |\n|---|---|---|---|---|")
     res = {}
     for key, lab, up in (("barca_goals", "Barca goals (want ↑)", True), ("bot_goals", "Bot goals (want ↓)", False),
