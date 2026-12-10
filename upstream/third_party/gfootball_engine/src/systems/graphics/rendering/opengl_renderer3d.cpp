@@ -1,3 +1,4 @@
+#include <cstdlib>
 // Copyright 2019 Google LLC & Bastiaan Konings
 // Licensed under the Apache License, Version 2.0 (the "License");
 // you may not use this file except in compliance with the License.
@@ -400,7 +401,11 @@ void OpenGLRenderer3D::CreateContextSdl() {
 
   window = SDL_CreateWindow("Google Research Football", SDL_WINDOWPOS_UNDEFINED,
                             SDL_WINDOWPOS_UNDEFINED, context_width,
-                            context_height, SDL_WINDOW_OPENGL);
+                            context_height,
+                            SDL_WINDOW_OPENGL |
+                                // rl_project (2026-12-10): RL_FULLSCREEN set -> borderless full screen on the
+                                // desktop (play_gamepad --fullscreen also sizes the render to the screen).
+                                (std::getenv("RL_FULLSCREEN") ? SDL_WINDOW_FULLSCREEN_DESKTOP : 0));
   context = SDL_GL_CreateContext(window);
 
   if (!context) {
