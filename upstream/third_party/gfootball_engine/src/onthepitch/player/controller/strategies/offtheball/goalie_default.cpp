@@ -168,6 +168,19 @@ void GoalieDefaultStrategy::RequestInput(ElizaController *controller,
                           controller->GetFadingTeamPossessionAmount() < 1.0f;
       float distance = std::max(ballToGoal.GetLength() - (jockey ? 2.0f : 0.5f), 0.0f); // keep distance from target, we don't want to overshoot
       awayFromGoalOffset_m = clamp(distance * awayFromGoalBias, awayFromGoalOffset_m, pitchHalfW); // when ball is farther away, goalie stays farther away from goal (to make runs when necessary)
+      // rl_project (2026-12-09) hold the box: a jockeying keeper stays within 5.5 m of his line while
+      // the carrier has the ball under control more than 20 m from goal; from 20 m to 18 m the limit
+      // opens up, and inside 18 m (or with the ball loose) he comes out as before.
+      if (jockey && !applyRushOut) {
+        Player *carrier = controller->GetOppTeam()->GetDesignatedTeamPossessionPlayer();
+        if (carrier && carrier->HasPossession()) {
+          const float carrierToGoal = (goalPos - carrier->GetPosition()).GetLength();
+          if (carrierToGoal > 18.0f) {
+            const float hold = 5.5f + (1.0f - NormalizedClamp(carrierToGoal, 18.0f, 20.0f)) * pitchHalfW;
+            awayFromGoalOffset_m = std::min(awayFromGoalOffset_m, hold);
+          }
+        }
+      }
 
       // offset from goal line
       targetPos = ballToGoal.GetVertex(1) + (ballToGoal.GetVertex(0) - ballToGoal.GetVertex(1)).GetNormalized(0) * awayFromGoalOffset_m;
