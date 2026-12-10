@@ -28,3 +28,6 @@ Same seeds, habits, gaps and engine as section 1.
 - Against human bot v2: wing − gegen2_last, same rule as section 2.
 Note (gegen2_wing, first 9 pairs, short passer equal, seen before writing this): points -1.33 ± 0.53,
 crosses not up. Section 1 is unchanged and runs to the end.
+
+## Stopped (2026-12-09): gegen2_wing screen stopped at 54 of 576 matches by Tejas's choice ("wing as its own
+style"); not counted, nothing read from it beyond the note above. Sections 1-2 are void; the `wing` addendum runs.
