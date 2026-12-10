@@ -44,7 +44,7 @@ from __future__ import annotations
 
 UP = {"position_defense_ownhalf_factor": 0.30, "position_offense_ownhalf_factor": 0.35}
 DEEP = {"position_defense_ownhalf_factor": 0.95, "position_defense_depth_factor": 0.45}
-STYLES = ("default", "gegen", "lowblock", "lowblock_cp", "gegen2", "lb_trap", "gegen2_keep", "gegen2_chase", "gegen2_last", "gegen2_wing", "wing", "wing_cover", "wing_cp", "bait")
+STYLES = ("default", "gegen", "lowblock", "lowblock_cp", "gegen2", "lb_trap", "gegen2_keep", "gegen2_chase", "gegen2_last", "gegen2_wing", "wing", "wing_cover", "wing_cp", "bait", "r1_compact", "r1_press_high")
 
 
 def clear_style(core, side: str = "left") -> None:
@@ -91,6 +91,10 @@ def apply_style(core, name: str, side: str = "left", clear: bool = True) -> None
     elif name == "gegen2_last":
         apply_style(core, "gegen2", side)
         core.set_position_offset(side, 4, defend=(-10.0, 0.0))
+    elif name == "r1_compact":      # round 1's best shape (manager/style_counter.py): team dials only
+        core.set_team_tactics(side, {"position_defense_ownhalf_factor": 0.85, "position_offense_ownhalf_factor": 0.85})
+    elif name == "r1_press_high":   # round 1's pressing option: team dial only
+        core.set_team_tactics(side, {"press_scale": 1.6})
     elif name == "bait":
         from manager.slots import WINGERS, MIDS, HOLDING_MID, CB_B, CENTRE_BACKS, FULLBACKS
         core.set_team_tactics(side, {"position_defense_ownhalf_factor": 0.6})
