@@ -20,3 +20,16 @@ block, which averages ~39 m because the bot keeps the ball in its own half); tea
 cap does not limit the winger offsets added on top); regains in midfield 25.8 vs 30.2 (follows from the deep line).
 Changes (Tejas approved "fix it"): line cap 35 -> 45 m; striker (9) 5 m deeper without the ball.
 Same marks, rerun from scratch on the same 10 seeds, all three arms.
+
+## Result of the rerun (2026-12-10, 10 seeds, paired; runs/bait/shape.jsonl, not committed)
+| mark | bait minus | measured | verdict |
+|---|---|---|---|
+| 1 mid block | lowblock_cp / gegen2_last | back line -4.7 ± 1.6 m / -14.5 ± 1.6 m | MISSED (deeper than the low block; the 45 m cap changed nothing: 35.8 m vs 36.7 before) |
+| 2 compact | - | 27.0 m long (cap 30) | met |
+| 3 wingers high | gegen2_last | +2.7 ± 0.4 m (mark +5) | fired, short |
+| 4 mids wide | gegen2_last | +1.5 ± 0.3 m (mark +2) | fired, short |
+| 5 rest defence | gegen2_last | +0.33 ± 0.17 (mark +0.5) | short (8 of 10 already behind the ball) |
+| 6 midfield regains | lowblock_cp | -1.3 ± 4.1 regains; 2.8 ± 2.9 m farther from their goal | missed (no difference) |
+Not a mark, screen only: Barca goals vs the bot, bait minus gegen2_last +1.40 ± 0.59 (3.2 vs 1.8); bot goals -0.09 ± 0.17.
+Likely cause of mark 1 (hypothesis, not checked): the measure is the deepest outfield player, and bait drops a
+centre-back 10 m as last man by design; the cap is not what sets the line. Check next: back-four mean height without the last man.
