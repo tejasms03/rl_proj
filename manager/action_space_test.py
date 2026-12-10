@@ -38,16 +38,24 @@ def summary():
         if abs(m) > 2 * se: return "🟢" if m > 0 else "🔴"
         return "↗🟢?" if m > 0 else "↘🔴?"
     L = [f"# Action-space test: result (n = {n} paired seeds)", "",
-         "| arm | Barca goals (↑) | AI goals (↓) | goal difference (↑) |", "|---|---|---|---|"]
+         "| arm (marks vs r1_compact) | Barca goals (want ↑) | AI goals (want ↓) | goal difference (want ↑) |", "|---|---|---|---|"]
+    base = "r1_compact"   # marks: paired change vs round 1's compact, 🟢 = good move beyond 2 SE
     for t in ARMS:
         f = ms([by[(t, s)]["goals_against"] for s in seeds]); a = ms([by[(t, s)]["goals_for"] for s in seeds]); g = ms([gd(t, s) for s in seeds])
-        L.append(f"| {t} | {f[0]:.2f} ± {f[1]:.2f} | {a[0]:.2f} ± {a[1]:.2f} | {g[0]:+.2f} ± {g[1]:.2f} |")
-    L += ["", "| paired difference | goal difference (↑) | points (↑) |", "|---|---|---|"]
+        if t == base:
+            mf = ma = mg = "(base)"
+        else:
+            mf = mk(*ms([by[(t, s)]["goals_against"] - by[(base, s)]["goals_against"] for s in seeds]))
+            ma = mk(*ms([by[(base, s)]["goals_for"] - by[(t, s)]["goals_for"] for s in seeds]))   # fewer AI goals = good
+            mg = mk(*ms([gd(t, s) - gd(base, s) for s in seeds]))
+        L.append(f"| {t} | {f[0]:.2f} ± {f[1]:.2f} {mf} | {a[0]:.2f} ± {a[1]:.2f} {ma} | {g[0]:+.2f} ± {g[1]:.2f} {mg} |")
+    L += ["", "| paired difference | goal difference (want ↑) | points (want ↑) |", "|---|---|---|"]
     for a_, b_ in (("gegen2_last", "r1_compact"), ("gegen2_last", "r1_press_high"), ("r1_compact", "r1_press_high")):
         g = ms([gd(a_, s) - gd(b_, s) for s in seeds]); p = ms([pts(a_, s) - pts(b_, s) for s in seeds])
         L.append(f"| {a_} − {b_} | {g[0]:+.2f} ± {g[1]:.2f} {mk(*g)} | {p[0]:+.2f} ± {p[1]:.2f} {mk(*p)} |")
     g = ms([gd("gegen2_last", s) - gd("r1_compact", s) for s in seeds])
-    L += ["", f"Pass mark (gegen2_last − r1_compact goal difference > 2 SE): **{'PASS' if g[0] > 2 * g[1] else 'FAIL'}**"]
+    v = "PASS" if g[0] > 2 * g[1] else ("FAIL (compact ahead)" if g[0] < -2 * g[1] else "no answer (within 2 SE)")
+    L += ["", f"Pass mark (gegen2_last − r1_compact goal difference > 2 SE): **{v}**" + ("" if n == len(SEEDS) else f" (partial: {n} of {len(SEEDS)} seeds)")]
     Path("runs/action_space/summary.md").write_text("\n".join(L) + "\n"); print("\n".join(L))
 
 
