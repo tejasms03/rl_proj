@@ -78,7 +78,7 @@ def summary():
         for f in (gd, pts):
             x = np.array([f(D[(i, a)]) - f(D[(i, "base")]) for i in s], float)
             m, se = x.mean(), x.std(ddof=1) / np.sqrt(len(x))
-            mk = "⚪ " if abs(m) < 0.5 * se else ("🟢 " if m > 0 else "🔴 ") if abs(m) > 2 * se else ("↗ " if m > 0 else "↘ ")
+            mk = "⚪ " if abs(m) <= 0.5 * se else ("🟢 " if m > 0 else "🔴 ") if abs(m) > 2 * se else ("↗🟢? " if m > 0 else "↘🔴? ")
             cells.append(f"{mk}{m:+.2f} ± {se:.2f}")
         better = sum(1 for i in s if pts(D[(i, a)]) > pts(D[(i, "base")]))
         worse = sum(1 for i in s if pts(D[(i, a)]) < pts(D[(i, "base")]))
