@@ -127,12 +127,14 @@ Pools (seeds proposal, §2.4), all `--ours gegen2`, built with the engine of pha
 New file `manager/set_piece_eval.py` (the only Python code written in this job). Interface, pinned (phases 4 and 5
 and Tejas's later reading use these names):
 
-    python -m manager.set_piece_eval --pool <pkl> --n-slots <1|4> (--checkpoint <checkpoint.pt> | --defer-twice) --out <jsonl>
+    python -m manager.set_piece_eval --pool <pkl> --n-slots <1|4> (--checkpoint <actor.pt> | --defer-twice) --out <jsonl>
 
 - For **every** moment of the pool, in pool order, play it twice from its snapshot with `MomentEnv`
   (task `set_piece`, the given `n_slots`): arm A = the policy slots always defer (the AI plays them);
-  arm B = the policy, greedy (argmax on every head, defer head included), loaded from the checkpoint
-  with `mappo.runner.load_actor`. With `--defer-twice`, arm B also always defers (the control).
+  arm B = the policy, greedy (argmax on every head, defer head included), loaded from the run folder's
+  `actor.pt` with `mappo.runner.load_actor` (`--checkpoint` takes that `actor.pt`: `checkpoint.pt` has no
+  `model` key, so `load_actor` can't read it; checked 2026-12-09. `actor.pt` is written when training
+  finishes, from the final update). With `--defer-twice`, arm B also always defers (the control).
 - One JSON line per moment: `snap_seed, snap_step, theirs, a_<key>, b_<key>` for every key of
   `SetPieceTask.keys` except `overrule`, plus `a_outcome, b_outcome, b_overrule_steps`.
 - At the end print, for `net`, `xg_for`, `xg_against`, `lost`: mean of (B − A) over moments, and the SE
