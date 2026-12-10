@@ -523,7 +523,38 @@ def c2_carrier() -> Config:
     return cfg
 
 
-PRESETS = {"mock": mock, "C2_carrier": c2_carrier, "D1a_shoot": d1a_shoot, "D1b_shoot": d1b_shoot, "D2_pass": d2_pass,
+SET_PIECE = {"net": 1.0, "overrule": -0.005}
+SET_PIECE_POOLS = {"pool": "runs/pools/set_piece_gegen2_train.pkl",      # seeds 14800-14899
+                   "eval_pool": "runs/pools/set_piece_gegen2_eval.pkl"}  # seeds 14900-14919
+
+
+def _set_piece(name: str, n_slots: int) -> Config:
+    """Set pieces (branch set-pieces, 2026-12-09): our free kicks from V2 (gegen2) matches, snapshot at
+    the whistle (manager/set_piece_moments.py). The first n_slots stored slots are the policy's (slot 0
+    = the taker, then our 3 outfield players nearest the ball). Reward = net (xG for - xG against + goals
+    for - goals against) from the whistle to 15 s after it, the manager's reward on this window; overrule
+    -0.005 per step a policy slot doesn't defer. No gate: the decision is the paired counted test.
+    Weights, window and pass marks are proposals (docs/handoff/set-pieces/brief.md)."""
+    cfg = _stage(name, "11_vs_11_stochastic", SET_PIECE, [], 1000,
+                 init_from=MIDFIELDER_INIT, reinit=[], eval_every=25, eval_envs=8)
+    cfg.env.moment = {**SET_PIECE_POOLS, "task": "set_piece", "n_slots": n_slots}
+    cfg.model.pass_init_m = 16.0
+    cfg.model.defer_head = True
+    cfg.model.defer_init = 0.95
+    cfg.ppo.gamma = 0.99
+    cfg.ppo.lr_decay = False
+    return cfg
+
+
+def sp_kicker() -> Config:
+    return _set_piece("SP_kicker", 1)
+
+
+def sp_team() -> Config:
+    return _set_piece("SP_team", 4)
+
+
+PRESETS = {"mock": mock, "C2_carrier": c2_carrier, "SP_kicker": sp_kicker, "SP_team": sp_team, "D1a_shoot": d1a_shoot, "D1b_shoot": d1b_shoot, "D2_pass": d2_pass,
            "D3a_defend": d3a_defend, "D3b_defend": d3b_defend, "D4a_match": d4a_match, "A_1v0": stage_a_1v0,
            "B_4v4": stage_b_4v4,
            "Midfielder_Policy": midfielder_policy,
