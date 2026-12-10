@@ -43,6 +43,12 @@ static bool OffsideAware(Team *team) {
   return (mask >> team->GetID()) & 1;
 }
 
+// rl_project (2026-12-10): weaker run-direction pull on AI shots in the box, team bitmask RL_SHOT_PULL.
+static bool ShotPull(Team *team) {
+  static const int mask = getenv("RL_SHOT_PULL") ? atoi(getenv("RL_SHOT_PULL")) : 0;
+  return (mask >> team->GetID()) & 1;
+}
+
 ElizaController::ElizaController(Match *match, bool lazyPlayer)
     : PlayerController(match), lazyPlayer(lazyPlayer) {
   DO_VALIDATION;
@@ -1350,7 +1356,14 @@ void ElizaController::GetOnTheBallCommands(
            (CastPlayer()->GetPosition() + CastPlayer()->GetMovement() * 0.2f))
               .GetNormalized(Vector3(-team->GetDynamicSide(), 0, 0));
       const Vector3 aimDir = command.touchInfo.desiredDirection;
-      command.touchInfo.desiredDirection = (command.touchInfo.desiredDirection * 0.7f + -CastPlayer()->GetDirectionVec() * (CastPlayer()->GetFloatVelocity() / sprintVelocity) * 0.3f).GetNormalized();
+      // rl_project (2026-12-10) RL_SHOT_PULL team bitmask (off by default; 2 = right team): inside the box
+      // (16.5 m from the line) the pull toward the shooter's facing is 0.1 instead of 0.3. Off: the stock line below.
+      if (ShotPull(team) &&
+          pitchHalfW - CastPlayer()->GetPosition().coords[0] * -team->GetDynamicSide() < 16.5f) {
+        command.touchInfo.desiredDirection = (command.touchInfo.desiredDirection * 0.9f + -CastPlayer()->GetDirectionVec() * (CastPlayer()->GetFloatVelocity() / sprintVelocity) * 0.1f).GetNormalized();
+      } else {
+        command.touchInfo.desiredDirection = (command.touchInfo.desiredDirection * 0.7f + -CastPlayer()->GetDirectionVec() * (CastPlayer()->GetFloatVelocity() / sprintVelocity) * 0.3f).GetNormalized();
+      }
       command.touchInfo.autoDirectionBias = 1.0f;
       command.touchInfo.desiredPower = boostrandom(
           0.7f * (0.6f + goalDist * 0.4f), 1.0f * (0.6f + goalDist * 0.4f));
