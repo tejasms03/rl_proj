@@ -31,3 +31,7 @@ crosses not up. Section 1 is unchanged and runs to the end.
 
 ## Stopped (2026-12-09): gegen2_wing screen stopped at 54 of 576 matches by Tejas's choice ("wing as its own
 style"); not counted, nothing read from it beyond the note above. Sections 1-2 are void; the `wing` addendum runs.
+
+## Re-ordered (2026-12-09): Tejas only cares how a style does against human players. The wing habit screen
+(wing − default over AI habits) stopped at 12 matches, not counted. Only the bot part of the wing addendum runs:
+wing − gegen2_last against human bot v2, seeds 19201-19240, rule of section 2.
