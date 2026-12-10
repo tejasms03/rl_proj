@@ -63,7 +63,7 @@ def summary():
     by = {(r["seed"], r["arm"]): r for r in rows}
     pairs = [(by[(s, "off")], by[(s, "on")]) for s in SEEDS if (s, "off") in by and (s, "on") in by]
     n = len(pairs)
-    print(f"# Shot pull test: switch on minus off, Barca = gegenpress V2 (demo) vs the bot, n = {n} paired matches"
+    print(f"# {OUT.parent.name} test: switch on minus off, Barca = gegenpress V2 (demo) vs the bot, n = {n} paired matches"
           + ("" if n == 40 else f"  (PARTIAL: {n} of 40)"))
     print("| Per match | Off | On | On − off | Mark |\n|---|---|---|---|---|")
     res = {}

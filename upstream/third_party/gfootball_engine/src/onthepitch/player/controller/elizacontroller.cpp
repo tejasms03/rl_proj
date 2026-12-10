@@ -49,6 +49,14 @@ static bool ShotPull(Team *team) {
   return (mask >> team->GetID()) & 1;
 }
 
+// rl_project (2026-12-10): AI shot post target 2.6 m from the centre instead of 3.5 m, team bitmask RL_SHOT_TARGET.
+// Shot log, 12 bot matches: every Barca shot aimed at a post (3.5 m; posts 3.66 m) and the aim error (up to
+// +-0.58 m) put 46 of 112 aims outside the post before the run-direction pull.
+static bool ShotTarget(Team *team) {
+  static const int mask = getenv("RL_SHOT_TARGET") ? atoi(getenv("RL_SHOT_TARGET")) : 0;
+  return (mask >> team->GetID()) & 1;
+}
+
 // rl_project (2026-12-09) finishing, team bitmask RL_AI_FINISH (off by default; 2 = right team).
 // v3 (v1 failed the drill: aiming nearer the centre gave the keeper more saves, docs/ai_finish/RESULT_v1.md;
 // the run-direction changes were dropped: in Tejas's games shots running across goal scored most, 42%).
@@ -1342,12 +1350,12 @@ void ElizaController::GetOnTheBallCommands(
     if (odds1 > odds) {
       DO_VALIDATION;
       odds = odds1;
-      y = -3.5f;
+      y = ShotTarget(team) ? -2.6f : -3.5f;  // rl_project RL_SHOT_TARGET
     }
     if (odds3 > odds) {
       DO_VALIDATION;
       odds = odds3;
-      y = 3.5f;
+      y = ShotTarget(team) ? 2.6f : 3.5f;  // rl_project RL_SHOT_TARGET
     }
 
     odds = std::pow(odds, 0.5f);
