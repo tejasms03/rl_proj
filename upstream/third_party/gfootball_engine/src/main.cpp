@@ -218,6 +218,18 @@ void GameContext::ProcessState(EnvState* state) {
     state->process(((char*) &rng)[x]);
   }
   if (state->Load()) {
+    // rl_project (2026-12-09): injury time rewrites game_duration / second_half when added time is
+    // announced, so a snapshot from before that (a replay, a moment) failed this check. Take those two
+    // from the snapshot itself (its added-time counters are restored with it, Match::ProcessState).
+    if (game->scenario_config.injury_time) {
+      EnvState probe(*state);
+      ScenarioConfig stored = game->scenario_config;
+      stored.ProcessStateConstant(&probe);
+      if (stored.injury_time) {
+        game->scenario_config.game_duration = stored.game_duration;
+        game->scenario_config.second_half = stored.second_half;
+      }
+    }
     EnvState reader(game, "");
     game->scenario_config.ProcessStateConstant(&reader);
     if (reader.GetState() != state->GetState().substr(state->getpos(),
