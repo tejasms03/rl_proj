@@ -29,6 +29,14 @@ Each style reproduces the setters used by the frozen tests and screens:
                 full-back channels, so a back three stays behind the overlapping full-backs (Tejas, 2026-12-09)
   wing_cp     = wing + counter-press as in lowblock_cp: for 4 s after losing the ball the 3 nearest press,
                 then the team drops into wing's shape (Tejas, 2026-12-09: "wing play with press as soon as we lose")
+  bait        = "Bait and Break" (Tejas, 2026-12-10): mid block, compact; win it in midfield, break before they recover.
+                Out of possession: own-half factor 0.6 (between UP 0.30 and DEEP 0.95), back line held at most 35 m from
+                goal, team at most 25 m long; wingers (8, 10) 10 m higher as counter outlets, their flanks covered by
+                mids 5 and 7 sliding 5 m wider; holding mid (6) 10 m deeper as a screen; centre-back 3 10 m deeper as
+                last man (goal-side for rebounds and balls in behind). Lose it: the 3 nearest press for 4 s
+                (as lowblock_cp). Win it: 8, 10 and 7 counter runs (4 s), 5/6/7 on-ball quick_counter, centre-backs
+                ball_player. In possession: full-backs 10 m deeper (rest defence: back four + 6 stay behind the ball).
+                Every number is a proposal. Shape check: docs/v3/BAIT_SHAPE.md.
   lb_trap     = lowblock + the front three press only in their third (set_press(3, 75, 0)); screen
                 runs/v2prep_screen part C decides whether it replaces lowblock_cp in manager v2
 """
@@ -36,7 +44,7 @@ from __future__ import annotations
 
 UP = {"position_defense_ownhalf_factor": 0.30, "position_offense_ownhalf_factor": 0.35}
 DEEP = {"position_defense_ownhalf_factor": 0.95, "position_defense_depth_factor": 0.45}
-STYLES = ("default", "gegen", "lowblock", "lowblock_cp", "gegen2", "lb_trap", "gegen2_keep", "gegen2_chase", "gegen2_last", "gegen2_wing", "wing", "wing_cover", "wing_cp")
+STYLES = ("default", "gegen", "lowblock", "lowblock_cp", "gegen2", "lb_trap", "gegen2_keep", "gegen2_chase", "gegen2_last", "gegen2_wing", "wing", "wing_cover", "wing_cp", "bait")
 
 
 def clear_style(core, side: str = "left") -> None:
@@ -83,6 +91,28 @@ def apply_style(core, name: str, side: str = "left", clear: bool = True) -> None
     elif name == "gegen2_last":
         apply_style(core, "gegen2", side)
         core.set_position_offset(side, 4, defend=(-10.0, 0.0))
+    elif name == "bait":
+        from manager.slots import WINGERS, MIDS, HOLDING_MID, CB_B, CENTRE_BACKS, FULLBACKS
+        core.set_team_tactics(side, {"position_defense_ownhalf_factor": 0.6})
+        core.set_high_line(side, 35.0, 1.0, 25.0)
+        core.set_press(side, 3, 50.0, 0.0)
+        core.set_press_window(side, 4.0)
+        core.set_press_cover(side, 0.3)
+        core.set_press_slide(side, False)
+        for s_ in WINGERS:
+            core.set_position_offset(side, s_, defend=(10.0, 0.0))
+        for s_ in MIDS:
+            core.set_position_offset(side, s_, defend=(0.0, 5.0))
+        core.set_position_offset(side, HOLDING_MID, defend=(-10.0, 0.0))
+        core.set_position_offset(side, CB_B, defend=(-10.0, 0.0))
+        for s_ in FULLBACKS:
+            core.set_position_offset(side, s_, attack=(-10.0, 0.0))
+        for s_ in WINGERS + (7,):
+            core.set_counter(side, s_, 4.0)
+        for s_ in MIDS + (HOLDING_MID,):
+            core.set_on_ball_style(side, s_, "quick_counter")
+        for s_ in CENTRE_BACKS:
+            core.set_on_ball_style(side, s_, "ball_player")
     elif name == "wing_cp":
         apply_style(core, "wing", side)
         core.set_press(side, 3, 50.0, 0.0)
