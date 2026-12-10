@@ -343,6 +343,19 @@ void Humanoid::Process() {
         preferPassAndShot = true;
       }
       found = SelectAnim(command, interruptAnim, preferPassAndShot);
+      if (!CastPlayer()->ExternalControllerActive() &&
+          (command.desiredFunctionType == e_FunctionType_ShortPass || command.desiredFunctionType == e_FunctionType_LongPass ||
+           command.desiredFunctionType == e_FunctionType_HighPass || command.desiredFunctionType == e_FunctionType_Shot)) {
+        static const int logShot = getenv("GRF_LOG_SHOT") ? 1 : 0;  // rl_project: AI kick tried (queue order) / found
+        if (logShot) fprintf(stderr, "AI_KICK_TRY t=%lu team=%d id=%d fn=%d queue_pos=%u found=%d poss=%d\n",
+                             (unsigned long)match->GetActualTime_ms(), team->GetID(), CastPlayer()->GetStableID(),
+                             (int)command.desiredFunctionType, i, found ? 1 : 0, CastPlayer()->HasPossession() ? 1 : 0);
+      }
+      if (found && command.desiredFunctionType == e_FunctionType_Shot) {
+        static const int logShot = getenv("GRF_LOG_SHOT") ? 1 : 0;  // rl_project: the shot actually taken
+        if (logShot) fprintf(stderr, "SHOT_TAKEN t=%lu team=%d id=%d ext=%d\n", (unsigned long)match->GetActualTime_ms(),
+                             team->GetID(), CastPlayer()->GetStableID(), CastPlayer()->ExternalControllerActive() ? 1 : 0);
+      }
       if (found && CastPlayer()->ExternalControllerActive() &&
           (command.desiredFunctionType == e_FunctionType_ShortPass || command.desiredFunctionType == e_FunctionType_LongPass ||
            command.desiredFunctionType == e_FunctionType_HighPass || command.desiredFunctionType == e_FunctionType_Shot)) {

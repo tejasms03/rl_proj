@@ -1240,6 +1240,12 @@ void ElizaController::GetOnTheBallCommands(
         bool neg = d1 < 0 || d2 < 0 || d3 < 0, pos = d1 > 0 || d2 > 0 || d3 > 0;
         if (!(neg && pos)) { open = false; break; }
       }
+      {
+        static const int logShot = getenv("GRF_LOG_SHOT") ? 1 : 0;  // rl_project: shot diagnostics
+        if (logShot) fprintf(stderr, "OPEN_GOAL t=%lu team=%d id=%d open=%d poss=%d x_from_line=%.1f y=%.1f\n",
+                             (unsigned long)match->GetActualTime_ms(), team->GetID(), CastPlayer()->GetStableID(), open ? 1 : 0,
+                             CastPlayer()->HasPossession() ? 1 : 0, pitchHalfW - me.coords[0] * att, me.coords[1] * att);
+      }
       if (open) {
         // rl_project (2026-12-09, open goal v2): carry the ball in first when nobody can get to the
         // run before the carrier does. Spot: 9 m out, central (|y| <= 3 m). Safe = every opponent
@@ -1333,17 +1339,39 @@ void ElizaController::GetOnTheBallCommands(
       command.useDesiredMovement = false;
       command.useDesiredLookAt = false;
       command.desiredVelocityFloat = rawInputVelocityFloat; // this is so we can use sprint/dribble buttons as shot modifiers
+      // rl_project (2026-12-09): the aim noise is drawn into a variable (same call, same order) so the
+      // GRF_LOG_SHOT diagnostics below can report it; play is unchanged.
+      const float aimNoise = boostrandom(-1.0f + player->GetStat(technical_shot),
+                                         1.0f - player->GetStat(technical_shot));
       command.touchInfo.desiredDirection =
           (Vector3((pitchHalfW + 1.0f) * -team->GetDynamicSide(),
-                   y + boostrandom(-1.0f + player->GetStat(technical_shot),
-                                   1.0f - player->GetStat(technical_shot)),
+                   y + aimNoise,
                    0) -
            (CastPlayer()->GetPosition() + CastPlayer()->GetMovement() * 0.2f))
               .GetNormalized(Vector3(-team->GetDynamicSide(), 0, 0));
+      const Vector3 aimDir = command.touchInfo.desiredDirection;
       command.touchInfo.desiredDirection = (command.touchInfo.desiredDirection * 0.7f + -CastPlayer()->GetDirectionVec() * (CastPlayer()->GetFloatVelocity() / sprintVelocity) * 0.3f).GetNormalized();
       command.touchInfo.autoDirectionBias = 1.0f;
       command.touchInfo.desiredPower = boostrandom(
           0.7f * (0.6f + goalDist * 0.4f), 1.0f * (0.6f + goalDist * 0.4f));
+      {
+        static const int logShot = getenv("GRF_LOG_SHOT") ? 1 : 0;  // rl_project: shot diagnostics
+        if (logShot) {
+          const float att = -team->GetDynamicSide();
+          const Vector3 me = CastPlayer()->GetPosition();
+          auto crossY = [&](const Vector3 &d) {  // y where a ball along d crosses their goal line (999: never)
+            if (d.coords[0] * att <= 0.001f) return 999.0f;
+            return me.coords[1] + (pitchHalfW * att - me.coords[0]) / d.coords[0] * d.coords[1];
+          };
+          fprintf(stderr, "SHOT_PLAN t=%lu team=%d id=%d x_from_line=%.1f y=%.1f target_y=%.1f noise=%.2f stat=%.2f "
+                  "aim_cross=%.2f final_cross=%.2f speed_frac=%.2f power=%.2f odds=%.2f\n",
+                  (unsigned long)match->GetActualTime_ms(), team->GetID(), CastPlayer()->GetStableID(),
+                  pitchHalfW - me.coords[0] * att, me.coords[1] * att, y * att, aimNoise * att,
+                  player->GetStat(technical_shot), crossY(aimDir) * att,
+                  crossY(command.touchInfo.desiredDirection) * att,
+                  CastPlayer()->GetFloatVelocity() / sprintVelocity, command.touchInfo.desiredPower, odds);
+        }
+      }
       commandQueue.push_back(command);
     }
   }
