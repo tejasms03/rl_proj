@@ -17,6 +17,8 @@
 
 #include "loadingmatch.hpp"
 
+#include <cstdlib>
+
 #include "../../main.hpp"
 
 #include "../pagefactory.hpp"
@@ -29,9 +31,19 @@ LoadingMatchPage::LoadingMatchPage(Gui2WindowManager *windowManager,
   DO_VALIDATION;
 
   Gui2Image *loading = new Gui2Image(windowManager, "image_main_loading", 0, 0, 100, 100);
-  loading->LoadImage("media/menu/main/loading01.png");
+  // rl_project: RL_TITLE_CARD=<image under data/, e.g. media/menu/main/clasico.png> shows that card
+  // full screen instead of the stock loading screen, team names and logos. Menu only; play unchanged.
+  const char *titleCard = std::getenv("RL_TITLE_CARD");
+  const bool useTitleCard = titleCard != nullptr && titleCard[0] != '\0';
+  loading->LoadImage(useTitleCard ? std::string(titleCard) : std::string("media/menu/main/loading01.png"));
   this->AddView(loading);
   loading->Show();
+  if (useTitleCard) {
+    this->SetFocus();
+    this->Show();
+    windowManager->GetPagePath()->Clear();
+    return;
+  }
 
   // logos
   auto matchData = GetMenuTask()->GetMatchData();
