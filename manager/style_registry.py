@@ -27,6 +27,8 @@ Each style reproduces the setters used by the frozen tests and screens:
   wing_cover  = wing + rest defence, as City/Barca do it (Rodri covering Cancelo): while we have the ball the
                 holding mid (6) drops 12 m into the back line and the centre-backs (2, 3) split 8 m wider into the
                 full-back channels, so a back three stays behind the overlapping full-backs (Tejas, 2026-12-09)
+  wing_cp     = wing + counter-press as in lowblock_cp: for 4 s after losing the ball the 3 nearest press,
+                then the team drops into wing's shape (Tejas, 2026-12-09: "wing play with press as soon as we lose")
   lb_trap     = lowblock + the front three press only in their third (set_press(3, 75, 0)); screen
                 runs/v2prep_screen part C decides whether it replaces lowblock_cp in manager v2
 """
@@ -34,7 +36,7 @@ from __future__ import annotations
 
 UP = {"position_defense_ownhalf_factor": 0.30, "position_offense_ownhalf_factor": 0.35}
 DEEP = {"position_defense_ownhalf_factor": 0.95, "position_defense_depth_factor": 0.45}
-STYLES = ("default", "gegen", "lowblock", "lowblock_cp", "gegen2", "lb_trap", "gegen2_keep", "gegen2_chase", "gegen2_last", "gegen2_wing", "wing", "wing_cover")
+STYLES = ("default", "gegen", "lowblock", "lowblock_cp", "gegen2", "lb_trap", "gegen2_keep", "gegen2_chase", "gegen2_last", "gegen2_wing", "wing", "wing_cover", "wing_cp")
 
 
 def clear_style(core, side: str = "left") -> None:
@@ -81,6 +83,10 @@ def apply_style(core, name: str, side: str = "left", clear: bool = True) -> None
     elif name == "gegen2_last":
         apply_style(core, "gegen2", side)
         core.set_position_offset(side, 4, defend=(-10.0, 0.0))
+    elif name == "wing_cp":
+        apply_style(core, "wing", side)
+        core.set_press(side, 3, 50.0, 0.0)
+        core.set_press_window(side, 4.0)
     elif name == "wing_cover":
         from manager.slots import HOLDING_MID, CENTRE_BACKS
         apply_style(core, "wing", side)

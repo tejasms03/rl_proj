@@ -43,3 +43,12 @@ and the centre-backs (2, 3) 8 m wider. Shape check (seed 19201, not counted): CB
 Against human bot v2, seeds 19201-19240, xG recorded, paired:
 - Fix works if bot xG (xG against) of wing_cover − wing is < 0 beyond 2 SE.
 - Reported: net xG and goal difference vs wing and vs gegen2_last (better/worse beyond 2 SE).
+
+## Addendum 4 (2026-12-09, before any wing_cp match)
+wing_cover result (40 paired vs wing, bot): your xG against +0.15 ± 0.12, mark (< 0 beyond 2 SE) NOT met; the rest
+defence did not cut the bot's chances. Tejas: "wing play with press as soon as we lose". wing_cp = wing + the
+counter-press of lowblock_cp (3 nearest press for 4 s after losing the ball, set_press(3, 50, 0), window 4 s).
+Against human bot v2, seeds 19201-19240, paired:
+- Fix works if bot goals of wing_cp − wing < 0 beyond 2 SE (goals, not detector xG: the shot detector misses
+  shots on the run, found 2026-12-09).
+- Reported: goal difference vs wing and vs gegen2_last (beyond 2 SE), bot shots, win / loss rates.
