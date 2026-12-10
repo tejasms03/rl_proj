@@ -178,9 +178,27 @@ BODY = [
           "inputs (pre-registered oracle test). On 7 December we decided to use the game AI itself as our "
           "players and let the manager switch its style, which is the system described here."),
     ("h2", "Other parts of the project"),
-    ("todo", "One short paragraph each, from the owner's hand-over; say whether the part is in the final "
-             "system: outfield network / MAPPO and imitation (O1); moment policies and set pieces (Rolando, "
-             "Rodrigo); goalkeeper network (G); sweeper keeper (Bernard); scout (Aniketh)."),
+    ("todo", "Outfield and goalkeeper paragraphs below are drafted from report_memory/04 and 05 and "
+             "docs/DECISIONS_keeper.md (branch goalkeeper); owners please check. Moment policies "
+             "(Rolando, Rodrigo), sweeper keeper (Bernard) and scout (Aniketh) still to add."),
+    ("p", "Outfield network. Under the November plan, one network shared by all 10 outfield players "
+          "would learn to play and to carry out the manager's duties. The outfield group built the "
+          "interface every network trains on: a 960-number observation per player and a 2,016-number "
+          "state for the critic, five action heads turned into one game command per player, action "
+          "masks, and duty checks that say every step whether a player is doing his job. They wrote a "
+          "MAPPO trainer following Yu et al. [3] (shared actor and critic, value normalisation, clip "
+          "0.2, GAE λ = 0.95), with small-sided games (2 to 5 a side) to check code before 11 v 11, "
+          "and staged rewards from goals to duty bonuses. Full MAPPO was judged too costly to beat the "
+          "game AI in our time, so on 5 December the group tried DAgger [4], with GRF's hardest AI as "
+          "the teacher."),
+    ("p", "Goalkeeper network. The keeper is a separate network (960 inputs, two layers of 256, five "
+          "action heads and a critic) trained with PPO in drills where the game AI attacks: shots, "
+          "through balls and crosses. Its reward pays for standing on the line from ball to goal "
+          "centre when a shot starts, for winning the ball and for passes that reach a teammate, and "
+          "penalises goals. Two engine findings came first: a network-controlled keeper could not "
+          "save at all, because the game's dive and catch logic ran only for its own AI keeper (fixed "
+          "with a keeper_auto_save switch: 20 of 20 shots conceded became 0 of 20), and the 'keeper "
+          "rush' button only works for the AI keeper, so it was masked off."),
 
     ("h", "Experiments and Results"),
     ("table", "Frozen (pre-registered) tests. Mean ± SE over matches, paired by seed.",
@@ -244,7 +262,21 @@ BODY = [
           "11 of his 12 goals in one session came within three touches, on fast counters behind the high "
           "line. These are one person's games, not a frozen test."),
     ("h2", "Results of the other parts"),
-    ("todo", "Each owner adds their headline result with its file, or 'explored, not used'."),
+    ("p", "Goalkeeper. Goals conceded per drill attack fell from 42% untrained to 17% (v1) and 11% "
+          "(v2, after removing credit for standing inside the net). On shots v2 matched the game's own "
+          "keeper (19% against 19%, 100 seeds); v3, also trained on through balls and crosses, "
+          "conceded 16% / 7% / 13% against the game keeper's 19% / 2% / 6%. A reward for winning the "
+          "ball (v4, v4b) did not change his behaviour. Over 100 full matches at 0.95 v 0.95, v3 "
+          "conceded 0.75 goals per match against 0.68 for the best trial (−0.07 ± 0.13, within 2 SE), "
+          "so v3 is the keeper of record. The drills ran at GRF's default difficulty, which favours "
+          "the keeper's side, so the rates compare keepers fairly but are easier than equal-strength "
+          "play. The manager's matches use the engine's own keeper."),
+    ("p", "Outfield. DAgger gave no gain over the reward-trained network (6 December). The group "
+          "found that the game AI's decisions cannot be read from what a player sees over four frames "
+          "(players ran to their formation target in only 17% of cases), so single-step labels could "
+          "not teach its pressing, kick timing or off-the-ball turns. This is one reason the final "
+          "system uses the game AI itself as the players."),
+    ("todo", "Moment policies, sweeper keeper and scout: headline result with its file, or 'explored, not used'."),
 
     ("h", "Discussion and Limitations"),
     ("p", "The layered method paid off: because levers and switches were checked to leave no trace, a "
@@ -259,8 +291,8 @@ BODY = [
           "events in the match. Both managers, and a non-learning reader with a style table, chose one "
           "style all match, because one style is best against every opponent we built. The next step is "
           "to find styles that beat gegen2 in some situation, for example against fast counters behind a "
-          "high line, and then let the manager learn when to call them."),
-    ("todo", "Add one line per other part (what worked, what did not)."),
+          "high line, and then let the manager learn when to call them. Alongside, a learned keeper "
+          "matched the game's keeper on shots, and copying the game AI into an outfield network did not work."),
 ]
 
 REFERENCES = [

@@ -106,7 +106,11 @@ Every comparison uses paired matches: both versions play the same seeds. We repo
 The November plan had reinforcement-learning players carrying out per-player duties set by the manager. We tested its premise first with a rule-based team that carried out duties: six tactics changed the team's shape but not its results (0 of 15 pairs beyond 2 SE, all within $\pm$0.19 goals). Copying the game AI's moves into a network by imitation was a dead end at our inputs (pre-registered oracle test). On 7 December we decided to use the game AI itself as our players and let the manager switch its style, which is the system described here.
 
 \subsection{Other parts of the project}
-\todo{One short paragraph each, from the owner's hand-over; say whether the part is in the final system: outfield network / MAPPO and imitation (O1); moment policies and set pieces (Rolando, Rodrigo); goalkeeper network (G); sweeper keeper (Bernard); scout (Aniketh).}
+\todo{Outfield and goalkeeper paragraphs below are drafted from report\_memory/04 and 05 and docs/DECISIONS\_keeper.md (branch goalkeeper); owners please check. Moment policies (Rolando, Rodrigo), sweeper keeper (Bernard) and scout (Aniketh) still to add.}
+
+Outfield network. Under the November plan, one network shared by all 10 outfield players would learn to play and to carry out the manager's duties. The outfield group built the interface every network trains on: a 960-number observation per player and a 2,016-number state for the critic, five action heads turned into one game command per player, action masks, and duty checks that say every step whether a player is doing his job. They wrote a MAPPO trainer following Yu et al. \cite{r3} (shared actor and critic, value normalisation, clip 0.2, GAE λ = 0.95), with small-sided games (2 to 5 a side) to check code before 11 v 11, and staged rewards from goals to duty bonuses. Full MAPPO was judged too costly to beat the game AI in our time, so on 5 December the group tried DAgger \cite{r4}, with GRF's hardest AI as the teacher.
+
+Goalkeeper network. The keeper is a separate network (960 inputs, two layers of 256, five action heads and a critic) trained with PPO in drills where the game AI attacks: shots, through balls and crosses. Its reward pays for standing on the line from ball to goal centre when a shot starts, for winning the ball and for passes that reach a teammate, and penalises goals. Two engine findings came first: a network-controlled keeper could not save at all, because the game's dive and catch logic ran only for its own AI keeper (fixed with a keeper\_auto\_save switch: 20 of 20 shots conceded became 0 of 20), and the 'keeper rush' button only works for the AI keeper, so it was masked off.
 
 \section{Experiments and Results}
 \begin{table}[t]
@@ -156,15 +160,17 @@ A manager can only gain if different styles win against different opponents. In 
 For the demo we tuned the team's finishing and passing. An open-goal fix raised open-goal conversion from 0.78 to 0.96 (+0.18 $\pm$ 0.03, 192 attempts) and offside-aware passing cut Barcelona's offsides from 2.45 to 0.28 per match (screen, n = 40), neither changing goals per match. Four fixes to how the AI aims its shots raised no goals against the bot. In five full games of one team member at equal strength, Barcelona scored 1.8 $\pm$ 0.6 and he scored 1.4 $\pm$ 0.4; 11 of his 12 goals in one session came within three touches, on fast counters behind the high line. These are one person's games, not a frozen test.
 
 \subsection{Results of the other parts}
-\todo{Each owner adds their headline result with its file, or 'explored, not used'.}
+Goalkeeper. Goals conceded per drill attack fell from 42\% untrained to 17\% (v1) and 11\% (v2, after removing credit for standing inside the net). On shots v2 matched the game's own keeper (19\% against 19\%, 100 seeds); v3, also trained on through balls and crosses, conceded 16\% / 7\% / 13\% against the game keeper's 19\% / 2\% / 6\%. A reward for winning the ball (v4, v4b) did not change his behaviour. Over 100 full matches at 0.95 v 0.95, v3 conceded 0.75 goals per match against 0.68 for the best trial ($-$0.07 $\pm$ 0.13, within 2 SE), so v3 is the keeper of record. The drills ran at GRF's default difficulty, which favours the keeper's side, so the rates compare keepers fairly but are easier than equal-strength play. The manager's matches use the engine's own keeper.
+
+Outfield. DAgger gave no gain over the reward-trained network (6 December). The group found that the game AI's decisions cannot be read from what a player sees over four frames (players ran to their formation target in only 17\% of cases), so single-step labels could not teach its pressing, kick timing or off-the-ball turns. This is one reason the final system uses the game AI itself as the players.
+
+\todo{Moment policies, sweeper keeper and scout: headline result with its file, or 'explored, not used'.}
 
 \section{Discussion and Limitations}
 The layered method paid off: because levers and switches were checked to leave no trace, a manager result can be trusted to come from the style, not from a bug. Pre-registration caught several lucky results. The limits are: our opponents are the game AI with one habit or a bot fitted to one person, not many real players; the keeper is the engine's own; and the manager chooses among a handful of styles, so a negative result says nothing about richer actions.
 
 \section{Conclusion}
-We built a football engine whose team AI can be steered player by player, styles that beat GRF's own hard AI in pre-registered tests, and a manager trained with PPO to switch styles from events in the match. Both managers, and a non-learning reader with a style table, chose one style all match, because one style is best against every opponent we built. The next step is to find styles that beat gegen2 in some situation, for example against fast counters behind a high line, and then let the manager learn when to call them.
-
-\todo{Add one line per other part (what worked, what did not).}
+We built a football engine whose team AI can be steered player by player, styles that beat GRF's own hard AI in pre-registered tests, and a manager trained with PPO to switch styles from events in the match. Both managers, and a non-learning reader with a style table, chose one style all match, because one style is best against every opponent we built. The next step is to find styles that beat gegen2 in some situation, for example against fast counters behind a high line, and then let the manager learn when to call them. Alongside, a learned keeper matched the game's keeper on shots, and copying the game AI into an outfield network did not work.
 
 \begin{thebibliography}{9}
 \bibitem{r1} K. Kurach et al., ``Google Research Football: A novel reinforcement learning environment,'' in Proc. AAAI, 2020.
