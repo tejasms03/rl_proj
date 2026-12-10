@@ -30,3 +30,13 @@ B. Matches: Barca = gegenpress V2 (demo) vs the bot, demo settings incl. RL_AI_F
 ## What each outcome means
 - PASS and GUARD hold: the demo command gets RL_SHOT_TARGET=2 with engine_target.
 - PASS fails: aiming inside the post is not enough on its own (keeper saves may take the gain); the demo stays.
+
+## Result (2026-12-10, n = 40 paired, seeds 19801-19840)
+| Per match | Off | On | On − off | Mark |
+|---|---|---|---|---|
+| Barca goals (want ↑) | 3.52 ± 0.28 (base) | 4.05 ± 0.36 | +0.53 ± 0.45 | ↗🟢? |
+| Bot goals (want ↓) | 0.38 ± 0.09 (base) | 0.42 ± 0.09 | +0.05 ± 0.12 | ⚪ |
+| Barca shots (want ↑) | 7.42 ± 0.34 (base) | 7.08 ± 0.41 | -0.35 ± 0.45 | ↘🔴? |
+| Barca wide shots (want ↓) | 1.90 ± 0.21 (base) | 1.38 ± 0.23 | -0.53 ± 0.26 | 🟢 |
+
+Wide share 26% -> 19%. PASS: FAILS (1.2 SE). GUARD: HOLDS. The demo command stays as it is.
