@@ -31,7 +31,7 @@ Each style reproduces the setters used by the frozen tests and screens:
                 then the team drops into wing's shape (Tejas, 2026-12-09: "wing play with press as soon as we lose")
   bait        = "Bait and Break" (Tejas, 2026-12-10): mid block, compact; win it in midfield, break before they recover.
                 Out of possession: own-half factor 0.6 (between UP 0.30 and DEEP 0.95), back line held at most 35 m from
-                goal, team at most 25 m long; wingers (8, 10) 10 m higher as counter outlets, their flanks covered by
+                goal (45 m since addendum 1), team at most 25 m long; striker 5 m deeper (addendum 1); wingers (8, 10) 10 m higher as counter outlets, their flanks covered by
                 mids 5 and 7 sliding 5 m wider; holding mid (6) 10 m deeper as a screen; centre-back 3 10 m deeper as
                 last man (goal-side for rebounds and balls in behind). Lose it: the 3 nearest press for 4 s
                 (as lowblock_cp). Win it: 8, 10 and 7 counter runs (4 s), 5/6/7 on-ball quick_counter, centre-backs
@@ -94,7 +94,8 @@ def apply_style(core, name: str, side: str = "left", clear: bool = True) -> None
     elif name == "bait":
         from manager.slots import WINGERS, MIDS, HOLDING_MID, CB_B, CENTRE_BACKS, FULLBACKS
         core.set_team_tactics(side, {"position_defense_ownhalf_factor": 0.6})
-        core.set_high_line(side, 35.0, 1.0, 25.0)
+        core.set_high_line(side, 45.0, 1.0, 25.0)
+        core.set_position_offset(side, 9, defend=(-5.0, 0.0))   # striker 5 m in: keeps the team short
         core.set_press(side, 3, 50.0, 0.0)
         core.set_press_window(side, 4.0)
         core.set_press_cover(side, 0.3)
