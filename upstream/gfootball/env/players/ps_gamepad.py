@@ -129,6 +129,12 @@ class Player(gamepad.Player):
     self.state = self._state(observation)
     on_ball = (observation['ball_owned_team'] == 0 and
                observation['ball_owned_player'] == observation['active'])
+    # rl_project (2026-12-09): in your own penalty box, square is always the
+    # slide tackle unless the ball is at your feet (loose balls and duels
+    # there turned it into a lofted pass).
+    bx, by = observation['ball'][0], observation['ball'][1]
+    self._box_slide = (not on_ball and bx * _METRES[0] < -(_METRES[0] - 16.5) and
+                       abs(by * _METRES[1]) < 20.16)
     action = self._button_action(self.state != DEFEND, on_ball)
     x, y = self._axis('left_x'), self._axis('left_y')
     x += float(bool(self._button('right'))) - float(bool(self._button('left')))
@@ -157,6 +163,8 @@ class Player(gamepad.Player):
     # 1. Kicks (with the ball): keep pressing while held to charge power.
     if with_ball:
       for name, modifier, action in KICKS:
+        if name == 'square' and getattr(self, '_box_slide', False):
+          continue
         if (self._button(name) and (modifier is None or self._button(modifier)) and
             action.is_in_actionset(self._env_config)):
           return action
@@ -164,7 +172,8 @@ class Player(gamepad.Player):
     # 2. Defensive buttons; off the ball release any still held (else a
     #    pressure held while winning the ball stays on during the attack).
     for name, action in DEFENDING.items():
-      result = self._toggle(action, self._button(name) and not with_ball)
+      box = name == 'square' and getattr(self, '_box_slide', False)
+      result = self._toggle(action, self._button(name) and (box or not with_ball))
       if result:
         return result
     # L1 switches whenever the ball is not at your feet (loose balls too);
