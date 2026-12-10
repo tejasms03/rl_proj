@@ -44,13 +44,15 @@ TOGGLES = {'l1': A.action_switch}
 #   ATTACK    we own the ball; or it is loose and we    -> kicks
 #             had it last, or you are clearly first to it
 #   CONTESTED opponents touched it moments after we had -> kicks (shoot/pass
-#             it, in a duel at your feet (you are about    through the
-#             as close as the nearest opponent)            challenge)
+#             it and it is within 2.5 m of you, however    through the
+#             many of them are closer (2026-12-09)          challenge)
 #   DEFEND    otherwise (their ball, including the      -> DEFENDING buttons
 #             loose frames between their dribble touches)
 ATTACK, CONTESTED, DEFEND = 'attack', 'contested', 'defend'
-CONTEST_RADIUS_M = 2.0  # ball within this distance of you
-CONTEST_MARGIN_M = 0.5  # and you no further than nearest opponent + this
+CONTEST_RADIUS_M = 2.5  # ball within this distance of you
+# rl_project (2026-12-09): no "you no further than their nearest player + 0.5 m" any more. Pressed by two or
+# three, one of them is usually nearer the ball, and your pass button was sent as team press: 39 times in
+# your recorded games (within 1 s of our ball, ball within 2.5 m of you; 2-3 opponents within 3 m in most).
 CONTEST_MEMORY_STEPS = 50  # "moments after we had it": 1 s at 50 Hz
 LOOSE_LEAD_M = 1.0  # loose ball after their touch: yours if you are this much closer
 _METRES = (54.4, -83.6)  # observation units -> metres (x, y)
@@ -106,8 +108,7 @@ class Player(gamepad.Player):
     theirs = min(dist(p) for p in observation['right_team'])
     if owner == -1 and (self._last_owner != 1 or mine + LOOSE_LEAD_M < theirs):
       return ATTACK
-    if (self._since_ours <= CONTEST_MEMORY_STEPS and mine < CONTEST_RADIUS_M and
-        mine <= theirs + CONTEST_MARGIN_M):
+    if self._since_ours <= CONTEST_MEMORY_STEPS and mine < CONTEST_RADIUS_M:
       return CONTESTED
     return DEFEND
 
