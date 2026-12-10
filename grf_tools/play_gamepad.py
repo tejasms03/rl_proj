@@ -445,6 +445,9 @@ def main() -> None:
                         help="AI team's passer skips offside mates, runners hold 1.5 m onside (needs engine_jockey5)")
     parser.add_argument("--difficulty", type=float, default=None,
                         help="AI difficulty for BOTH teams (scales every player's stats; tests use 0.95)")
+    parser.add_argument("--my-difficulty", type=float, default=None,
+                        help="difficulty of YOUR team only (left, the controller side), set after --difficulty; "
+                             "e.g. --difficulty 1.0 --my-difficulty 0.8")
     args = parser.parse_args()
     # rl_project (2026-12-09): fair human-control fixes, read once by the engine, so set before the env exists.
     # Off in every other run (training, tests), so trained policies see the engine they were trained on.
@@ -502,6 +505,8 @@ def main() -> None:
                       kick_windup_speed=args.windup)
     if args.difficulty is not None:
         values["left_team_difficulty"] = values["right_team_difficulty"] = args.difficulty
+    if args.my_difficulty is not None:
+        values["left_team_difficulty"] = args.my_difficulty
     env = football_env.FootballEnv(gconfig.Config(values))
     env.render()
     env.reset()
@@ -521,7 +526,8 @@ def main() -> None:
     apply_ai_style()
     if args.ai_style:
         print(f"AI team plays style {args.ai_style!r}"
-              + (f", difficulty {args.difficulty} both teams" if args.difficulty is not None else ""), flush=True)
+              + (f", difficulty {args.difficulty} both teams" if args.difficulty is not None else "")
+              + (f", your team {args.my_difficulty}" if args.my_difficulty is not None else ""), flush=True)
     # GRF's real_time mode only adjusts how many frames it draws and never
     # waits, so on a fast Mac the game runs faster than real time. Pace it:
     # each step is physics_steps_per_frame ticks of 10 ms game time.
