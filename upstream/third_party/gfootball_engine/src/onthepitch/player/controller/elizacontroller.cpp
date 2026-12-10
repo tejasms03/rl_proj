@@ -49,6 +49,12 @@ static bool ShotPull(Team *team) {
   return (mask >> team->GetID()) & 1;
 }
 
+// rl_project (2026-12-10): no aim error for attackers' shots, team bitmask RL_SHOT_NOISE.
+static bool ShotNoiseOff(Team *team) {
+  static const int mask = getenv("RL_SHOT_NOISE") ? atoi(getenv("RL_SHOT_NOISE")) : 0;
+  return (mask >> team->GetID()) & 1;
+}
+
 // rl_project (2026-12-10): AI shot post target 2.6 m from the centre instead of 3.5 m, team bitmask RL_SHOT_TARGET.
 // Shot log, 12 bot matches: every Barca shot aimed at a post (3.5 m; posts 3.66 m) and the aim error (up to
 // +-0.58 m) put 46 of 112 aims outside the post before the run-direction pull.
@@ -1369,8 +1375,14 @@ void ElizaController::GetOnTheBallCommands(
       command.desiredVelocityFloat = rawInputVelocityFloat; // this is so we can use sprint/dribble buttons as shot modifiers
       // rl_project (2026-12-09): the aim noise is drawn into a variable (same call, same order) so the
       // GRF_LOG_SHOT diagnostics below can report it; play is unchanged.
-      const float aimNoise = boostrandom(-1.0f + player->GetStat(technical_shot),
-                                         1.0f - player->GetStat(technical_shot));
+      float aimNoise = boostrandom(-1.0f + player->GetStat(technical_shot),
+                                   1.0f - player->GetStat(technical_shot));
+      // rl_project (2026-12-10) RL_SHOT_NOISE team bitmask (off by default; 2 = right team): attackers
+      // (formation role CF, AM, LM, RM) shoot with no aim error. Still drawn above, so the random sequence is unchanged.
+      if (ShotNoiseOff(team)) {
+        const e_PlayerRole r = CastPlayer()->GetFormationEntry().role;
+        if (r == e_PlayerRole_CF || r == e_PlayerRole_AM || r == e_PlayerRole_LM || r == e_PlayerRole_RM) aimNoise = 0.0f;
+      }
       command.touchInfo.desiredDirection =
           (Vector3((pitchHalfW + 1.0f) * -team->GetDynamicSide(),
                    y + aimNoise,
