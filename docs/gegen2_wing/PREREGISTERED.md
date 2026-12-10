@@ -35,3 +35,11 @@ style"); not counted, nothing read from it beyond the note above. Sections 1-2 a
 ## Re-ordered (2026-12-09): Tejas only cares how a style does against human players. The wing habit screen
 (wing − default over AI habits) stopped at 12 matches, not counted. Only the bot part of the wing addendum runs:
 wing − gegen2_last against human bot v2, seeds 19201-19240, rule of section 2.
+
+## Addendum 3 (2026-12-09, before any counted wing_cover match): rest defence for wing play
+Tejas: when Cancelo goes, Rodri covers. wing_cover = wing + while we have the ball the holding mid (6) 12 m deeper
+and the centre-backs (2, 3) 8 m wider. Shape check (seed 19201, not counted): CBs 9 -> 21 m apart, holding mid
+6 m behind them (with -25 m he sat 13 m behind: too deep, so -12 kept).
+Against human bot v2, seeds 19201-19240, xG recorded, paired:
+- Fix works if bot xG (xG against) of wing_cover − wing is < 0 beyond 2 SE.
+- Reported: net xG and goal difference vs wing and vs gegen2_last (better/worse beyond 2 SE).

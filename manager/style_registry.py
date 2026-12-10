@@ -24,6 +24,9 @@ Each style reproduces the setters used by the frozen tests and screens:
   wing        = wing play as a style of its own (no press, the engine's own mid block): team width in
                 attack 1.0 (engine default 0.9) + wingers and full-backs on-ball "crosser" + full-backs 10 m higher in attack.
                 Screen: docs/gegen2_wing/PREREGISTERED.md addendum (2026-12-09).
+  wing_cover  = wing + rest defence, as City/Barca do it (Rodri covering Cancelo): while we have the ball the
+                holding mid (6) drops 12 m into the back line and the centre-backs (2, 3) split 8 m wider into the
+                full-back channels, so a back three stays behind the overlapping full-backs (Tejas, 2026-12-09)
   lb_trap     = lowblock + the front three press only in their third (set_press(3, 75, 0)); screen
                 runs/v2prep_screen part C decides whether it replaces lowblock_cp in manager v2
 """
@@ -31,7 +34,7 @@ from __future__ import annotations
 
 UP = {"position_defense_ownhalf_factor": 0.30, "position_offense_ownhalf_factor": 0.35}
 DEEP = {"position_defense_ownhalf_factor": 0.95, "position_defense_depth_factor": 0.45}
-STYLES = ("default", "gegen", "lowblock", "lowblock_cp", "gegen2", "lb_trap", "gegen2_keep", "gegen2_chase", "gegen2_last", "gegen2_wing", "wing")
+STYLES = ("default", "gegen", "lowblock", "lowblock_cp", "gegen2", "lb_trap", "gegen2_keep", "gegen2_chase", "gegen2_last", "gegen2_wing", "wing", "wing_cover")
 
 
 def clear_style(core, side: str = "left") -> None:
@@ -78,6 +81,12 @@ def apply_style(core, name: str, side: str = "left", clear: bool = True) -> None
     elif name == "gegen2_last":
         apply_style(core, "gegen2", side)
         core.set_position_offset(side, 4, defend=(-10.0, 0.0))
+    elif name == "wing_cover":
+        from manager.slots import HOLDING_MID, CENTRE_BACKS
+        apply_style(core, "wing", side)
+        core.set_position_offset(side, HOLDING_MID, attack=(-12.0, 0.0), defend=(0.0, 0.0))
+        for s in CENTRE_BACKS:
+            core.set_position_offset(side, s, attack=(0.0, 8.0), defend=(0.0, 0.0))
     elif name in ("gegen2_wing", "wing"):
         from manager.slots import WINGERS, FULLBACKS
         if name == "gegen2_wing":
