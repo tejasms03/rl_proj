@@ -30,3 +30,20 @@ B. Matches: Barca = gegenpress V2 (demo) (`gegen2_last`) vs the human-like bot, 
 - PASS fails: the sprint pull is not why Barca misses against the bot; the demo stays as it is.
 
 Not run: the 9 Dec finishing drill (`finish_drill.py` no longer exists on any branch or folder).
+
+## Result (2026-12-10, after all 80 matches)
+
+# Shot pull test: switch on minus off, Barca = gegenpress V2 (demo) vs the bot, n = 40 paired matches
+| Per match | Off | On | On − off | Mark |
+|---|---|---|---|---|
+| Barca goals (want ↑) | 2.42 ± 0.23 (base) | 3.05 ± 0.25 | +0.62 ± 0.31 | ↗🟢? |
+| Bot goals (want ↓) | 0.25 ± 0.08 (base) | 0.25 ± 0.09 | +0.00 ± 0.09 | ⚪ |
+| Barca shots (want ↑) | 6.75 ± 0.37 (base) | 6.85 ± 0.42 | +0.10 ± 0.50 | ⚪ |
+| Barca wide shots (want ↓) | 1.62 ± 0.16 (base) | 2.30 ± 0.21 | +0.68 ± 0.23 | 🔴 |
+wide share, switch off: 65/270 = 24%
+wide share, switch on: 92/274 = 34%
+PASS (Barca goals > +2 SE): FAILS
+GUARD (bot goals not above +2 SE): HOLDS
+
+Verdict: FAILS the pass mark by a hair (Barca goals +0.62 +- 0.31 = 2.0 SE, needed > 2 SE); the guard holds.
+The switch stays off in the demo. Wide shots went up (+0.68 +- 0.23) while goals leaned up: with less pull, shots land nearer the post, so more go in and more go just wide (hypothesis, not measured).
