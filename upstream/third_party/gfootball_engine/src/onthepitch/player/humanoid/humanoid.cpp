@@ -233,7 +233,7 @@ void Humanoid::Process() {
   // now, instead of waiting for the stride to end or for the next requeue slot (every 20-80 ms and only
   // within 16 m of the ball). RL_SLIDE_NOW=0 restores upstream.
   {
-    static const int slideNow = getenv("RL_SLIDE_NOW") ? atoi(getenv("RL_SLIDE_NOW")) : 1;
+    static const int slideNow = getenv("RL_SLIDE_NOW") ? atoi(getenv("RL_SLIDE_NOW")) : 0;  // 2026-12-09: off (faster than the AI may act)
     if (slideNow && !mayReQueue && interruptAnim == e_InterruptAnim_None &&
         currentAnim.functionType == e_FunctionType_Movement && match->IsInPlay() && !match->IsInSetPiece() &&
         CastPlayer()->ExternalControllerActive() && CastPlayer()->ExternalController()->SlideRequested() &&
@@ -248,7 +248,7 @@ void Humanoid::Process() {
   // if none fits this tick he keeps his animation and it tries again next tick. RL_KICK_NOW=0: upstream.
   bool kickCut = false;
   {
-    static const int kickNow = getenv("RL_KICK_NOW") ? atoi(getenv("RL_KICK_NOW")) : 1;
+    static const int kickNow = getenv("RL_KICK_NOW") ? atoi(getenv("RL_KICK_NOW")) : 0;  // 2026-12-09: off (faster than the AI may act)
     if (kickNow && !mayReQueue && interruptAnim == e_InterruptAnim_None && match->IsInPlay() && !match->IsInSetPiece() &&
         CastPlayer()->ExternalControllerActive() && CastPlayer()->ExternalController()->KickPending() &&
         !CastPlayer()->ExternalController()->KickHeld() && CastPlayer()->HasPossession() && !TouchPending() &&

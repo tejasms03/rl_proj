@@ -269,7 +269,7 @@ void HumanController::RequestCommand(PlayerCommandQueue &commandQueue) {
     // rl_project (2026-12-09): sliding is not a sticky button, so the engine saw a slide press for one
     // step and dropped it unless the running animation happened to end in that step. An accepted slide
     // press is now kept for 300 ms (RL_SLIDE_LATCH_MS, 0 = upstream) or until the slide starts.
-    static const int slideLatch = getenv("RL_SLIDE_LATCH_MS") ? atoi(getenv("RL_SLIDE_LATCH_MS")) : 300;
+    static const int slideLatch = getenv("RL_SLIDE_LATCH_MS") ? atoi(getenv("RL_SLIDE_LATCH_MS")) : 0;  // play_gamepad sets 300
     const bool slideHeld = actionButton == e_ButtonFunction_Sliding && actionBufferTime_ms < slideLatch;
     if (hid->GetButton(actionButton) || slideHeld) {
       DO_VALIDATION;
@@ -534,7 +534,7 @@ void HumanController::Process() {
     // read as a defensive press (it was refused 3 of 16 times next to the dribbler, when the engine
     // rated us the player "on the ball"). RL_SLIDE_VS_CARRIER=0 restores upstream.
     {
-      static const int vsCarrier = getenv("RL_SLIDE_VS_CARRIER") ? atoi(getenv("RL_SLIDE_VS_CARRIER")) : 1;
+      static const int vsCarrier = getenv("RL_SLIDE_VS_CARRIER") ? atoi(getenv("RL_SLIDE_VS_CARRIER")) : 0;  // play_gamepad sets 1
       Player *carrier = match->GetTeam(abs(team->GetID() - 1))->GetDesignatedTeamPossessionPlayer();
       if (vsCarrier && hid->GetButton(e_ButtonFunction_Sliding) && carrier && carrier->HasPossession() &&
           !CastPlayer()->HasPossession())

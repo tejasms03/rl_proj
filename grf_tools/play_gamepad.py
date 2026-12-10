@@ -444,6 +444,10 @@ def main() -> None:
     parser.add_argument("--difficulty", type=float, default=None,
                         help="AI difficulty for BOTH teams (scales every player's stats; tests use 0.95)")
     args = parser.parse_args()
+    # rl_project (2026-12-09): fair human-control fixes, read once by the engine, so set before the env exists.
+    # Off in every other run (training, tests), so trained policies see the engine they were trained on.
+    os.environ.setdefault("RL_SLIDE_LATCH_MS", "300")   # a slide tap is kept until the engine may act on it
+    os.environ.setdefault("RL_SLIDE_VS_CARRIER", "1")   # square near their dribbler is always a tackle
     if args.ai_offside_aware:   # read once by the engine at its first use: set before the env exists
         os.environ["RL_OFFSIDE_AWARE"] = "2"
     if args.madrid:
