@@ -26,3 +26,13 @@ B. Barca = gegenpress V2 (demo) vs the bot, demo settings incl. RL_AI_FINISH=2 i
 ## Meaning
 - PASS and GUARD: the demo command gets RL_SHOT_TURN=2 with engine_turn.
 - PASS fails: the demo stays. Fewer shots with no fewer wides would say the turn costs the chance.
+
+## Result (2026-12-10, n = 80 paired, seeds 20001-20080)
+| Per match | Off | On | On − off | Mark |
+|---|---|---|---|---|
+| Barca goals (want ↑) | 3.10 ± 0.18 (base) | 2.96 ± 0.18 | -0.14 ± 0.21 | ↘🔴? |
+| Bot goals (want ↓) | 0.41 ± 0.07 (base) | 0.33 ± 0.07 | -0.09 ± 0.08 | ↗🟢? |
+| Barca shots (want ↑) | 7.29 ± 0.26 (base) | 7.00 ± 0.23 | -0.29 ± 0.29 | ↘🔴? |
+| Barca wide shots (want ↓) | 2.00 ± 0.16 (base) | 1.94 ± 0.15 | -0.06 ± 0.15 | ⚪ |
+
+Wide share 27% -> 28%. PASS: FAILS. GUARD: HOLDS. The demo stays. Not measured: how often the switch fired vs the bot.
