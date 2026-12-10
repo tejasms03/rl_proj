@@ -533,15 +533,17 @@ def main() -> None:
             if replays:
                 replays.after_step(done)
                 new_score = tuple(observation["score"])  # no agent: one raw dict
+                # The score changes on the step the engine resets for the kickoff (everyone back in
+                # place). Replay at once, so play resumes from that kickoff; waiting (it was 2 s)
+                # meant coming back into the kickoff already under way.
                 if score is not None and new_score != score and not done:
-                    goal_replay_at = replays.t + 100  # let the celebration start (2 s)
-                score = new_score
-                if goal_replay_at is not None and replays.t >= goal_replay_at:
-                    replays.play(end_t=goal_replay_at - 50, label="GOAL REPLAY")
+                    replays.play(end_t=replays.t, label="GOAL REPLAY")
                     apply_ai_style()
-                    goal_replay_at = None
                     next_step = time.perf_counter()
-                elif replays.share_pressed():
+                    score = new_score
+                    continue
+                score = new_score
+                if replays.share_pressed():
                     replays.play()
                     apply_ai_style()
                     next_step = time.perf_counter()
