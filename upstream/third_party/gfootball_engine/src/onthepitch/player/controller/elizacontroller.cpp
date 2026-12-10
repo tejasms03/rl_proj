@@ -49,6 +49,17 @@ static bool ShotPull(Team *team) {
   return (mask >> team->GetID()) & 1;
 }
 
+// rl_project (2026-12-09) finishing, team bitmask RL_AI_FINISH (off by default; 2 = right team).
+// v3 (v1 failed the drill: aiming nearer the centre gave the keeper more saves, docs/ai_finish/RESULT_v1.md;
+// the run-direction changes were dropped: in Tejas's games shots running across goal scored most, 42%).
+// With it on: (a) an open-goal shot is never backed by a pass (if the shot cannot start this tick the
+// carrier keeps the ball), (b) penalties aim within +-3.0 m instead of +-5 m (27% of planned penalties
+// were outside the posts). Nothing else changes.
+static bool AiFinish(Team *team) {
+  static const int mask = getenv("RL_AI_FINISH") ? atoi(getenv("RL_AI_FINISH")) : 0;
+  return (mask >> team->GetID()) & 1;
+}
+
 ElizaController::ElizaController(Match *match, bool lazyPlayer)
     : PlayerController(match), lazyPlayer(lazyPlayer) {
   DO_VALIDATION;
@@ -169,7 +180,8 @@ void ElizaController::RequestCommand(PlayerCommandQueue &commandQueue) {
       actionCommand.useDesiredMovement = false;
       actionCommand.useDesiredLookAt = false;
       actionCommand.touchInfo.desiredDirection =
-          (Vector3(-team->GetDynamicSide() * pitchHalfW, boostrandom(-5, 5),
+          (Vector3(-team->GetDynamicSide() * pitchHalfW,
+                   AiFinish(team) ? boostrandom(-3.0f, 3.0f) : boostrandom(-5, 5),
                    0) -
            CastPlayer()->GetPosition())
               .GetNormalized(Vector3(-team->GetDynamicSide(), 0, 0));
@@ -1225,6 +1237,7 @@ void ElizaController::GetOnTheBallCommands(
     }
   }
 
+  bool openShotQueued = false;  // rl_project finishing (a)
   // rl_project (2026-12-09) open goal: shoot first when nobody is between the ball and the goal.
   if (team->GetController()->OpenGoalShot()) {
     const float att = -team->GetDynamicSide();
@@ -1291,11 +1304,12 @@ void ElizaController::GetOnTheBallCommands(
         float goalDistN = NormalizedClamp((goal - me).GetLength(), 0.0f, 32.0f);
         command.touchInfo.desiredPower = 0.6f + goalDistN * 0.4f;
         commandQueue.push_back(command);
+        openShotQueued = AiFinish(team);
       }
     }
   }
 
-  if (bestMateRating.player != 0) {
+  if (bestMateRating.player != 0 && !openShotQueued) {
     DO_VALIDATION;
     _AddPass(commandQueue, bestMateRating.player, bestMateRating.passType);
   }
