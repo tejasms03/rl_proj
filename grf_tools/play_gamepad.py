@@ -319,7 +319,7 @@ class MatchRecorder:
 
     def __init__(self, env, logs_dir, argv):
         import json, re, threading
-        self.dir, self.meta, self.re = logs_dir, json.dumps({"argv": argv}), re
+        self.dir, self.meta, self.re = logs_dir, json.dumps({"argv": argv, "pythonpath": os.environ.get("PYTHONPATH", "")}), re
         self.offsides, self.last_action = {}, -1
         player = env._players[0] if env._players else None
         if player:   # wrap before KickLog / Replays wrap it, so a replay's restore keeps this
