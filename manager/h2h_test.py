@@ -60,13 +60,22 @@ def summary():
     pg = ms([(by[(s, A)]["madrid_goals"] + by[(s, B)]["barca_goals"]) / 2 for s in seeds])
     g = ms(per); pp = ms(pts)
     v = "compact wins" if g[0] > 2 * g[1] else ("pressing wins" if g[0] < -2 * g[1] else "no answer (within 2 SE)")
+    # compact's points and the pressing side's points per seed (avg over the two side assignments)
+    ppts = []
+    for s in seeds:
+        q = 0
+        for r in (by[(s, A)], by[(s, B)]):
+            g_ = -gd_a(r); q += 3 * (g_ > 0) + (g_ == 0)
+        ppts.append(q / 2)
+    qq = ms(ppts); dp = ms([a_ - b_ for a_, b_ in zip(pts, ppts)])
+    dg = ms([a_ - b_ for a_, b_ in zip([(by[(s, A)]["barca_goals"] + by[(s, B)]["madrid_goals"]) / 2 for s in seeds],
+                                         [(by[(s, A)]["madrid_goals"] + by[(s, B)]["barca_goals"]) / 2 for s in seeds])])
     L = [f"# Head-to-head: round-1 compact vs round-2 pressing (n = {n} seeds × 2 sides)", "",
-         "| measure, compact vs pressing | value |", "|---|---|",
-         f"| compact's goals per match (want ↑ for compact) | {cg[0]:.2f} ± {cg[1]:.2f} |",
-         f"| pressing's goals per match (want ↓ for compact) | {pg[0]:.2f} ± {pg[1]:.2f} |",
-         f"| goal difference, compact − pressing (want ↑ for compact) | {g[0]:+.2f} ± {g[1]:.2f} {mk(*g)} |",
-         f"| compact's points per match (want ↑ for compact; 1.5 = level) | {pp[0]:.2f} ± {pp[1]:.2f} {mk(pp[0] - 1.5, pp[1])} |",
-         f"| compact won / drew / lost (of {2 * n}) | {w} / {d} / {l} |", "",
+         "| measure (marks: compact vs pressing) | round-1 compact | round-2 pressing |", "|---|---|---|",
+         f"| goals scored per match (want ↑) | {cg[0]:.2f} ± {cg[1]:.2f} {mk(*dg)} | {pg[0]:.2f} ± {pg[1]:.2f} (base) |",
+         f"| goal difference per match (want ↑) | {g[0]:+.2f} ± {g[1]:.2f} {mk(*g)} | {-g[0]:+.2f} ± {g[1]:.2f} (base) |",
+         f"| points per match (want ↑) | {pp[0]:.2f} ± {pp[1]:.2f} {mk(*dp)} | {qq[0]:.2f} ± {qq[1]:.2f} (base) |",
+         f"| won / drew / lost (of {2 * n}) | {w} / {d} / {l} {mk(*dp)} | {l} / {d} / {w} (base) |", "",
          f"Verdict (pre-registered, > 2 SE either way): **{v}**" + ("" if n == len(SEEDS) else f" (partial: {n} of {len(SEEDS)} seeds)")]
     Path("runs/action_space/h2h_summary.md").write_text("\n".join(L) + "\n"); print("\n".join(L))
 
