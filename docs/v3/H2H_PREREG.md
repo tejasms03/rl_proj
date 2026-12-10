@@ -15,3 +15,9 @@ two side assignments; mean over 40 seeds:
 - < −2 SE: pressing wins head-to-head;
 - otherwise: no answer at 40 seeds.
 Points and won/drawn/lost are reported, not scored.
+
+## Result (2026-12-10, 40 of 40 seeds × 2 sides)
+
+**Compact wins head-to-head:** compact − pressing goal difference **+0.38 ± 0.10 per match (n = 40
+seeds)**, beyond 2 SE. Goals 0.70 ± 0.10 vs 0.33 ± 0.07; points 1.66 ± 0.12 vs 0.91 ± 0.10;
+compact won 33, drew 34, lost 13 of 80. Table: `runs/action_space/h2h_summary.md`.
