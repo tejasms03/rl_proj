@@ -439,6 +439,8 @@ def main() -> None:
     parser.add_argument("--record", action="store_true", help=argparse.SUPPRESS)  # old flag, now the default
     parser.add_argument("--ai-open-goal", action="store_true",
                         help="AI team shoots first at an open goal (needs engine_jockey1)")
+    parser.add_argument("--all-cut-in", action="store_true",
+                        help="every player, you and the AI, may break off his animation into a kick or slide (branch ai-cut-in)")
     parser.add_argument("--ai-offside-aware", action="store_true",
                         help="AI team's passer skips offside mates, runners hold 1.5 m onside (needs engine_jockey5)")
     parser.add_argument("--difficulty", type=float, default=None,
@@ -448,6 +450,8 @@ def main() -> None:
     # Off in every other run (training, tests), so trained policies see the engine they were trained on.
     os.environ.setdefault("RL_SLIDE_LATCH_MS", "300")   # a slide tap is kept until the engine may act on it
     os.environ.setdefault("RL_SLIDE_VS_CARRIER", "1")   # square near their dribbler is always a tackle
+    if args.all_cut_in:   # read once by the engine: set before the env exists
+        os.environ["RL_ALL_CUT_IN"] = "1"
     if args.ai_offside_aware:   # read once by the engine at its first use: set before the env exists
         os.environ["RL_OFFSIDE_AWARE"] = "2"
     if args.madrid:

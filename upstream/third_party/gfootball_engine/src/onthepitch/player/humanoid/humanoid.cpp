@@ -37,6 +37,12 @@
 #include "../../../systems/graphics/graphics_scene.hpp"
 #include "../../../systems/graphics/graphics_system.hpp"
 
+// rl_project (2026-12-09, branch ai-cut-in): every player may interrupt his animation for a kick / slide.
+static bool AllCutIn() {
+  static const int on = getenv("RL_ALL_CUT_IN") ? atoi(getenv("RL_ALL_CUT_IN")) : 0;
+  return on != 0;
+}
+
 constexpr bool animSmoothing = true;
 constexpr float cheatFactor = 0.5f;
 constexpr bool useContinuousBallCheck = true;
@@ -233,7 +239,7 @@ void Humanoid::Process() {
   // now, instead of waiting for the stride to end or for the next requeue slot (every 20-80 ms and only
   // within 16 m of the ball). RL_SLIDE_NOW=0 restores upstream.
   {
-    static const int slideNow = getenv("RL_SLIDE_NOW") ? atoi(getenv("RL_SLIDE_NOW")) : 0;  // 2026-12-09: off (faster than the AI may act)
+    static const int slideNow = (getenv("RL_SLIDE_NOW") ? atoi(getenv("RL_SLIDE_NOW")) : 0) || AllCutIn();  // 2026-12-09: off (faster than the AI may act)
     if (slideNow && !mayReQueue && interruptAnim == e_InterruptAnim_None &&
         currentAnim.functionType == e_FunctionType_Movement && match->IsInPlay() && !match->IsInSetPiece() &&
         CastPlayer()->ExternalControllerActive() && CastPlayer()->ExternalController()->SlideRequested() &&
@@ -248,7 +254,7 @@ void Humanoid::Process() {
   // if none fits this tick he keeps his animation and it tries again next tick. RL_KICK_NOW=0: upstream.
   bool kickCut = false;
   {
-    static const int kickNow = getenv("RL_KICK_NOW") ? atoi(getenv("RL_KICK_NOW")) : 0;  // 2026-12-09: off (faster than the AI may act)
+    static const int kickNow = (getenv("RL_KICK_NOW") ? atoi(getenv("RL_KICK_NOW")) : 0) || AllCutIn();  // 2026-12-09: off (faster than the AI may act)
     if (kickNow && !mayReQueue && interruptAnim == e_InterruptAnim_None && match->IsInPlay() && !match->IsInSetPiece() &&
         CastPlayer()->ExternalControllerActive() && CastPlayer()->ExternalController()->KickPending() &&
         !CastPlayer()->ExternalController()->KickHeld() && CastPlayer()->HasPossession() && !TouchPending() &&
@@ -258,6 +264,28 @@ void Humanoid::Process() {
         currentAnim.anim->GetVariableCache().outgoing_special_state().empty()) {
       mayReQueue = true;
       kickCut = true;
+    }
+  }
+
+  // rl_project (2026-12-09, branch ai-cut-in): RL_ALL_CUT_IN=1 gives the AI the same two cut-ins as the
+  // human (above): the AI carrier may break off his stride / ball control (after its touch) into a pass or
+  // shot on any tick, and an AI player within 3 m of an opponent's ball may break off his stride into a
+  // slide. The AI is asked on those ticks; only a kick (resp. a slide) may be chosen, else nothing changes.
+  bool slideCut = false;
+  if (AllCutIn() && !mayReQueue && interruptAnim == e_InterruptAnim_None && match->IsInPlay() &&
+      !match->IsInSetPiece() && !CastPlayer()->ExternalControllerActive() &&
+      currentAnim.anim->GetVariableCache().incoming_special_state().empty() &&
+      currentAnim.anim->GetVariableCache().outgoing_special_state().empty()) {
+    if (CastPlayer()->HasPossession() && !TouchPending() &&
+        (currentAnim.functionType == e_FunctionType_Movement || currentAnim.functionType == e_FunctionType_BallControl ||
+         currentAnim.functionType == e_FunctionType_Trap)) {
+      mayReQueue = true;
+      kickCut = true;
+    } else if (!CastPlayer()->HasPossession() && currentAnim.functionType == e_FunctionType_Movement &&
+               match->GetTeam(abs(team->GetID() - 1))->HasPossession() &&
+               (match->GetBall()->Predict(0).Get2D() - spatialState.position).GetLength() < 3.0f) {
+      mayReQueue = true;
+      slideCut = true;
     }
   }
 
@@ -330,6 +358,7 @@ void Humanoid::Process() {
       DO_VALIDATION;
 
       const PlayerCommand &command = commandQueue[i];
+      if (slideCut && command.desiredFunctionType != e_FunctionType_Sliding) continue;  // rl_project: see slideCut
       if (kickCut && command.desiredFunctionType != e_FunctionType_ShortPass &&  // rl_project: see kickCut
           command.desiredFunctionType != e_FunctionType_LongPass &&
           command.desiredFunctionType != e_FunctionType_HighPass && command.desiredFunctionType != e_FunctionType_Shot)
@@ -356,6 +385,11 @@ void Humanoid::Process() {
         if (logSlide)
           fprintf(stderr, "SLIDE_TRY t=%lu found=%d ext=%d\n", (unsigned long)match->GetActualTime_ms(),
                   found ? 1 : 0, CastPlayer()->ExternalControllerActive() ? 1 : 0);
+      }
+      if (found && (kickCut || slideCut)) {
+        static const int logCut = getenv("GRF_LOG_CUT") ? 1 : 0;  // rl_project: count cut-ins
+        if (logCut) fprintf(stderr, "CUTIN team=%d ext=%d kind=%s\n", team->GetID(),
+                            CastPlayer()->ExternalControllerActive() ? 1 : 0, kickCut ? "kick" : "slide");
       }
       if (found) {
         if (requested) RecordCommand(command);  // rl_project
