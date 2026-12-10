@@ -28,6 +28,33 @@ ax.set_axisbelow(True)
 fig.tight_layout()
 fig.savefig(os.path.join(HERE, "fig_vs_hard_ai.png"))
 
+# action-space test (runs/action_space/summary.md, n = 40 paired)
+fig, ax = plt.subplots(figsize=(3.4, 2.1), dpi=300)
+names, means, ses = ["Compact\n(round 1)", "Push-up dials\n(round 1)", "Gegenpress V2\n(demo)"], [1.22, 0.74, 0.74], [0.17, 0.16, 0.19]
+bars = ax.bar(names, means, yerr=ses, capsize=3, color=[BLUE, GREY, GREY], width=0.6,
+              edgecolor="white", linewidth=1.5, error_kw={"elinewidth": 1, "ecolor": INK})
+for b_, m in zip(bars, means):
+    ax.text(b_.get_x() + b_.get_width() / 2, m + 0.22, f"+{m:.2f}", ha="center", fontsize=8, color=INK)
+ax.set_ylabel("Goal difference per match", fontsize=8); ax.set_ylim(0, 1.7); ax.tick_params(labelsize=7.5)
+for s_ in ("top", "right"): ax.spines[s_].set_visible(False)
+ax.yaxis.grid(True, color="#E3E6EA", linewidth=0.6); ax.set_axisbelow(True)
+fig.tight_layout(); fig.savefig(os.path.join(HERE, "fig_action_space.png"))
+
+# system diagram
+from matplotlib.patches import FancyBboxPatch
+fig, ax = plt.subplots(figsize=(3.4, 1.45), dpi=300); ax.set_xlim(0, 10); ax.set_ylim(0, 4.3); ax.axis("off")
+boxes = [(0.1, "Match state\n13-15 numbers"), (2.6, "Manager\n(PPO)"), (5.1, "Style\nset of levers"), (7.6, "Game AI\n11 players")]
+for x, t in boxes:
+    ax.add_patch(FancyBboxPatch((x, 1.6), 2.2, 1.6, boxstyle="round,pad=0.05,rounding_size=0.25",
+                 fc="#EAF1FA" if "Manager" in t else "white", ec=BLUE, lw=1))
+    ax.text(x + 1.1, 2.4, t, ha="center", va="center", fontsize=7, color=INK)
+for x in (2.3, 4.8, 7.3):
+    ax.annotate("", (x + 0.3, 2.4), (x, 2.4), arrowprops=dict(arrowstyle="->", color=INK, lw=0.8))
+ax.annotate("", (1.2, 1.55), (8.7, 1.55), arrowprops=dict(arrowstyle="->", color=GREY, lw=0.8,
+            connectionstyle="arc3,rad=-0.25"))
+ax.text(5.0, 0.25, "play changes the match state; event-triggered, about 18 decisions per match", ha="center", fontsize=6.5, color="#555")
+fig.savefig(os.path.join(HERE, "fig_system.png"), bbox_inches="tight")
+
 # ---------- LaTeX ----------
 def tex(s):
     s = s.replace("\\", r"\textbackslash{}")
@@ -53,13 +80,13 @@ for blk in BODY:
     elif k == "table":
         _, cap, head, rows, widths = blk
         cols = "".join(rf">{{\raggedright\arraybackslash}}p{{{w*0.92:.2f}\linewidth}}" for w in widths)
-        L += [r"\begin{table*}[t]", r"\centering", rf"\caption{{{tex(cap)}}}", r"\small",
+        L += [r"\begin{table}[t]", r"\centering", rf"\caption{{{tex(cap)}}}", r"\small",
               rf"\begin{{tabular}}{{{cols}}}", r"\toprule", " & ".join(rf"\textbf{{{tex(h)}}}" for h in head) + r" \\",
               r"\midrule"] + [" & ".join(tex(c) for c in r) + r" \\" for r in rows] + \
-             [r"\bottomrule", r"\end{tabular}", r"\end{table*}"]
+             [r"\bottomrule", r"\end{tabular}", r"\end{table}"]
     elif k == "fig":
         L += [r"\begin{figure}[t]", r"\centering", rf"\includegraphics[width=\linewidth]{{{blk[1]}}}",
-              rf"\caption{{{tex(blk[2])}}}", r"\end{figure}"]
+              rf"\caption{{{tex(blk[3])}}}", r"\end{figure}"]
 L.append(r"\begin{thebibliography}{9}")
 L += [rf"\bibitem{{r{i}}} {tex(r)}" for i, r in enumerate(REFERENCES, 1)]
 L += [r"\end{thebibliography}", r"\end{document}"]
@@ -102,7 +129,7 @@ todo_st = ParagraphStyle("todo", parent=st["p"], firstLineIndent=0, backColor=co
 esc = lambda s: s.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
 ROMAN = ["I", "II", "III", "IV", "V", "VI", "VII", "VIII"]
 
-story, sec, sub = [], 0, 0
+story, sec, sub, ntab, nfig = [], 0, 0, 0, 0
 story += [Paragraph(esc(TITLE), st["title"]), Spacer(1, 6), Paragraph(esc(AUTHORS), st["auth"]),
           NextPageTemplate("body"), FrameBreak(),
           Paragraph("<i>Abstract</i>—" + esc(ABSTRACT), st["abs"]), Spacer(1, 4)]
@@ -123,11 +150,15 @@ for blk in BODY:
                                ("LINEBELOW", (0, -1), (-1, -1), 0.8, colors.black),
                                ("VALIGN", (0, 0), (-1, -1), "TOP"),
                                ("LEFTPADDING", (0, 0), (-1, -1), 2), ("RIGHTPADDING", (0, 0), (-1, -1), 2)]))
-        story.append(KeepTogether([Paragraph("TABLE I<br/>" + esc(cap).upper(), ParagraphStyle(
-            "tc", parent=st["cap"], alignment=TA_CENTER)), t, Spacer(1, 6)]))
+        ntab += 1
+        story += [Paragraph(f"TABLE {ROMAN[ntab-1]}<br/>" + esc(cap).upper(), ParagraphStyle(
+            "tc", parent=st["cap"], alignment=TA_CENTER, keepWithNext=1)), t, Spacer(1, 6)]
     elif k == "fig":
-        img = Image(os.path.join(HERE, blk[1]), width=cw, height=cw * 2.1 / 3.4)
-        story.append(KeepTogether([img, Paragraph("Fig. 1. " + esc(blk[2]), st["cap"])]))
+        nfig += 1
+        from reportlab.lib.utils import ImageReader as IR
+        iw, ih = IR(os.path.join(HERE, blk[1])).getSize()
+        img = Image(os.path.join(HERE, blk[1]), width=cw, height=cw * ih / iw)
+        story.append(KeepTogether([img, Paragraph(f"Fig. {nfig}. " + esc(blk[3]), st["cap"])]))
 story.append(Paragraph("REFERENCES", st["h"]))
 story += [Paragraph(f"[{i}] " + esc(r), st["ref"]) for i, r in enumerate(REFERENCES, 1)]
 

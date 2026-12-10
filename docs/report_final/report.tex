@@ -5,15 +5,15 @@
 \title{Touchline: A Coach AI for 11-a-Side Football}
 \author{\IEEEauthorblockN{Project 7: Tejas Sriganesh, Aniketh [surname], Rolando [surname], Rodrigo [surname], Bernard [surname], [other members]}}
 \maketitle
-\begin{abstract}We set out to build a coach AI for football: a manager that watches an 11-a-side match and changes its team's tactics while the match is played. We patched Google Research Football (GRF) so that the game's own team AI can be steered from Python, player by player, through small switches we call levers. Combinations of levers make whole-team styles such as gegenpress and low block. A manager trained with PPO picks the style during the match. Every change was tested on paired matches with pass marks written before the run. Our pressing style gegen2 beats GRF's own hard AI (111 wins, 75 draws, 14 losses in 200 matches; +0.78 $\pm$ 0.11 points per match over the unchanged AI). Both managers we trained learned to play one style all match: with the styles we have, one style is best against every opponent we built, so switching gains nothing. Code: https://github.com/tejasms03/rl\_proj.\end{abstract}
+\begin{abstract}We built a coach AI for 11-a-side football: a manager that watches a match and changes its team's style of play while the match goes on. We patched Google Research Football (GRF) so that the game's own team AI can be steered from Python, player by player, through switches we call levers, and we combined levers into whole-team styles such as gegenpress and low block. The manager is a small network trained with Proximal Policy Optimization (PPO): at each event of the match (a goal, a shot against, the ball won or lost in a dangerous area) it reads 13 to 15 numbers about the score, the time and how the opponent plays, and picks the style. Every step was tested on paired matches with pass marks written before the run. Our style gegen2 beats GRF's own hard AI (111 wins, 75 draws, 14 losses in 200 matches; +0.78 $\pm$ 0.11 points per match over the unchanged AI). Both managers we trained learned to play one style all match, and a non-learning alternative chose the same: with the styles we have, one style is best against every opponent we built, so switching gains nothing. Code: https://github.com/tejasms03/rl\_proj.\end{abstract}
 \section{Introduction}
-Football coaches change their team's plan during a match: they push the team higher when chasing a goal, drop deeper to protect a lead, or change how they press when the opponent finds a weakness. We wanted to know whether an AI coach can learn to do the same. Our research question was: does a manager that changes its team's instructions mid-match beat the best fixed tactic?
+Football coaches change their team's plan during a match: they push higher when chasing a goal, drop deeper to protect a lead, or change how they defend once the opponent shows a weakness. We asked whether an AI coach can learn to do the same. Our research question was: does a manager that changes its team's instructions mid-match beat the best fixed tactic?
 
-We work in Google Research Football (GRF) \cite{r1}, an open football game made for AI research, with 11 players a side. We changed the game in three ways. First, we made it more realistic (player and ball physics, offside, an El Cl\'asico presentation). Second, we made the game's own team AI controllable from Python through levers: one function per behaviour, such as how high the back line stands, how many players press the ball, or how far one player stands from his usual spot. Third, we built team styles from these levers and a manager that picks the style during a match.
+We work in Google Research Football (GRF) \cite{r1}, an open football game for AI research with 11 players a side. A manager needs a team that follows instructions, and GRF's team AI follows none: its behaviour is fixed in the engine. So we built the manager in four layers, each tested before the next was built: (1) a patched engine in which the team AI can be steered from Python; (2) levers, one per behaviour, each checked to change nothing when off; (3) styles, fixed sets of levers, tested against GRF's own AI; (4) the manager, trained with PPO \cite{r2} to pick the style during a match.
 
-The original plan (November) was different: reinforcement-learning players that each carry out duties the manager gives them. We tested that plan step by step and changed course when the results said so (Section IV-F). The live demo shows the final system: one person plays Real Madrid with a controller against our Barcelona, coached by the manager's chosen style.
+The demo shows the final system: one person plays Real Madrid with a controller against our Barcelona, whose style the manager picks. In simulation we model that person as the game AI with one on-ball habit (for example, a dribbler or a long-ball player), so the manager must read the habit from play and answer it.
 
-Our contributions are: (1) a patched GRF engine whose team AI can be steered per player, with every lever checked to change nothing when it is off; (2) team styles built from levers and tested against GRF's own AI with pass marks written before each run; (3) a manager trained with PPO, and the finding that with these styles a manager has nothing to gain by switching.
+Our contributions are: (1) a GRF engine whose team AI can be steered per player, with every lever and every style switch checked to leave no trace; (2) styles that beat GRF's hard AI in pre-registered tests; (3) a manager framed as an event-driven reinforcement-learning problem, trained in two versions, and the finding, supported by a learning and a non-learning manager, that with these styles switching has nothing to gain.
 
 \section{AI and Society}
 \todo{DRAFT, to be rewritten from the class readings (owner: [name]). Keep the three examples from our own project; they are verified.}
@@ -29,74 +29,140 @@ Remedies. Write pass marks before running tests and report failed tests; keep a 
 \section{Related Work}
 \todo{Citations below must be checked (authors, year, venue) before submission. Each teammate adds one or two references for their part.}
 
-GRF \cite{r1} provides the game and the team AI we steer. Most GRF work trains the players themselves, often with multi-agent PPO \cite{r3}; we instead keep the game's AI as the players and learn at the coach level. Our manager is trained with Proximal Policy Optimization (PPO) \cite{r2}. Choosing among whole-team styles is close to hierarchical reinforcement learning with options \cite{r5}, where a high-level policy picks a sub-behaviour that runs for a while. We tried to copy the game's AI into a neural network with imitation learning in the style of DAgger \cite{r4}; this turned out to be a dead end at our inputs. Expected goals (xG) models from football analytics \cite{r6} gave us a shot-quality measure, which we fitted in our own game.
+GRF \cite{r1} provides the game and the team AI we steer. Most GRF work trains the players themselves, often with multi-agent PPO \cite{r3}; we instead keep the game's AI as the players and learn only at the coach level, a much smaller problem (about 18 decisions per match instead of one action per player every 0.1 s). Our manager is trained with PPO \cite{r2}. Choosing among whole-team styles that then run for a while is close to hierarchical reinforcement learning with options \cite{r5}: the styles are fixed options and the manager is the policy over options. Before this design we tried to copy the game's AI into a network by imitation learning in the style of DAgger \cite{r4}, which was a dead end at our inputs. Expected-goals (xG) models from football analytics \cite{r6} gave us a shot-quality measure, which we fitted in our own game.
 
-Links to the course: agents and environments (the manager as an agent over a match), rule-based behaviour against learning (the game AI against PPO), reward design and its pitfalls (points against xG), and evaluating AI systems with sound statistics.
+Links to the course: agents and environments (the manager as an agent whose environment is a whole match), rule-based behaviour against learning (the game AI against PPO), reward design and its pitfalls (sparse points against dense xG), and evaluating AI systems with sound statistics.
 
 \section{Methodology}
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{fig_system.png}
+\caption{The system. The manager reads numbers from play and picks a style; a style is a set of levers; levers steer the game's own team AI in our patched engine.}
+\end{figure}
 \subsection{The game and the match setup}
-All runs use our patched GRF engine with full 11 v 11 matches (3000 engine steps; 10 steps are one second of play). GRF's 'difficulty' setting scales every player's skill on that side by 0.3 + 0.7 $\times$ difficulty, and its defaults are unequal (left 1.0, right 0.6), so we always set both sides explicitly; 0.95 is GRF's 'hard' level. The keeper is the engine's built-in keeper.
+All runs use our patched GRF engine in full 11 v 11 matches of 3000 engine steps (10 steps are one second of play). Our team plays on the left and is the game AI on all ten outfield players plus the engine's built-in keeper. While testing we found that GRF's 'difficulty' does not only make the AI smarter: it scales every player's skill on that side by 0.3 + 0.7 $\times$ difficulty, and its defaults are unequal (left 1.0, right 0.6). With both sides at 0.95 (GRF's 'hard' level) the AI against itself comes out level (+0.00 $\pm$ 0.22 goals, n = 32), so we always set and check both sides.
 
-\subsection{Levers}
-A lever is one function that changes one behaviour of the game's team AI, for the whole team or for one player: the formation dials, back-line height, pressing (how many players chase and from where), a player's position offset (metres forward and wider, with and without the ball), marking, counter-runs, on-ball habits, jockeying instead of diving in, and offside-aware passing. Every lever is off by default. Before a lever is used we check that, when off, a match is identical step for step to the unpatched engine (an 'inert' check over 2 $\times$ 1500 steps).
+\subsection{Step 1: levers}
+A lever is one engine function, called from Python, that changes one behaviour of the team AI for the whole team or one player: the formation dials, how high the back line holds and how long the team may stretch, how many players press and from where, a player's position offset (metres forward and wider, with and without the ball), marking, counter-runs after a regain, an on-ball habit, jockeying instead of diving in, and offside-aware passing. Every lever is off by default. Before use, each lever passes an inert check: with the lever off, a match is identical step for step to the unpatched engine. A lever is then checked to do the move it names (for example, the pressing players really chase).
 
-\subsection{Team styles}
-A style is a fixed set of levers. Gegenpress pushes the team up, holds a high line, and sends the three nearest players to press. Gegen2 adds a holding midfielder 10 m deeper and two midfielders 5 m deeper without the ball, to win second balls. The demo style, gegenpress V2, is gegen2 with the second centre-back 10 m deeper without the ball, as a last man. Low block sits deep, marks the striker and counters with the front three; low block CP adds a 4-second counter-press. Compact uses the formation dials only.
+\subsection{Step 2: styles}
+A style is a fixed set of levers (Table I). Because the manager switches styles mid-match, a switch must leave nothing of the old style behind. Every style is applied by one function that first clears all levers, and a switch check compares a match switched from style A to B with a match that played B from the start: all 12 switches among four styles were identical, and a control that skips the clearing step differed, which shows the check can see leftovers.
 
-\subsection{Opponents}
-The demo opponent is one person controlling one player, while the rest of his team keeps the game AI's default shape. In simulation we model this as the game AI with one on-ball habit for all outfield players: short passer, long ball, dribbler, quick counter, through ball or crosser, each checked to change the behaviour it names. We also built a bot fitted to one team member's recorded games; it matches his play on 12 of 13 measures (pass length, carries, sprinting, pressing and others) but scores less than he does.
+\begin{table}[t]
+\centering
+\caption{Styles the manager can pick (exact definitions in manager/style\_registry.py).}
+\small
+\begin{tabular}{>{\raggedright\arraybackslash}p{0.28\linewidth}>{\raggedright\arraybackslash}p{0.64\linewidth}}
+\toprule
+\textbf{Style} & \textbf{Definition} \\
+\midrule
+Default & the game AI untouched \\
+Gegenpress & team pushed up; back line holds about 65 m from own goal, team at most 22 m long; 3 nearest players press; no sliding tackles in the press \\
+Gegen2 & gegenpress + without the ball the holding midfielder 10 m deeper and two midfielders 5 m deeper, to win second balls \\
+Gegenpress V2 (demo) & gegen2 + one centre-back 10 m deeper without the ball, as a last man \\
+Low block & deep formation; a centre-back marks the striker; front three counter-run for 4 s after a regain \\
+Low block CP & low block + a 4 s counter-press after losing the ball \\
+Compact & formation dials only (round 1) \\
+\bottomrule
+\end{tabular}
+\end{table}
+\subsection{Step 3: opponents}
+The demo opponent is one person controlling one player while his team keeps the default shape, so opponents differ in how they play on the ball, not in shape. In training the opponent is the game AI with one on-ball habit on all its outfield players. Each habit was checked to change the behaviour it names, against the plain AI on 24 seeds (Table II). For the demo we also built a rule-based bot fitted to one team member's recorded games (10 games), with a rush-then-jockey defending rule; frozen in advance, it matched his play on 12 of 13 measures.
 
-\subsection{The manager}
-The manager is a small neural network (two layers of 64) trained with PPO. It decides when something happens (a goal, a shot against, the ball won or lost in a dangerous area) or after 30 s without an event, about 18 decisions per match. It sees 13 to 15 numbers read from play: score difference, time, current style, and signals of how the opponent plays (carries and passes per spell, forward passes, through balls, possession, shots, and in v2 pass length and crosses). It never sees the opponent's habit name or strength. Manager v1 chose among default, gegenpress and low block CP and was rewarded with match points at full time (3000 training matches). Manager v2 replaced gegenpress with gegen2, added the crosser habit and random team strengths, and tried a dense reward (net xG); we also built a habit reader with a style table as a non-RL alternative.
+\begin{table}[t]
+\centering
+\caption{Opponent habits and their checks (habit minus plain AI, n = 24, screen).}
+\small
+\begin{tabular}{>{\raggedright\arraybackslash}p{0.20\linewidth}>{\raggedright\arraybackslash}p{0.46\linewidth}>{\raggedright\arraybackslash}p{0.26\linewidth}}
+\toprule
+\textbf{Habit} & \textbf{Rule in the engine} & \textbf{Check} \\
+\midrule
+Short passer & prefers short passes to near players & pass length $-$1.55 $\pm$ 0.37 m \\
+Long ball & prefers long and high balls & pass length +1.36 $\pm$ 0.46 m \\
+Dribbler & passes only if much better than carrying & carry per spell +11.7 $\pm$ 1.2 m \\
+Quick counter & forward passes for 5 s after a regain & forward share +0.13 $\pm$ 0.04 \\
+Through ball & passes to runners past our last defender & received behind our line +1.75 $\pm$ 0.71 \\
+Crosser & goes wide; high balls into the box & crosses +2.33 $\pm$ 0.59 \\
+\bottomrule
+\end{tabular}
+\end{table}
+\subsection{Step 4: the manager as a learning problem}
+Actions. The manager picks one style from a short list: v1 chose among default, gegenpress and low block CP; v2 replaced gegenpress with gegen2. The chosen style stays on until the next decision.
+
+When it decides. Decisions are triggered by events: a goal for either side, a shot against, or the ball won or lost in open play in our third or theirs, at least 5 s after the last decision; otherwise after 30 s. This gives about 18 decisions per match. A first version that decided every 10 s was stopped at update 2, before any result, when we moved to events.
+
+What it sees. 13 numbers in v1: goal difference, time, the current style (3), and signals of how the opponent plays, measured from play since kick-off: metres carried and passes per spell on the ball, share of quick forward passes, through passes, possession of both sides and shots of both sides. v2 adds the opponent's mean pass length and crosses (15 numbers). It never sees the habit's name, the teams' strength or the seed, so it must infer the opponent from play.
+
+Reward. Match points at full time (win 3, draw 1, loss 0), the outcome a coach is judged on. Each decision's return is gamma to the power of (steps to the end) $\times$ points, with gamma = 0.9997 per engine step, so a decision at kick-off keeps 0.41 of the final reward and later decisions keep more.
+
+Learning. PPO \cite{r2} with separate policy and value networks of two layers of 64 units (tanh), learning rate 0.0003, clip 0.2, entropy bonus 0.01. v1 trained for 100 updates of 30 matches (3000 matches) against 5 habits at 3 strength gaps (ours weaker, equal, stronger). v2 drew both teams' strengths at random in [0.4, 1.0] each match, added the crosser habit, and in half the matches gave one opponent player a random skill level to stand in for the human.
+
+Alternatives in v2. Because v1's sparse reward gave little signal per decision, v2 first tried a dense reward (net xG during each style spell). We also built a manager without reinforcement learning: a habit reader (softmax regression from the same observations to the habit name) and a style table giving the best style per habit from 1080 simulated matches. The table's rule was written before the run: replace gegen2 for a habit only if another style is better by more than 1 SE.
 
 \subsection{How we tested}
-Every comparison uses paired matches: both versions play the same seeds. We report the mean $\pm$ standard error (SE) over matches. A result counts only if its pass mark was written, dated and committed before the run, on fresh seeds (a 'frozen' test); runs on spare seeds are 'screens' that only pick candidates. We call a difference real only beyond 2 SE.
+Every comparison uses paired matches: both versions play the same seeds. We report mean $\pm$ standard error (SE) over matches, never over steps. A result counts only if its pass mark was written, dated and committed before the run, on fresh seeds (a 'frozen' test); runs on spare seeds are 'screens' that only pick candidates. A difference is real only beyond 2 SE. Each manager has a control: v1 was also trained on shuffled observations, which should learn nothing from what it sees.
 
-\subsection{How the design changed}
-We first tested the original plan with a rule-based team that carried out duties; tactics changed its shape but not its results (0 of 15 pairs beyond 2 SE). Copying the game's AI into a network by imitation was a dead end at our inputs (pre-registered oracle test). We then used the game's AI itself as our team and the manager switches its style (decided 7 December).
+\subsection{How the design got here}
+The November plan had reinforcement-learning players carrying out per-player duties set by the manager. We tested its premise first with a rule-based team that carried out duties: six tactics changed the team's shape but not its results (0 of 15 pairs beyond 2 SE, all within $\pm$0.19 goals). Copying the game AI's moves into a network by imitation was a dead end at our inputs (pre-registered oracle test). On 7 December we decided to use the game AI itself as our players and let the manager switch its style, which is the system described here.
 
 \subsection{Other parts of the project}
-\todo{One paragraph each, from the owner's hand-over; say whether the part is in the final system: outfield network / MAPPO and imitation (O1); moment policies and set pieces (Rolando, Rodrigo); goalkeeper network (G); sweeper keeper (Bernard); scout (Aniketh).}
+\todo{One short paragraph each, from the owner's hand-over; say whether the part is in the final system: outfield network / MAPPO and imitation (O1); moment policies and set pieces (Rolando, Rodrigo); goalkeeper network (G); sweeper keeper (Bernard); scout (Aniketh).}
 
 \section{Experiments and Results}
-\begin{table*}[t]
+\begin{table}[t]
 \centering
-\caption{Frozen (pre-registered) tests. Mean $\pm$ SE over matches; paired by seed.}
+\caption{Frozen (pre-registered) tests. Mean $\pm$ SE over matches, paired by seed.}
 \small
-\begin{tabular}{>{\raggedright\arraybackslash}p{0.29\linewidth}>{\raggedright\arraybackslash}p{0.12\linewidth}>{\raggedright\arraybackslash}p{0.39\linewidth}>{\raggedright\arraybackslash}p{0.13\linewidth}}
+\begin{tabular}{>{\raggedright\arraybackslash}p{0.30\linewidth}>{\raggedright\arraybackslash}p{0.10\linewidth}>{\raggedright\arraybackslash}p{0.39\linewidth}>{\raggedright\arraybackslash}p{0.13\linewidth}}
 \toprule
 \textbf{Test} & \textbf{n} & \textbf{Result} & \textbf{Verdict} \\
 \midrule
-Gegenpress vs the default AI & 40 & back line +7.97 $\pm$ 1.16 m; regains in their half +7.68 $\pm$ 1.05; xG against $-$0.38 $\pm$ 0.12 & Pass \\
-Gegen2 vs GRF hard AI (unchanged AI = baseline) & 200 & points +0.78 $\pm$ 0.11; net xG +0.99 $\pm$ 0.08; 111 W / 75 D / 14 L & Pass \\
+Gegenpress vs default AI & 40 & back line +7.97 $\pm$ 1.16 m; regains in their half +7.68 $\pm$ 1.05; xG against $-$0.38 $\pm$ 0.12 & Pass \\
+Gegen2 vs GRF hard AI & 200 & points +0.78 $\pm$ 0.11; net xG +0.99 $\pm$ 0.08 & Pass \\
 Gegenpress vs GRF hard AI & 200 & points +0.66 $\pm$ 0.12; net xG +0.82 $\pm$ 0.08 & Pass \\
-Pick a style per opponent (7 styles) & -- & no gain over the best fixed style (compact) & Fail \\
-Compact vs gegenpress V2, head to head & 40 $\times$ 2 & compact +0.38 $\pm$ 0.10 goals per match & Compact wins \\
-Bait and Break vs the bot & 40 & no difference shown (screen's +1.40 $\pm$ 0.59 was luck) & No result \\
-AI finishing fix v3 & 192 / 40 & open-goal conversion +0.18 $\pm$ 0.03; goals per match unchanged & Pass \\
-Four shot fixes vs the bot & 40-80 & no goal gain; aiming 1 m inside the post cut wide shots $-$0.53 $\pm$ 0.26 & Fail \\
+Pick a style per opponent (7 styles, AI vs AI) & -- & no gain over the best fixed style (compact) & Fail \\
+Manager v2 = always gegen2 & -- & no style beats gegen2 for any habit & Frozen \\
+Gegenpress V2 (demo) $-$ compact, vs plain AI & 40 & goal difference $-$0.48 $\pm$ 0.18 & Fail \\
+Compact vs gegenpress V2 (demo), head to head & 40$\times$2 & compact +0.38 $\pm$ 0.10 goals per match & Compact \\
+Bait and Break vs the bot & 40 & +1.40 $\pm$ 0.59 screen did not hold & No result \\
+AI finishing fix & 192 & open-goal conversion +0.18 $\pm$ 0.03 & Pass \\
+Four shot fixes vs the bot & 40-80 & no goal gain & Fail \\
 \bottomrule
 \end{tabular}
-\end{table*}
+\end{table}
+\subsection{Styles work}
+Gegenpress passed its frozen test against the default AI: the back line stood 8 m higher, the team won the ball back 7.7 more times per match in the opponent's half, and the opponent's xG dropped. Against GRF's own hard AI (Fig. 2), gegen2 took 2.04 $\pm$ 0.08 points per match against 1.26 $\pm$ 0.08 for the unchanged AI (111 wins, 75 draws, 14 losses), and a plain-against-plain control was level ($-$0.06 $\pm$ 0.08 goals). On a screen of 240 pairs, gegen2's deeper midfield let in less xG than gegenpress ($-$0.15 $\pm$ 0.04) without losing points.
+
 \begin{figure}[t]
 \centering
 \includegraphics[width=\linewidth]{fig_vs_hard_ai.png}
-\caption{Points per match against GRF's hard AI (both sides at 0.95, n = 200 each, mean $\pm$ SE). Our styles beat the unchanged AI by +0.66 (gegenpress) and +0.78 (gegen2) points per match.}
+\caption{Points per match against GRF's hard AI (both sides 0.95, n = 200 each, mean $\pm$ SE).}
 \end{figure}
-\subsection{Styles}
-Gegenpress passed its frozen test against the default AI: the back line stood 8 m higher, the team won the ball back 7.7 more times in the opponent's half, and the opponent's chances dropped. Against GRF's own hard AI, gegen2 took 2.04 $\pm$ 0.08 points per match against 1.26 $\pm$ 0.08 for the unchanged AI. Second balls helped: on the same seeds gegen2 let in fewer chances than gegenpress (xG against $-$0.17 $\pm$ 0.03).
+\subsection{Manager v1: it learned one style}
+After 3000 training matches the manager chose gegenpress at all 1881 of its decisions on 100 held-out matches, at checkpoints 50 and 100. Its choice did not change with score, time, strength or habit: it learned only the average ranking gegenpress > low block CP > default. The shuffled-observation control drifted to the same choice, which confirms that the observations added nothing the policy used. The fixed choice is sound: always-gegenpress beats always-default by +0.41 $\pm$ 0.15 points and always-low-block-CP by +0.19 $\pm$ 0.14 (screen). A hand rule (low block when ahead after 60 minutes) played in about half the matches but changed the result in only 2 of 100 (+0.04 $\pm$ 0.03 points). Two explanations fit: points at full time are a thin signal for 18 decisions, or there is little to gain by switching. Manager v2 tested both.
 
-\subsection{The manager}
-Manager v1 chose gegenpress at all 1881 of its decisions in its evaluation: it learned to play one style all match. A control trained on shuffled observations learned the same. That fixed choice is sound: it beats always-default by +0.41 $\pm$ 0.15 points (screen). A hand rule (switch to low block when ahead after 60 minutes) changed the result in only 2 of 100 matches. For v2, the dense net-xG reward pointed at the same answer and we stopped it at update 14. The habit reader identified the opponent's habit 39\% of the time overall (chance 17\%) and 84-92\% after 45 minutes when confident, but the style table chose gegen2 for every habit: across 1080 matches no style beat gegen2 against any habit at any strength (screen). Score-state styles (keep the ball when ahead, chase when behind) and four add-ons showed no edge. Manager v2 is therefore 'always gegen2'.
+\subsection{Manager v2: a denser reward and a reader}
+The dense net-xG reward pointed at the same answer, since low block always loses net xG to gegen2, so we stopped it at update 14. The habit reader does read the opponent: 39\% correct on held-out matches against 17\% by chance, and 84-92\% after 45 minutes when it is confident. But the style table, from 1080 matches of every style against every habit at every strength, chose gegen2 for every habit: against each habit the other styles lost between 0.07 and 0.68 points per match. When weaker, low block let in less xG ($-$0.17 $\pm$ 0.05) but still lost points ($-$0.29 $\pm$ 0.12). We also screened styles for score states (keep the ball when ahead, chase when behind) and four add-ons aimed at each habit's weak spot; none of the promising cells held on fresh seeds. Manager v2 is therefore frozen as always gegen2: a learning and a non-learning manager agree.
 
-\subsection{Playing against a person}
-Head to head, compact beat the demo style (+0.38 $\pm$ 0.10 goals per match), and in one player's games the demo style conceded mostly fast counters: 11 of his 12 goals in one session came within three touches, into the space behind its high line. Shots were the other weakness of the game AI: it aims at a post and often misses wide. Of four shot fixes we tested on 10 December, none raised goals; aiming 1 m inside the post cut wide shots by about a quarter. These results are observations from one person's play and frozen tests against the bot.
+\subsection{Why switching gains nothing}
+A manager can only gain if different styles win against different opponents. In our styles one style dominates. Which style dominates depends on the opponent, not on the manager's choices: against the plain AI, round 1's compact beat gegenpress V2 (demo) by 0.48 $\pm$ 0.18 goals per match (Fig. 3), conceding 0.12 against 0.43, and compact also won head to head (+0.38 $\pm$ 0.10). Against our habit opponents gegen2 won everywhere. So the answer to the research question is 'not with these styles'; a manager needs styles that each beat the others somewhere.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{fig_action_space.png}
+\caption{Goal difference per match against the plain AI (0.95 v 0.95, n = 40 paired, mean $\pm$ SE).}
+\end{figure}
+\subsection{The demo team against a person}
+For the demo we tuned the team's finishing and passing. An open-goal fix raised open-goal conversion from 0.78 to 0.96 (+0.18 $\pm$ 0.03, 192 attempts) and offside-aware passing cut Barcelona's offsides from 2.45 to 0.28 per match (screen, n = 40), neither changing goals per match. Four fixes to how the AI aims its shots raised no goals against the bot. In five full games of one team member at equal strength, Barcelona scored 1.8 $\pm$ 0.6 and he scored 1.4 $\pm$ 0.4; 11 of his 12 goals in one session came within three touches, on fast counters behind the high line. These are one person's games, not a frozen test.
 
 \subsection{Results of the other parts}
 \todo{Each owner adds their headline result with its file, or 'explored, not used'.}
 
+\section{Discussion and Limitations}
+The layered method paid off: because levers and switches were checked to leave no trace, a manager result can be trusted to come from the style, not from a bug. Pre-registration caught several lucky results. The limits are: our opponents are the game AI with one habit or a bot fitted to one person, not many real players; the keeper is the engine's own; and the manager chooses among a handful of styles, so a negative result says nothing about richer actions.
+
 \section{Conclusion}
-We built a football engine whose team AI can be steered player by player, and styles that beat GRF's own hard AI in pre-registered tests. The answer to our research question is: not with the styles we have. One style is best against every opponent we built, so a manager that switches has nothing to exploit, and both managers learned to play one style all match. Pre-registered tests also caught several results that were luck. The next step is to find styles that beat gegen2 in some situation, for example against fast counters behind a high line, and then teach the manager when to use them.
+We built a football engine whose team AI can be steered player by player, styles that beat GRF's own hard AI in pre-registered tests, and a manager trained with PPO to switch styles from events in the match. Both managers, and a non-learning reader with a style table, chose one style all match, because one style is best against every opponent we built. The next step is to find styles that beat gegen2 in some situation, for example against fast counters behind a high line, and then let the manager learn when to call them.
 
 \todo{Add one line per other part (what worked, what did not).}
 
